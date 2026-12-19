@@ -12,16 +12,25 @@ section label:first-of-type{flex:1;min-width:150px}footer{margin-top:24px}#statu
 .frame{width:72px;height:128px;display:grid;place-items:center;background:#090c11;border-radius:7px;overflow:hidden;font-size:12px;text-align:center}
 .frame img{width:100%;height:100%;object-fit:cover}
 @media(max-width:550px){section{align-items:center}button{margin:3px 0}section label:first-of-type{max-width:calc(100% - 85px)}}
+#choices,#movies{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:12px;margin:16px 0}
+#choices button{text-align:left;padding:16px;line-height:1.4}
+#choices button[aria-pressed=true]{outline:2px solid #96ebcd;background:#203b39}
+#choices span{display:block;font-size:14px;margin-top:8px;color:#dae5e8}
+video{background:black;width:100%;height:360px;object-fit:contain;border-radius:12px}
+article{overflow-wrap:anywhere}article p{font-size:13px}
 </style>
-<small>AI DIRECTOR　/　REELS</small><h1>Shape your rough cut</h1>
+<small>AI DIRECTOR　/　REELS</small><h1>Find your cut</h1>
 <p>Vertical · 1080 × 1920 · 30 fps · Silent preview</p>
-<fieldset id="controls"><button id="scan" class="primary">Recommend shots</button>
+<fieldset id="controls"><button id="styles" class="primary">Create three storyboards</button>
+<button id="scan">Recommend shots</button>
 <button id="open">Open plan</button><input hidden type="file" id="json" accept=".json">
 <button id="add">Add shot</button>
+<div id="choices"></div>
+<button id="batch" hidden>Render all three previews</button>
 <div id="rows"></div>
 <footer><button id="render" class="primary">Render for Resolve</button> <button id="save">Save plan</button></footer></fieldset>
 <p id="status" role="status">Scan your selected folder to begin. Rescanning replaces your edits.</p>
-<script>
+<div id="movies"></div><script>
 const el=id=>document.getElementById(id)
 let plan={shots:[],files:[],effects:[]}
 const frames=new WeakMap()
@@ -53,6 +62,7 @@ function preview(shot){
 }
 function draw(){
  el('rows').replaceChildren()
+ el('batch').disabled=alternatives.some(s=>!s.shots.length)
  el('add').disabled=!plan.files.length||plan.shots.length>=25
  el('render').disabled=el('save').disabled=!plan.shots.length
  plan.shots.forEach((shot,i)=>{
@@ -75,16 +85,59 @@ function draw(){
   el('rows').append(row)
  })
 }
+let alternatives=[]
+function selectStory(index){
+ plan.shots=alternatives[index].shots
+ Array.from(el('choices').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(index===i)))
+ draw()
+}
+function showStories(data){
+ alternatives=data.stories||[]
+ el('choices').replaceChildren()
+ el('batch').hidden=!alternatives.length
+ alternatives.forEach((story,i)=>{
+  const b=document.createElement('button'), reason=document.createElement('span')
+  b.textContent=story.title
+  reason.textContent=story.reason
+  b.append(reason);b.onclick=()=>selectStory(i);el('choices').append(b)
+ })
+ if(alternatives.length)selectStory(0)
+}
+async function renderCut(shots,title){
+ const response=await fetch('/v1/render',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({shots})})
+ const result=await response.json()
+ if(!response.ok)throw Error(result.error)
+ const card=document.createElement('article'), video=document.createElement('video')
+ const header=document.createElement('h3'),info=document.createElement('p')
+ header.textContent=title
+ video.controls=true;video.playsInline=true;video.preload='metadata'
+ video.src='/v1/preview/'+result.id
+ info.textContent='Resolve folder · '+result.id
+ card.append(header,video,info);el('movies').append(card)
+}
+async function renderCuts(list){
+ el('controls').disabled=true;el('movies').replaceChildren()
+ try{
+  for(const story of list){
+   el('status').textContent='Rendering '+story.title+'…'
+   await renderCut(story.shots,story.title)
+  }
+  el('status').textContent='Ready. Each output folder contains the preview and Resolve timeline.'
+ }catch(e){el('status').textContent=e.message}finally{el('controls').disabled=false}
+}
+el('styles').onclick=()=>call('stories')
+el('batch').onclick=()=>renderCuts(alternatives)
 async function call(action,shots=plan.shots){
  el('controls').disabled=true;el('status').textContent='Processing locally…'
  try{
-  const response=await fetch('/v1/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(action==='recommend'?{}:{shots})})
+  const response=await fetch('/v1/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(action==='restore'?{shots}:{})})
   const data=await response.json()
   if(!response.ok)throw Error(data.error)
-  if(action==='restore'){plan=data;draw();el('status').textContent='Restored '+data.shots.length+' shots'}else if(action==='recommend'){
-   plan=data;draw()
-   el('status').textContent=data.shots.length+' recommended from '+data.files.length+' files. Unreadable: '+(data.skipped.join(', ')||'none')
-  }else el('status').textContent='Open '+data.preview+' and '+data.timeline+' in output folder '+data.id
+  plan=data
+  showStories(data)
+  draw()
+  el('status').textContent=plan.files.length+' source files. Unreadable: '+(data.skipped.join(', ')||'none')
+  if(!plan.shots.length)el('batch').hidden=true
  }catch(e){el('status').textContent=e.message}finally{el('controls').disabled=false}
 }
 el('open').onclick=()=>el('json').click()
@@ -99,7 +152,7 @@ el('json').onchange=async e=>{
  }catch{el('status').textContent='Choose a valid shots.json under 64 KB.'}
 }
 el('scan').onclick=()=>call('recommend')
-el('render').onclick=()=>call('render')
+el('render').onclick=()=>renderCuts([{title:'Selected cut',shots:plan.shots}])
 el('add').onclick=()=>{plan.shots.push({file:plan.files[0],start:0,seconds:2,effect:'cut'});draw()}
 el('save').onclick=()=>{
  const a=document.createElement('a');a.download='shots.json'

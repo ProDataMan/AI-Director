@@ -1,5 +1,8 @@
 """Local transport and FFmpeg adapter for the Reels v1 contract."""
 import argparse
+import re
+import webbrowser
+from stories import LocalLabels, stories
 import json
 import math
 import subprocess
@@ -62,13 +65,22 @@ def execute(folder, output, action, body):
     files = media(folder)
     if not isinstance(body, dict):
         raise ValueError("Expected JSON object")
-    if action == "recommend":
+    if action in ("recommend", "stories"):
         candidates, skipped = [], []
         for name, path in files.items():
             try:
                 candidates.append(sample(path))
             except (ValueError, subprocess.SubprocessError):
                 skipped.append(name)
+        if action == "stories":
+            tag_file = folder / "labels.json"
+            tags = {}
+            if tag_file.is_file() and not tag_file.is_symlink():
+                tags = json.loads(tag_file.read_text())
+                if not isinstance(tags, dict):
+                    raise ValueError("labels.json must map filenames to arrays of tags")
+            return dict(stories=stories(candidates, LocalLabels(tags), body.get("limit",25)),
+                        files=list(files), effects=list(effects), skipped=skipped)
         return dict(shots=recommend(candidates, body.get("limit",15)), skipped=skipped,
                     files=list(files), effects=list(effects))
     shots = body.get("shots")
@@ -90,7 +102,8 @@ def execute(folder, output, action, body):
     return dict(id=target.name, preview="preview.mp4", timeline="Reel.fcpxml")
 
 
-def serve(folder, output):
+def serve(folder, output, launch=False):
+    ready = set()
     class API(BaseHTTPRequestHandler):
         def reply(self, status, data, mime="application/json"):
             self.send_response(status)
@@ -102,7 +115,42 @@ def serve(folder, output):
             self.wfile.write(data)
 
         def do_GET(self):
-            if self.headers.get("Host") != address or self.path != "/":
+            if self.headers.get("Host") != address or self.headers.get("Sec-Fetch-Site") == "cross-site":
+                return self.send_error(403)
+            match = re.fullmatch(r"/v1/preview/([0-9a-f]{32})", self.path)
+            if match and match[1] in ready:
+                video = output / match[1] / "preview.mp4"
+                if not video.is_file() or video.is_symlink() or video.parent.is_symlink():
+                    return self.send_error(404)
+                size = video.stat().st_size
+                first, last = 0, size-1
+                requested = self.headers.get("Range")
+                if requested:
+                    parts = re.fullmatch(r"bytes=([0-9]{1,16})-([0-9]{0,16})", requested)
+                    if not parts:
+                        return self.send_error(416)
+                    first = int(parts[1])
+                    last = min(last, int(parts[2] or last))
+                    if first > last:
+                        return self.send_error(416)
+                self.send_response(206 if requested else 200)
+                if requested:
+                    self.send_header("Content-Range",f"bytes {first}-{last}/{size}")
+                self.send_header("Content-Type","video/mp4")
+                self.send_header("Accept-Ranges","bytes")
+                self.send_header("Cache-Control","no-store")
+                self.send_header("Content-Length",str(last-first+1))
+                self.end_headers()
+                with video.open("rb") as stream:
+                    stream.seek(first)
+                    while first <= last:
+                        block = stream.read(min(65536,last-first+1))
+                        if not block:
+                            break
+                        self.wfile.write(block)
+                        first += len(block)
+                return
+            if self.path != "/":
                 return self.send_error(404)
             self.reply(200, Path(__file__).with_name("index.html").read_bytes(),"text/html; charset=utf-8")
 
@@ -110,7 +158,7 @@ def serve(folder, output):
             if (self.headers.get("Host") != address or
                     self.headers.get("Origin") not in (None,"http://"+address) or
                     self.headers.get_content_type() != "application/json" or
-                    self.path not in ("/v1/recommend","/v1/render","/v1/thumbnail","/v1/restore")):
+                    self.path not in ("/v1/recommend","/v1/stories","/v1/render","/v1/thumbnail","/v1/restore")):
                 return self.send_error(403)
             try:
                 size = int(self.headers.get("Content-Length","0"))
@@ -120,6 +168,8 @@ def serve(folder, output):
                 if self.path == "/v1/thumbnail":
                     return self.reply(200, thumbnail(folder, body), "image/jpeg")
                 result = execute(folder,output,self.path.split("/")[-1],body)
+                if "id" in result:
+                    ready.add(result["id"])
                 self.reply(200,json.dumps(result).encode())
             except (ValueError, OSError, subprocess.SubprocessError) as error:
                 self.reply(400,json.dumps({"error":str(error) if isinstance(error,ValueError)
@@ -127,6 +177,8 @@ def serve(folder, output):
     address = "127.0.0.1:8765"
     with HTTPServer(("127.0.0.1",8765),API) as server:
         print("Open http://"+address,flush=True)
+        if launch:
+            webbrowser.open("http://"+address)
         server.serve_forever()
 
 
@@ -134,11 +186,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("folder",type=Path)
     parser.add_argument("output",type=Path)
-    parser.add_argument("action",choices=["serve","recommend","render"])
+    parser.add_argument("action",choices=["serve","recommend","render","stories"])
+    parser.add_argument("--open",action="store_true")
     args = parser.parse_args()
     source = args.folder.resolve(strict=True)
     if args.action == "serve":
-        serve(source,args.output.resolve())
+        serve(source,args.output.resolve(),args.open)
     else:
         import sys
         request = json.load(sys.stdin) if args.action == "render" else {}

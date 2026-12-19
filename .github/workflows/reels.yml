@@ -1,0 +1,28 @@
+name: Reels
+on:
+  push:
+    branches: [main, "integration/**", "feature/**"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reels:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: Reels
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: python3 -m unittest -v && bash test.sh
+      - run: python3 -m pip install playwright==1.55.0
+      - run: python3 browser_check.py
+  apple:
+    runs-on: macos-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash -n Reels/Start.command && test -x Reels/Start.command
+      - run: xcrun --sdk iphonesimulator swiftc -typecheck -target arm64-apple-ios17.0-simulator Reels/ReelPicker.swift

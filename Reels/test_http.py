@@ -29,7 +29,7 @@ class HTTPContract(unittest.TestCase):
                 try:
                     self.assertIn(b"Open",server.stdout.readline())
                     with client.urlopen(base) as page:
-                        self.assertIn(b"Shape your rough cut",page.read())
+                        self.assertIn(b"Create three storyboards",page.read())
                     frame = post("thumbnail", {"file":"video.mov"})
                     self.assertTrue(frame.startswith(b"\xff\xd8"))
                     self.assertNotEqual(frame, post("thumbnail", {"file":"video.mov","start":1}))
@@ -52,7 +52,14 @@ class HTTPContract(unittest.TestCase):
                     self.assertEqual(restored["shots"][1]["start"],1)
                     self.assertEqual(restored["shots"][0]["seconds"],2)
                     plan = post("recommend",{})
+                    self.assertEqual(len(post("stories",{})["stories"]),3)
                     result = post("render",plan)
+                    url = base+"/v1/preview/"+result["id"]
+                    with client.urlopen(client.Request(url,headers={"Range":"bytes=0-15"})) as response:
+                        self.assertEqual(response.status,206)
+                        self.assertEqual(response.read()[4:8], b"ftyp")
+                    with self.assertRaises(HTTPError):
+                        client.urlopen(base+"/v1/preview/"+"0"*32)
                     self.assertTrue((Path(folder)/result["id"]/result["preview"]).exists())
                     for body,origin,status in [({},base,400),(plan,"https://example.org",403)]:
                         with self.assertRaises(HTTPError) as error:
