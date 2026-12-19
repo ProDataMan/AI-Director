@@ -1,0 +1,23 @@
+# Current state and project history
+
+## Resume here · 2026-12-19
+
+Active branch is feature/reels-handoff in ProDataMan/AI-Director. First inspect git log and the current PR. This document describes a prototype, not a released app.
+
+**Next task** — implement visual review for R3. Start in director.py and index.html. Add a bounded thumbnail operation using existing media discovery and FFmpeg, update openapi.yaml and test valid times, traversal, invalid times and unsupported files. Show each selected frame beside the shot controls. Avoid rescanning during reorder. Follow with plan reload. No OBS changes needed.
+
+## Decisions and history
+
+- Main at 85036c4 contained the vision and implementation plan. Separate PR #1 at 9429a2c added Swift libraries and OBS messages. The client still ignores replies. Keep it separate. Future request is live camera zoom and switching.
+- 2026-12-19 · Owner chose this existing repo and prioritized Instagram creation. Initial Reels work added ReelPicker.swift, reel.py, test.sh and setup instructions. File transfer avoids tying the project to one editor or requiring Resolve Studio.
+- 2026-12-19 · Added optional ranking, duplicate suppression, review UI and a v1 service. Key commits include ec41b13 for planner, 0523bcc for service and e6b4d5b for UI. Reused FFmpeg and the existing shot list. Kept Python for the testable desktop prototype and Swift for iOS. Model-neutral docs and executable tests carry context between sessions.
+
+## Evidence
+
+Linux, Python 3.12, FFmpeg, synthetic media only. bash test.sh passed six effects, 90 timeline frames and preview decoding. python3 -m unittest test_api passed duplicate filtering, ordering, 120 preview frames and invalid input checks. test_http passed HTTP recommendation, rendering, invalid plan and foreign origin checks. Inline JS passed node --check. YAML parsed and a sample Shot passed JSON Schema validation. Full OpenAPI conformance remains unchecked.
+
+Browser automation could not launch because the Chromium binary was missing. No Swift compiler, iPhone library or Resolve instance was available. No personal footage was processed. No evidence yet of creative quality on real footage, correct HDR handling or successful Resolve relinking. Do not infer these from synthetic tests.
+
+## Session log format
+
+Append date and revision, goal and decision, affected files, test commands and results, unresolved risks, next acceptance criterion and exact starting files. Replace the resume paragraph when priorities change.
