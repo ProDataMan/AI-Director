@@ -1,6 +1,9 @@
 # Reels · iPhone to Resolve
+ 
+Start with [the project handoff](../AGENTS.md), [specification](SPEC.md) and [OpenAPI contract](openapi.yaml). For the review UI run `python3 director.py "$HOME/Movies/Selection" "$HOME/Movies/Cuts" serve` here and open http://127.0.0.1:8765. Use trusted media only. Click Recommend shots, review the list, then Render for Resolve.
 
-This prototype uses manual selection. It keeps source media in your Files folder and builds a silent 1080 × 1920, 30 fps timeline of separately rendered shots. Keep media and output outside the repository.
+
+Phone selection is manual. Desktop recommendations are optional. It keeps source media in your Files folder and builds a silent 1080 × 1920, 30 fps timeline of separately rendered shots. Keep media and output outside the repository.
 
 ## iPhone
 
