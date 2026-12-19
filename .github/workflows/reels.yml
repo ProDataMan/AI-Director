@@ -33,4 +33,4 @@ jobs:
           output = subprocess.check_output(["swift","Reels/VisionLabels.swift"],input=json.dumps(payload).encode())
           assert isinstance(json.loads(output)["test.jpg"],list)
           PYTHON
-      - run: xcrun --sdk iphonesimulator swiftc -typecheck -target arm64-apple-ios17.0-simulator Reels/ReelPicker.swift
+      - run: xcodebuild -project Reels/ReelDirector.xcodeproj -target ReelDirector -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO build

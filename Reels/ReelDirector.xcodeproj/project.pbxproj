@@ -1,0 +1,25 @@
+// !$*UTF8*$!
+{
+ archiveVersion = 1;
+ classes = {};
+ objectVersion = 56;
+ objects = {
+ AA0000000000000000000001 = {isa = PBXProject; buildConfigurationList = AA0000000000000000000002; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; knownRegions = (en, Base); mainGroup = AA0000000000000000000003; productRefGroup = AA0000000000000000000004; projectDirPath = ""; targets = (AA0000000000000000000005); };
+ AA0000000000000000000002 = {isa = XCConfigurationList; buildConfigurations = (AA0000000000000000000006,AA0000000000000000000007); defaultConfigurationName = Release; };
+ AA0000000000000000000003 = {isa = PBXGroup; children = (AA0000000000000000000010,AA0000000000000000000011,AA0000000000000000000012,AA0000000000000000000004); sourceTree = "<group>"; };
+ AA0000000000000000000004 = {isa = PBXGroup; children = (AA0000000000000000000008); name = Products; sourceTree = "<group>"; };
+ AA0000000000000000000005 = {isa = PBXNativeTarget; buildConfigurationList = AA0000000000000000000009; buildPhases = (AA0000000000000000000016); buildRules = (); dependencies = (); name = ReelDirector; productName = ReelDirector; productReference = AA0000000000000000000008; productType = "com.apple.product-type.application"; };
+ AA0000000000000000000006 = {isa = XCBuildConfiguration; buildSettings = {SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 18.0; SWIFT_VERSION = 5.0; }; name = Debug; };
+ AA0000000000000000000007 = {isa = XCBuildConfiguration; buildSettings = {SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 18.0; SWIFT_VERSION = 5.0; }; name = Release; };
+ AA0000000000000000000008 = {isa = PBXFileReference; explicitFileType = wrapper.application; path = ReelDirector.app; sourceTree = BUILT_PRODUCTS_DIR; };
+ AA0000000000000000000009 = {isa = XCConfigurationList; buildConfigurations = (AA0000000000000000000017,AA0000000000000000000018); defaultConfigurationName = Release; };
+ AA0000000000000000000010 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DirectorApp.swift; sourceTree = "<group>"; };
+ AA0000000000000000000011 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReelPicker.swift; sourceTree = "<group>"; };
+ AA0000000000000000000012 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Transfer.swift; sourceTree = "<group>"; };
+ AA0000000000000000000013 = {isa = PBXBuildFile; fileRef = AA0000000000000000000010; };
+ AA0000000000000000000014 = {isa = PBXBuildFile; fileRef = AA0000000000000000000011; };
+ AA0000000000000000000015 = {isa = PBXBuildFile; fileRef = AA0000000000000000000012; };
+ AA0000000000000000000016 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (AA0000000000000000000013,AA0000000000000000000014,AA0000000000000000000015); runOnlyForDeploymentPostprocessing = 0; };
+ AA0000000000000000000017 = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic; PRODUCT_BUNDLE_IDENTIFIER = com.prodataman.reeldirector; PRODUCT_NAME = ReelDirector; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Find and arrange local moments for a Reel. Only shots you approve are packaged for sharing."; INFOPLIST_KEY_UILaunchScreen_Generation = YES; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES; TARGETED_DEVICE_FAMILY = 1; MARKETING_VERSION = 0.3; CURRENT_PROJECT_VERSION = 1; }; name = Debug; };
+ AA0000000000000000000018 = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic; PRODUCT_BUNDLE_IDENTIFIER = com.prodataman.reeldirector; PRODUCT_NAME = ReelDirector; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Find and arrange local moments for a Reel. Only shots you approve are packaged for sharing."; INFOPLIST_KEY_UILaunchScreen_Generation = YES; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES; TARGETED_DEVICE_FAMILY = 1; MARKETING_VERSION = 0.3; CURRENT_PROJECT_VERSION = 1; }; name = Release; };
+ }; rootObject = AA0000000000000000000001; }

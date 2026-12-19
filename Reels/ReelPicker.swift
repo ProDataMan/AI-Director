@@ -1,99 +1,229 @@
 import SwiftUI
-import PhotosUI
-import UniformTypeIdentifiers
-import CoreTransferable
-import UIKit
+import Photos
+import Vision
+import AVKit
 
-// Copy inside the import closure because the provider owns the source URL.
-private struct VideoCopy: Transferable {
-    let url: URL
-    static var transferRepresentation: some TransferRepresentation {
-        FileRepresentation(importedContentType: .movie) { incoming in
-            let copy = FileManager.default.temporaryDirectory
-                .appendingPathComponent(UUID().uuidString)
-                .appendingPathExtension(incoming.file.pathExtension)
-            try FileManager.default.copyItem(at: incoming.file, to: copy)
-            return VideoCopy(url: copy)
-        }
-    }
+struct Shot: Identifiable {
+    let asset: PHAsset
+    let thumbnail: UIImage
+    let score: Float
+    var keep = false
+    var start = 0.0
+    var seconds = 2.0
+    var id: String { asset.localIdentifier }
+    var video: Bool { asset.mediaType == .video }
 }
 
-private struct SaveFolder: UIViewControllerRepresentable {
-    let url: URL
-    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
-        UIDocumentPickerViewController(forExporting: [url], asCopy: true)
+enum LocalMedia {
+    static func video(_ asset: PHAsset) async -> AVAsset? {
+        let options = PHVideoRequestOptions()
+        options.isNetworkAccessAllowed = false
+        options.deliveryMode = .highQualityFormat
+        return await withCheckedContinuation { continuation in
+            PHImageManager.default().requestAVAsset(forVideo: asset, options: options) { value, _, _ in
+                continuation.resume(returning: value)
+            }
+        }
     }
-    func updateUIViewController(_ controller: UIDocumentPickerViewController, context: Context) {}
+
+    static func photo(_ asset: PHAsset, full: Bool = false) async -> UIImage? {
+        let options = PHImageRequestOptions()
+        options.isNetworkAccessAllowed = false
+        options.deliveryMode = .highQualityFormat
+        let size = full ? PHImageManagerMaximumSize : CGSize(width: 512, height: 512)
+        return await withCheckedContinuation { continuation in
+            PHImageManager.default().requestImage(for: asset, targetSize: size, contentMode: .aspectFit,
+                                                  options: options) { value, _ in
+                continuation.resume(returning: value)
+            }
+        }
+    }
+
+    static func rank(_ asset: PHAsset) async -> Shot? {
+        var frames: [(UIImage, Double)] = []
+        if asset.mediaType == .video {
+            guard asset.duration >= 0.2, let source = await video(asset) else { return nil }
+            let generator = AVAssetImageGenerator(asset: source)
+            generator.appliesPreferredTrackTransform = true
+            generator.maximumSize = CGSize(width:512,height:512)
+            for fraction in asset.duration > 3 ? [0.0,0.5,1.0] : [0.0] {
+                let start = max(0,asset.duration-2)*fraction
+                let time = CMTime(seconds:start+min(1,asset.duration/2), preferredTimescale:600)
+                if let result = try? await generator.image(at: time) {
+                    frames.append((UIImage(cgImage:result.image),start))
+                }
+            }
+        } else if let image = await photo(asset) {
+            frames.append((image,0))
+        }
+        var best: Shot?
+        for (image,start) in frames {
+            guard let cg = image.cgImage else { continue }
+            let request = VNCalculateImageAestheticsScoresRequest()
+            try? VNImageRequestHandler(cgImage:cg,options:[:]).perform([request])
+            let result = request.results?.first
+            let value = (result?.overallScore ?? 0) + (asset.isFavorite ? 0.25 : 0)
+                - (result?.isUtility == true ? 1 : 0)
+            if let previous = best, previous.score >= value { continue }
+            best = Shot(asset:asset, thumbnail:image, score:value, start:start,
+                        seconds:asset.mediaType == .video ? min(2,asset.duration) : 2)
+        }
+        return best
+    }
+
+    static func candidates(from: Date, through: Date) -> [PHAsset] {
+        let options = PHFetchOptions()
+        let calendar = Calendar.current
+        let end = calendar.date(byAdding:.day,value:1,to:calendar.startOfDay(for:through))!
+        options.predicate = NSPredicate(format:"creationDate >= %@ AND creationDate < %@ AND (mediaType == 1 OR mediaType == 2)",
+                                        calendar.startOfDay(for:from) as NSDate,end as NSDate)
+        options.sortDescriptors = [NSSortDescriptor(key:"creationDate",ascending:false)]
+        options.fetchLimit = 100
+        let result = PHAsset.fetchAssets(with: options)
+        return result.objects(at:IndexSet(integersIn:0..<result.count)).filter {
+            !$0.mediaSubtypes.contains(.photoScreenshot) && !$0.mediaSubtypes.contains(.videoScreenRecording)
+        }
+    }
 }
 
 struct ReelPicker: View {
-    @State private var items: [PhotosPickerItem] = []
-    @State private var working = false
-    @State private var folder: URL?
-    @State private var showingFiles = false
-    @State private var status = "Choose photos and videos in playback order."
+    @State private var from = Calendar.current.date(byAdding:.day,value:-7,to:Date())!
+    @State private var through = Date()
+    @State private var shots: [Shot] = []
+    @State private var busy = false
+    @State private var status = "Choose dates to search up to 100 recent items stored on this iPhone."
+    @State private var package: PackageFile?
+    @State private var editing: String?
+    @State private var confirm = false
+    private var kept: [Shot] { shots.filter { $0.keep } }
 
     var body: some View {
         NavigationStack {
-            Form {
-                PhotosPicker(selection: $items, maxSelectionCount: 25,
-                             selectionBehavior: .ordered, matching: .any(of: [.images, .videos]),
-                             preferredItemEncoding: .compatible) {
-                    Label("Choose shots (\(items.count)/25)", systemImage: "photo.stack")
+            List {
+                Section("Find moments") {
+                    DatePicker("From",selection:$from,displayedComponents:.date)
+                    DatePicker("Through",selection:$through,displayedComponents:.date)
+                    Button("Suggest a Reel") {
+                        if shots.isEmpty { Task { await scan() } } else { confirm = true }
+                    }.disabled(Calendar.current.startOfDay(for:from) > through)
+                    if busy { ProgressView() }
+                    Text(status).font(.footnote)
                 }
-                Button("Save sequence to Files") {
-                    working = true
+                Section("Playback order · tap a thumbnail to edit") {
+                    ForEach(shots) { shot in
+                        HStack {
+                            Button {
+                                editing = shot.id
+                            } label: {
+                                Image(uiImage:shot.thumbnail).resizable().scaledToFill()
+                                    .frame(width:62,height:84).clipped().cornerRadius(7)
+                            }.buttonStyle(.borderless).accessibilityLabel("Edit shot")
+                            VStack(alignment:.leading) {
+                                Text(shot.video ? "Video" : "Photo").bold()
+                                Text(String(format:"%.2f s",shot.seconds))
+                                if shot.video { Text(String(format:"From %.2f s",shot.start)).font(.caption) }
+                            }
+                            Spacer()
+                            Toggle("Keep",isOn:Binding(get:{ shot.keep },set:{ value in
+                                if let i = shots.firstIndex(where:{$0.id == shot.id}) { shots[i].keep = value }
+                            })).labelsHidden().disabled(!shot.keep && kept.count >= 25)
+                        }
+                    }.onMove { shots.move(fromOffsets:$0,toOffset:$1) }
+                }
+            }
+            .navigationTitle("Reel director")
+            .toolbar { EditButton() }
+            .safeAreaInset(edge:.bottom) {
+                Button(String(format:"Prepare for AirDrop · %d shots · %.1f s",kept.count,kept.reduce(0){$0+$1.seconds})) {
                     Task { await prepare() }
-                }.disabled(items.isEmpty)
-                if working { ProgressView() }
-                Text(status)
+                }.buttonStyle(.borderedProminent).disabled(kept.isEmpty).padding().background(.regularMaterial)
             }
-            .disabled(working)
-            .navigationTitle("Reels")
-            .sheet(isPresented: $showingFiles, onDismiss: cleanup) {
-                if let folder { SaveFolder(url: folder) }
+            .disabled(busy)
+            .confirmationDialog("Replace this sequence?",isPresented:$confirm) {
+                Button("Rescan and replace edits",role:.destructive) { Task { await scan() } }
             }
+            .sheet(isPresented:Binding(get:{editing != nil},set:{if !$0 { editing = nil }})) {
+                if let i = shots.firstIndex(where:{$0.id == editing}) { TrimView(shot:$shots[i]) }
+            }
+            .sheet(item:$package) { file in SharePackage(file:file) }
         }
     }
 
-    private func cleanup() {
-        if let folder { try? FileManager.default.removeItem(at: folder) }
-        folder = nil
+    @MainActor private func scan() async {
+        busy = true
+        defer { busy = false }
+        let auth = await PHPhotoLibrary.requestAuthorization(for:.readWrite)
+        guard auth == .authorized || auth == .limited else {
+            status = "Allow Photos access in Settings to find moments."
+            return
+        }
+        let assets = LocalMedia.candidates(from:from,through:through)
+        var ranked: [Shot] = []
+        for (index,asset) in assets.enumerated() {
+            status = "Reviewing \(index+1) of \(assets.count)"
+            if let shot = await LocalMedia.rank(asset) { ranked.append(shot) }
+        }
+        ranked.sort { $0.score > $1.score }
+        var selected = Array(ranked.prefix(15))
+        if selected.count > 1 {
+            let opener = selected.removeFirst()
+            selected.sort { ($0.asset.creationDate ?? .distantPast) < ($1.asset.creationDate ?? .distantPast) }
+            selected.insert(opener,at:0)
+        }
+        for i in selected.indices { selected[i].keep = true }
+        shots = selected + ranked.dropFirst(15)
+        status = "\(selected.count) suggested. \(assets.count-ranked.count) unavailable. Use Edit to reorder, switches to keep or drop. Up to 25 shots."
     }
 
     @MainActor private func prepare() async {
-        defer { working = false }
-        let fm = FileManager.default
-        let destination = fm.temporaryDirectory.appendingPathComponent("Reel-\(UUID().uuidString)")
+        busy = true
+        defer { busy = false }
+        status = "Preparing only the selected shots…"
         do {
-            try fm.createDirectory(at: destination, withIntermediateDirectories: false)
-            folder = destination
-            for (i, item) in items.enumerated() {
-                status = "Preparing shot \(i + 1) of \(items.count)"
-                let base = destination.appendingPathComponent(String(format: "%03d", i + 1))
-                if item.supportedContentTypes.contains(where: { $0.conforms(to: .movie) }) {
-                    guard let clip = try await item.loadTransferable(type: VideoCopy.self) else {
-                        throw CocoaError(.fileReadCorruptFile)
-                    }
-                    defer { try? fm.removeItem(at: clip.url) }
-                    let ext = clip.url.pathExtension.lowercased()
-                    guard ["mov", "mp4", "m4v"].contains(ext) else {
-                        throw CocoaError(.fileReadUnsupportedScheme)
-                    }
-                    try fm.moveItem(at: clip.url, to: base.appendingPathExtension(ext))
+            package = try await Transfer.make(kept)
+            status = "Choose AirDrop and your nearby Mac in the share sheet."
+        } catch { status = "Export stopped. Check local availability and free space. " + error.localizedDescription }
+    }
+}
+
+struct TrimView: View {
+    @Binding var shot: Shot
+    @Environment(\.dismiss) private var dismiss
+    @State private var player: AVPlayer?
+    var body: some View {
+        NavigationStack {
+            Form {
+                if shot.video {
+                    if let player {
+                        VideoPlayer(player:player).frame(height:260)
+                        Button("Play selection") { seek(); player.play() }
+                    } else { Text("Opening local video…") }
+                    Text(String(format:"Start %.2f s",shot.start))
+                    Slider(value:$shot.start,in:0...max(0.01,shot.asset.duration-0.1))
+                        .onChange(of:shot.start) { _, _ in
+                            shot.seconds = min(shot.seconds,shot.asset.duration-shot.start)
+                            seek()
+                        }
                 } else {
-                    guard let data = try await item.loadTransferable(type: Data.self),
-                          let jpeg = UIImage(data: data)?.jpegData(compressionQuality: 0.95) else {
-                        throw CocoaError(.fileReadCorruptFile)
-                    }
-                    try jpeg.write(to: base.appendingPathExtension("jpg"))
+                    Image(uiImage:shot.thumbnail).resizable().scaledToFit().frame(maxHeight:300)
+                }
+                Text(String(format:"Duration %.2f s",shot.seconds))
+                Slider(value:$shot.seconds,in:0.1...max(0.101,shot.video ? min(60,shot.asset.duration-shot.start) : 10))
+                    .onChange(of:shot.seconds) { _, _ in seek() }
+            }
+            .toolbar { Button("Done") { dismiss() } }
+            .task {
+                if shot.video, let asset = await LocalMedia.video(shot.asset) {
+                    player = AVPlayer(playerItem:AVPlayerItem(asset:asset))
+                    seek()
                 }
             }
-            status = "Prepared \(items.count) shots. Check Files after saving."
-            showingFiles = true
-        } catch {
-            status += " failed. " + error.localizedDescription
-            cleanup()
+            .onDisappear { player?.pause() }
         }
+    }
+    private func seek() {
+        player?.pause()
+        player?.currentItem?.forwardPlaybackEndTime = CMTime(seconds:shot.start+shot.seconds,preferredTimescale:600)
+        player?.seek(to:CMTime(seconds:shot.start,preferredTimescale:600),toleranceBefore:.zero,toleranceAfter:.zero)
     }
 }
