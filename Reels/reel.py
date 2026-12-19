@@ -17,9 +17,10 @@ effects = {
 def run(*args):
     subprocess.run(["ffmpeg","-loglevel","error","-nostdin",*args],check=True)
 
-def build(folder, out):
+def build(folder, out, shots=None):
     plan = folder / "shots.json"
-    shots = json.loads(plan.read_text()) if plan.exists() else [
+    if shots is None:
+        shots = json.loads(plan.read_text()) if plan.exists() else [
         dict(file=p.name, effect="fade" if i == 0 else "cut", seconds=2)
         for i,p in enumerate(sorted(p for p in folder.iterdir()
             if p.suffix.lower() in {".jpg",".jpeg",".png",".mov",".mp4",".m4v"}))]
@@ -52,6 +53,7 @@ def build(folder, out):
             "-c:v","libx264","-preset","veryfast","-crf","17","-bf","0",str(dst))
         count = int(subprocess.check_output(["ffprobe","-v","error","-select_streams","v:0",
             "-show_entries","stream=nb_frames","-of","csv=p=0",str(dst)]))
+        if count < 1: raise ValueError("No frames at requested start")
         duration = f"{count}/30s"
         ref = f"r{i}"
         asset = add(resources,"asset",id=ref,name=dst.name,start="0s",duration=duration,
