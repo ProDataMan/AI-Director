@@ -11,3 +11,14 @@ This file is the model-independent entry point for any contributor, including Cl
 Suggested restart prompt
 
 > Read AGENTS.md and its linked documents on the active Reels branch. Inspect the latest diff, run available checks and implement the next unfinished Reels acceptance criterion. Update the handoff before stopping.
+
+## Required checkpoint for every development cycle
+
+These instructions apply to every model and human contributor. A cycle ends when you finish a task, pause, hit a blocker, change models or hand work to another contributor. A chat summary alone does not preserve the work.
+
+- **Before starting**, read the latest Resume here entry and check it against the branch and recent diff. Identify the acceptance criterion and any constraints that still apply.
+- **During work**, save a checkpoint after each meaningful milestone and before context or token limits become tight. If interrupted, mark the entry partial or blocked. Record unfinished edits and failing tests while the details are available.
+- **Before stopping**, refresh Resume here in [Reels/HANDOFF.md](Reels/HANDOFF.md) with the current branch, state and first concrete next action. Append a dated entry using its template. Preserve previous entries. Reconcile concurrent updates before saving.
+- **Keep knowledge current.** Update SPEC.md for changed requirements and decisions, openapi.yaml for interface changes, SKILLS.md for reusable procedures and README.md for setup changes. Keep these files under Reels. Record only project-relevant decisions and evidence. Exclude raw chats, personal media, secrets and private reasoning.
+- **Persist and verify.** Include the handoff with the work on the active branch. When authorized, commit and push, then verify that the remote branch contains the checkpoint. Use the last implementation commit or base revision in the entry to avoid a self-referencing commit. If write access is unavailable, save a local patch or provide the exact handoff entry and identify what remains unpublished.
+- **Report** the branch, checkpoint commit or link, checks run, unresolved items and next action. Do not claim a remote save until verified. A successor should be able to resume from the repository alone.
