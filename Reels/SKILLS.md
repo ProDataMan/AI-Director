@@ -34,3 +34,7 @@ Follow README.md. Select a portrait movie, a landscape movie and a photo. Check 
 ## Transfer work
 
 Read ../AGENTS.md. Run git status and git log -5. Review branch differences before editing. Update HANDOFF.md with verified outcomes and the smallest next task. Give the next model the branch URL and entry point.
+
+## Test visual review
+
+Run python3 -m unittest -v test_http from Reels. For manual verification, open the UI at desktop width and at 375 px. Use Tab and arrow keys to change the start of a moving shot. Check the last selected frame wins during rapid edits. Reorder with the move buttons and verify no new recommendation request. Save, reopen and compare duplicate entries and timing. Attempt a plan referring to missing media and verify current edits survive.
