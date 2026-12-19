@@ -39,3 +39,9 @@ By default each file gets two seconds in filename order, with a fade on the firs
 Start is source time in seconds. Seconds specifies the maximum output duration per shot. Short sources end early. Options are cut, fade, pixel, tiles (four copies), slow (half speed) and fast (4×). Use high-frame-rate video for slow motion. No audio, AI ranking, HDR tone mapping, subject isolation, captioning or Fusion integration yet.
 
 The smoke test generates synthetic footage, exercises all six options, checks timeline offsets and duration, and decodes the preview. The iOS view and Resolve import still need hardware and application testing.
+
+### Review or reopen a cut
+
+Select **Recommend shots** or **Open plan** and choose a saved shots.json from the same media collection. Both the array download and a recommendation object with a shots field are accepted. Opening a valid plan replaces unsaved edits. Missing filenames leave the existing list intact. A matching name does not guarantee the original media is unchanged.
+
+The thumbnail shows the vertical source crop at Start before effects. Change Source or Start to refresh it. Stills ignore Start. If a preview fails, check that the file is readable and the time is inside the video. Use **Save plan** before switching collections.
