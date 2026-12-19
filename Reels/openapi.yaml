@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: AI Director Reels
-  version: 1.0.0
+  version: 1.1.0
 servers:
   - url: http://127.0.0.1:8765
 paths:
@@ -54,6 +54,52 @@ paths:
                   id: {type: string, pattern: '^[0-9a-f]{32}$'}
                   preview: {type: string}
                   timeline: {type: string}
+        '400': {$ref: '#/components/responses/Invalid'}
+  /v1/restore:
+    post:
+      operationId: restore
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [shots]
+              properties:
+                shots: {type: array, minItems: 1, maxItems: 25, items: {$ref: '#/components/schemas/Shot'}}
+      responses:
+        '200':
+          description: Validated input order with defaults applied
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [shots, files, skipped, effects]
+                properties:
+                  shots: {type: array, items: {$ref: '#/components/schemas/Shot'}, maxItems: 25}
+                  files: {type: array, items: {type: string}}
+                  skipped: {type: array, items: {type: string}}
+                  effects: {type: array, items: {type: string}}
+        '400': {$ref: '#/components/responses/Invalid'}
+  /v1/thumbnail:
+    post:
+      operationId: thumbnail
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, minLength: 1}
+                start: {type: number, minimum: 0, maximum: 86400, default: 0}
+      responses:
+        '200':
+          description: 180 by 320 center-cropped source frame before effects
+          content:
+            image/jpeg:
+              schema: {type: string, format: binary}
         '400': {$ref: '#/components/responses/Invalid'}
 components:
   responses:
