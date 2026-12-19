@@ -17,6 +17,9 @@ class HTTPContract(unittest.TestCase):
             request = client.Request(base+"/v1/"+action,json.dumps(data).encode(),
                                      {"Origin":origin,"Content-Type":"application/json"})
             with client.urlopen(request, timeout=30) as response:
+                if action == "thumbnail":
+                    self.assertEqual(response.headers["Content-Type"], "image/jpeg")
+                    return response.read()
                 return json.load(response)
 
         with tempfile.TemporaryDirectory() as folder:
@@ -27,6 +30,27 @@ class HTTPContract(unittest.TestCase):
                     self.assertIn(b"Open",server.stdout.readline())
                     with client.urlopen(base) as page:
                         self.assertIn(b"Shape your rough cut",page.read())
+                    frame = post("thumbnail", {"file":"video.mov"})
+                    self.assertTrue(frame.startswith(b"\xff\xd8"))
+                    self.assertNotEqual(frame, post("thumbnail", {"file":"video.mov","start":1}))
+                    run("-f","lavfi","-i","color=red:s=320x180","-frames:v","1",folder+"/photo.jpg")
+                    self.assertTrue(post("thumbnail", {"file":"photo.jpg"}).endswith(b"\xff\xd9"))
+                    Path(folder, "note.txt").write_text("ignore")
+                    Path(folder, "alias.mov").symlink_to("video.mov")
+                    for bad in ["../video.mov","alias.mov","note.txt","missing.jpg"]:
+                        for action, body in [("thumbnail",{"file":bad}),("restore",{"shots":[{"file":bad}]})]:
+                            with self.assertRaises(HTTPError) as err:
+                                post(action,body)
+                            self.assertEqual(err.exception.code,400)
+                    for start in [-1, 4, 86401, True, "1"]:
+                        with self.assertRaises(HTTPError) as err:
+                            post("thumbnail",{"file":"video.mov","start":start})
+                        self.assertEqual(err.exception.code,400)
+                    saved = [{"file":"photo.jpg"},{"file":"video.mov","start":1},{"file":"photo.jpg"}]
+                    restored = post("restore",{"shots":saved})
+                    self.assertEqual([s["file"] for s in restored["shots"]], [s["file"] for s in saved])
+                    self.assertEqual(restored["shots"][1]["start"],1)
+                    self.assertEqual(restored["shots"][0]["seconds"],2)
                     plan = post("recommend",{})
                     result = post("render",plan)
                     self.assertTrue((Path(folder)/result["id"]/result["preview"]).exists())
