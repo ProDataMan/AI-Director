@@ -9,7 +9,7 @@ for binary in python3 ffmpeg ffprobe; do
   fi
 done
 python3 -c 'import sys; assert sys.version_info >= (3,9), "Python 3.9+ required"'
-selection=$(osascript -e 'POSIX path of (choose folder with prompt "Choose your Reel photos and videos")') || exit 0
+selection=$(osascript -e 'POSIX path of (choose folder with prompt "Choose the extracted AirDrop folder containing shots.json or a media folder")') || exit 0
 output="$HOME/Movies/AI Director"
 mkdir -p "$output"
 echo "Your renders will appear in $output. Press Control-C to stop."

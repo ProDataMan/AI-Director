@@ -34,3 +34,19 @@ jobs:
           assert isinstance(json.loads(output)["test.jpg"],list)
           PYTHON
       - run: xcodebuild -project Reels/ReelDirector.xcodeproj -target ReelDirector -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO build
+      - name: Verify the phone archive with the Mac importer
+        working-directory: Reels
+        run: |
+          swiftc PackageWriter.swift CheckPackage.swift -o /tmp/check-reel
+          /tmp/check-reel /tmp/Reel-test /tmp/test.zip
+          python3 - <<'PYTHON'
+          import zipfile
+          from pathlib import Path
+          from director import execute
+          root = Path('/tmp/reel-unpack')
+          with zipfile.ZipFile('/tmp/test.zip') as z:
+              z.extractall(root)
+          manifest, = root.rglob('shots.json')
+          plan = execute(manifest.parent,root,'handoff',{})
+          assert [(s['file'],s['seconds']) for s in plan['shots']] == [('001.jpg',3.5),('002.mov',1.25)]
+          PYTHON

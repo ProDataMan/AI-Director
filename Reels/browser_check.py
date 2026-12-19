@@ -39,6 +39,11 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as playwright:
             page.set_input_files("#json",path)
             expect(page.locator("#choices button")).to_have_count(0)
             expect(page.locator("section select").first).to_have_value("still.jpg")
+            (Path(tmp)/"shots.json").write_text('[{"file":"still.jpg","seconds":3.5}]')
+            page.reload()
+            expect(page.locator("section")).to_have_count(1)
+            expect(page.locator("section select").first).to_have_value("still.jpg")
+            expect(page.locator("section input").nth(1)).to_have_value("3.5")
             assert not errors, errors
             browser.close()
         finally:

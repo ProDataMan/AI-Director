@@ -51,6 +51,18 @@ class HTTPContract(unittest.TestCase):
                     self.assertEqual([s["file"] for s in restored["shots"]], [s["file"] for s in saved])
                     self.assertEqual(restored["shots"][1]["start"],1)
                     self.assertEqual(restored["shots"][0]["seconds"],2)
+                    self.assertFalse(post("handoff",{})["available"])
+                    manifest = Path(folder,"shots.json")
+                    manifest.write_text(json.dumps([{"file":"photo.jpg","seconds":3.5},
+                                                    {"file":"video.mov","seconds":1.25,"start":0}]))
+                    phone = post("handoff",{})
+                    self.assertTrue(phone["available"])
+                    self.assertEqual([(x["file"],x["seconds"]) for x in phone["shots"]],
+                                     [("photo.jpg",3.5),("video.mov",1.25)])
+                    manifest.write_text('[{"file":"missing.mov"}]')
+                    with self.assertRaises(HTTPError):
+                        post("handoff",{})
+                    manifest.unlink()
                     plan = post("recommend",{})
                     self.assertEqual(len(post("stories",{})["stories"]),3)
                     result = post("render",plan)

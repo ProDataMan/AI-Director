@@ -19,7 +19,7 @@ section label:first-of-type{flex:1;min-width:150px}footer{margin-top:24px}#statu
 video{background:black;width:100%;height:360px;object-fit:contain;border-radius:12px}
 article{overflow-wrap:anywhere}article p{font-size:13px}
 </style>
-<small>AI DIRECTOR　/　REELS</small><h1>Find your cut</h1>
+<small>AI DIRECTOR　/　REELS</small><h1>Review your cut</h1>
 <p>Vertical · 1080 × 1920 · 30 fps · Silent preview</p>
 <fieldset id="controls">
 <label style="display:block;margin-bottom:16px"><input style="width:auto" type="checkbox" id="vision"> Identify food with Apple Vision locally (Mac with Swift)</label>
@@ -127,7 +127,10 @@ async function renderCuts(list){
   el('status').textContent='Ready. Each output folder contains the preview and Resolve timeline.'
  }catch(e){el('status').textContent=e.message}finally{el('controls').disabled=false}
 }
-el('styles').onclick=()=>call('stories')
+function rescan(action){
+ if(!plan.shots.length||confirm('Replace the current edit with new Mac recommendations?'))call(action)
+}
+el('styles').onclick=()=>rescan('stories')
 el('batch').onclick=()=>renderCuts(alternatives)
 async function call(action,shots=plan.shots){
  el('controls').disabled=true;el('status').textContent='Processing locally…'
@@ -135,10 +138,15 @@ async function call(action,shots=plan.shots){
   const response=await fetch('/v1/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(action==='restore'?{shots}:action==='stories'?{vision:el('vision').checked}:{})})
   const data=await response.json()
   if(!response.ok)throw Error(data.error)
+  if(action==='handoff'&&!data.available){
+   el('status').textContent='No phone plan in this folder. You can open a saved plan or generate alternatives.'
+   return
+  }
   plan=data
   showStories(data)
   draw()
   el('status').textContent=(data.providerNote||'')+' '+plan.files.length+' source files. Unreadable: '+(data.skipped.join(', ')||'none')
+  if(action==='handoff')el('status').textContent='Loaded '+plan.shots.length+' shots from shots.json in saved order. Render for Resolve keeps these edits.'
   if(!plan.shots.length)el('batch').hidden=true
  }catch(e){el('status').textContent=e.message}finally{el('controls').disabled=false}
 }
@@ -153,7 +161,7 @@ el('json').onchange=async e=>{
   await call('restore',Array.isArray(data)?data:(data.shots??null))
  }catch{el('status').textContent='Choose a valid shots.json under 64 KB.'}
 }
-el('scan').onclick=()=>call('recommend')
+el('scan').onclick=()=>rescan('recommend')
 el('render').onclick=()=>renderCuts([{title:'Selected cut',shots:plan.shots}])
 el('add').onclick=()=>{plan.shots.push({file:plan.files[0],start:0,seconds:2,effect:'cut'});draw()}
 el('save').onclick=()=>{
@@ -162,4 +170,5 @@ el('save').onclick=()=>{
  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
 draw()
+call('handoff')
 </script></html>

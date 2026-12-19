@@ -88,6 +88,17 @@ def execute(folder, output, action, body):
     files = media(folder)
     if not isinstance(body, dict):
         raise ValueError("Expected JSON object")
+    if action == "handoff":
+        manifest = folder / "shots.json"
+        if manifest.is_symlink():
+            raise ValueError("Use a local shots.json file")
+        if not manifest.is_file():
+            return {"available":False}
+        if manifest.stat().st_size > 65536:
+            raise ValueError("Shot list exceeds 64 KiB")
+        saved = json.loads(manifest.read_text(encoding="utf-8"))
+        restored = execute(folder, output, "restore", {"shots":saved})
+        return dict(available=True, **restored)
     if action in ("recommend", "stories"):
         candidates, skipped = [], []
         for name, path in files.items():
@@ -185,7 +196,7 @@ def serve(folder, output, launch=False):
             if (self.headers.get("Host") != address or
                     self.headers.get("Origin") not in (None,"http://"+address) or
                     self.headers.get_content_type() != "application/json" or
-                    self.path not in ("/v1/recommend","/v1/stories","/v1/render","/v1/thumbnail","/v1/restore")):
+                    self.path not in ("/v1/recommend","/v1/handoff","/v1/stories","/v1/render","/v1/thumbnail","/v1/restore")):
                 return self.send_error(403)
             try:
                 size = int(self.headers.get("Content-Length","0"))
