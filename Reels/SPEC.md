@@ -1,4 +1,4 @@
-# Instagram Reels and Stories · specification 1.0
+# Instagram Reels and Stories · specification 1.1
 
 ## Product intent
 
@@ -8,7 +8,7 @@ Help a creator turn a large set of travel, restaurant or action footage into a s
 
 - R1 · Input. Select up to 25 photos or videos in order with the SwiftUI component. Export numbered copies through Files or iCloud Drive. Photos become JPEGs and compatible videos may be transcoded. Keep originals. The desktop also accepts a local folder without an iPhone. Phone validation pending.
 - R2 · Recommend. Scan only the configured folder, ignoring subdirectories and symlinks. For supported videos, inspect the midpoint of up to five evenly spaced two-second windows. Score tiny grayscale center crops by edge detail, contrast and exposure. Select one window per file. Suppress near duplicates below six levels of mean absolute luminance difference. Lead with the highest score and restore filename order for the rest. Default cap is 15 shots, up to 30 seconds before edits. Short sources can yield less. This is deterministic, with no semantic understanding or cloud calls.
-- R3 · Review. A browser client can change the source, order, source start, output length and effect, add or remove shots, and download shots.json. The current review is text based. Rescanning discards unsaved edits. No automatic render or post on recommendation.
+- R3 · Review. A browser client can change the source, order, source start, output length and effect, add or remove shots, and download shots.json. Review includes a source thumbnail and plan reload. Rescanning discards unsaved edits. No automatic render or post on recommendation.
 - R4 · Render. Use the accepted array exactly in sequence. Produce a silent H.264 1080 × 1920 30 fps preview, individual rendered clips, shots.json and FCPXML 1.9. Use actual frame counts for offsets. Each render gets a new directory. Absolute media URLs bind the timeline to that location. Effects are baked per clip. Native Resolve import remains unverified.
 - R5 · Interchange. CLI and HTTP use the same service functions. Another client must be able to request a plan, edit it, render and locate outputs without importing Python. Preserve the original folder-to-timeline CLI.
 
@@ -27,8 +27,14 @@ The service is single-user, unauthenticated, loopback-only and synchronous. Use 
 
 ## Future milestones in priority order
 
-1. Visual review and portability. Display a thumbnail at the chosen time, refresh on trim, and restore saved plans. Reject out-of-folder paths. Test keyboard and narrow viewport use, duplicates and missing files. Verify the compiled picker and actual Resolve import on Apple hardware in parallel.
+1. Validate visual review with keyboard and narrow viewport use. Verify the compiled picker and actual Resolve import on Apple hardware in parallel.
 2. Suggest three distinct editable storyboards from a single scan, targeting 30 seconds when enough footage exists. Support an energetic hook, chronological travel and food highlights. Expose selection reasons. Compare against creator choices on consented footage. Never manufacture missing content.
 3. Add opt-in PhotoKit and Vision ranking, motion stability and subject-aware crops. Handle limited permission, unavailable iCloud assets and cancellation. Preserve the folder fallback.
 4. Add source audio, beat timing, editable captions and Fusion templates. Prioritize text behind people via local person masks, distinct-shot panels, speed ramps and transitions. Verify free Resolve support before claiming it. Provide a manual fallback for poor masks.
 5. Add Story-specific pacing and export presets. Keep publishing under explicit user control. Later resume the separate OBS track.
+
+## Visual review contract · v1.1
+
+POST /v1/thumbnail with file and optional start in seconds. Return one 180 × 320 JPEG before effects, with a ten-second subprocess timeout. Times must be numeric from 0 through 86400. Stills ignore valid times. No decodable frame produces HTTP 400. Refresh on source or start edits after a short debounce. Preserve previews on reorder.
+
+POST /v1/restore with the same shots payload as render. Validate the full list against the local supported files and bounds, apply defaults, preserve duplicates and order, and return the recommendation response shape without scoring or rendering. This operation does not probe clip duration or decode media. The UI retains the previous plan on failure.
