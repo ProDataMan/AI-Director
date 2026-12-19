@@ -1,0 +1,77 @@
+openapi: 3.1.0
+info:
+  title: AI Director Reels
+  version: 1.0.0
+servers:
+  - url: http://127.0.0.1:8765
+paths:
+  /v1/recommend:
+    post:
+      operationId: recommend
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                limit: {type: integer, minimum: 1, maximum: 25, default: 15}
+      responses:
+        '200':
+          description: Ranked opener and ordered remainder
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [shots, files, skipped, effects]
+                properties:
+                  shots: {type: array, items: {$ref: '#/components/schemas/Shot'}, maxItems: 25}
+                  files: {type: array, items: {type: string}}
+                  skipped: {type: array, items: {type: string}}
+                  effects: {type: array, items: {type: string}}
+        '400': {$ref: '#/components/responses/Invalid'}
+  /v1/render:
+    post:
+      operationId: render
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [shots]
+              properties:
+                shots: {type: array, minItems: 1, maxItems: 25, items: {$ref: '#/components/schemas/Shot'}}
+      responses:
+        '200':
+          description: Paths relative to the output root under the returned job ID
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, preview, timeline]
+                properties:
+                  id: {type: string, pattern: '^[0-9a-f]{32}$'}
+                  preview: {type: string}
+                  timeline: {type: string}
+        '400': {$ref: '#/components/responses/Invalid'}
+components:
+  responses:
+    Invalid:
+      description: Bad input or processing failure
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error: {type: string}
+  schemas:
+    Shot:
+      type: object
+      required: [file]
+      properties:
+        file: {type: string, minLength: 1, description: Exact filename in the server-selected folder}
+        start: {type: number, minimum: 0, maximum: 86400, default: 0}
+        seconds: {type: number, minimum: 0.03333333333333333, maximum: 60, default: 2}
+        effect: {type: string, enum: [cut, fade, pixel, tiles, slow, fast], default: cut}
