@@ -41,6 +41,23 @@ def sample(path):
     return path.name, duration, samples
 
 
+def thumbnail(folder, request):
+    if not isinstance(request, dict) or not isinstance(request.get("file"), str):
+        raise ValueError("Expected a filename")
+    path = media(folder).get(request["file"])
+    start = request.get("start", 0)
+    if path is None or type(start) not in (int, float) or not 0 <= start <= 86400:
+        raise ValueError("Unknown file or invalid start")
+    seek = [] if path.suffix.lower() in STILLS else ["-ss", str(start)]
+    data = subprocess.check_output([
+        "ffmpeg", "-nostdin", "-v", "error", *seek, "-i", str(path),
+        "-frames:v", "1", "-vf", "scale=180:320:force_original_aspect_ratio=increase,crop=180:320,setsar=1",
+        "-c:v", "mjpeg", "-f", "image2pipe", "pipe:1"], timeout=10)
+    if not data:
+        raise ValueError("No frame at that time")
+    return data
+
+
 def execute(folder, output, action, body):
     files = media(folder)
     if not isinstance(body, dict):
@@ -55,7 +72,7 @@ def execute(folder, output, action, body):
         return dict(shots=recommend(candidates, body.get("limit",15)), skipped=skipped,
                     files=list(files), effects=list(effects))
     shots = body.get("shots")
-    if action != "render" or not isinstance(shots,list) or not 1 <= len(shots) <= 25:
+    if action not in ("render", "restore") or not isinstance(shots,list) or not 1 <= len(shots) <= 25:
         raise ValueError("Supply 1 to 25 shots")
     for shot in shots:
         if (not isinstance(shot,dict) or not isinstance(shot.get("file"),str)
@@ -65,6 +82,9 @@ def execute(folder, output, action, body):
             v = shot.get(key,low)
             if type(v) not in (float,int) or not low <= v <= high:
                 raise ValueError("Invalid "+key)
+    if action == "restore":
+        normalized = [dict({"seconds":2,"start":0,"effect":"cut"}, **shot) for shot in shots]
+        return dict(shots=normalized, files=list(files), skipped=[], effects=list(effects))
     target = output / uuid.uuid4().hex
     build(folder, target, shots)
     return dict(id=target.name, preview="preview.mp4", timeline="Reel.fcpxml")
@@ -76,6 +96,7 @@ def serve(folder, output):
             self.send_response(status)
             self.send_header("Content-Type",mime)
             self.send_header("Content-Length",str(len(data)))
+            self.send_header("Cache-Control","no-store")
             self.send_header("X-Frame-Options","DENY")
             self.end_headers()
             self.wfile.write(data)
@@ -89,13 +110,16 @@ def serve(folder, output):
             if (self.headers.get("Host") != address or
                     self.headers.get("Origin") not in (None,"http://"+address) or
                     self.headers.get_content_type() != "application/json" or
-                    self.path not in ("/v1/recommend","/v1/render")):
+                    self.path not in ("/v1/recommend","/v1/render","/v1/thumbnail","/v1/restore")):
                 return self.send_error(403)
             try:
                 size = int(self.headers.get("Content-Length","0"))
                 if not 0 < size <= 65536:
                     raise ValueError("Invalid request size")
-                result = execute(folder,output,self.path.split("/")[-1],json.loads(self.rfile.read(size)))
+                body = json.loads(self.rfile.read(size))
+                if self.path == "/v1/thumbnail":
+                    return self.reply(200, thumbnail(folder, body), "image/jpeg")
+                result = execute(folder,output,self.path.split("/")[-1],body)
                 self.reply(200,json.dumps(result).encode())
             except (ValueError, OSError, subprocess.SubprocessError) as error:
                 self.reply(400,json.dumps({"error":str(error) if isinstance(error,ValueError)
