@@ -1,0 +1,67 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reels · Shot list</title>
+<style>
+body{background:#12151b;color:#f3f5fa;font:16px system-ui;max-width:950px;margin:6vh auto;padding:16px}
+small{color:#96ebcd;letter-spacing:.14em}h1{font-size:clamp(30px,6vw,54px);margin:.25em 0}
+p,label{color:#bdc6d4}button,input,select{background:#303844;color:white;padding:10px;border:0;border-radius:7px;font:inherit;max-width:100%}
+input{width:72px}label{font-size:13px;display:grid;gap:6px;min-width:0}
+button{cursor:pointer}button.primary{background:#96ebcd;color:#10261f;font-weight:650}
+section{display:flex;align-items:end;flex-wrap:wrap;gap:9px;padding:16px 0;border-bottom:1px solid #37404b}
+fieldset{border:0;padding:0;margin:0;min-width:0}fieldset:disabled{opacity:.55}
+section label:first-child{flex:1;min-width:150px}footer{margin-top:24px}#status{overflow-wrap:anywhere}
+</style>
+<small>AI DIRECTOR　/　REELS</small><h1>Shape your rough cut</h1>
+<p>Vertical · 1080 × 1920 · 30 fps · Silent preview</p>
+<fieldset id="controls"><button id="scan" class="primary">Recommend shots</button>
+<button id="add">Add shot</button>
+<div id="rows"></div>
+<footer><button id="render" class="primary">Render for Resolve</button> <button id="save">Save plan</button></footer></fieldset>
+<p id="status" role="status">Scan your selected folder to begin. Rescanning replaces your edits.</p>
+<script>
+const el=id=>document.getElementById(id)
+let plan={shots:[],files:[],effects:[]}
+function draw(){
+ el('rows').replaceChildren()
+ el('add').disabled=!plan.files.length||plan.shots.length>=25
+ el('render').disabled=el('save').disabled=!plan.shots.length
+ plan.shots.forEach((shot,i)=>{
+  const row=document.createElement('section')
+  for(const [key,title,options] of [['file',String(i+1).padStart(2,'0')+' · Source',plan.files],['start','Start (s)'],['seconds','Length (s)'],['effect','Effect',plan.effects]]){
+   const label=document.createElement('label'), field=document.createElement(options?'select':'input')
+   label.textContent=title
+   if(options) options.forEach(v=>field.add(new Option(v,v)))
+   else {field.type='number';field.step='any';field.min=key==='start'?0:1/30}
+   field.value=shot[key]
+   field.oninput=()=>{shot[key]=options?field.value:field.valueAsNumber}
+   label.append(field);row.append(label)
+  }
+  for(const [text,d] of [['↑',-1],['↓',1],['Remove',0]]){
+   const b=document.createElement('button');b.textContent=text;b.disabled=!plan.shots[i+d]
+   b.onclick=()=>{plan.shots.splice(i,1);if(d)plan.shots.splice(i+d,0,shot);draw()}
+   row.append(b)
+  }
+  el('rows').append(row)
+ })
+}
+async function call(action){
+ el('controls').disabled=true;el('status').textContent='Processing locally…'
+ try{
+  const response=await fetch('/v1/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(action==='render'?{shots:plan.shots}:{})})
+  const data=await response.json()
+  if(!response.ok)throw Error(data.error)
+  if(action==='recommend'){
+   plan=data;draw()
+   el('status').textContent=data.shots.length+' recommended from '+data.files.length+' files. Unreadable: '+(data.skipped.join(', ')||'none')
+  }else el('status').textContent='Open '+data.preview+' and '+data.timeline+' in output folder '+data.id
+ }catch(e){el('status').textContent=e.message}finally{el('controls').disabled=false}
+}
+el('scan').onclick=()=>call('recommend')
+el('render').onclick=()=>call('render')
+el('add').onclick=()=>{plan.shots.push({file:plan.files[0],start:0,seconds:2,effect:'cut'});draw()}
+el('save').onclick=()=>{
+ const a=document.createElement('a');a.download='shots.json'
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(plan.shots,null,2)],{type:'application/json'}))
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+draw()
+</script></html>
