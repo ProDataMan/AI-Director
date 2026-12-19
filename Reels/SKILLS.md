@@ -1,0 +1,36 @@
+# Portable development skills
+
+Use these procedures directly from any coding assistant or terminal. No vendor-specific memory, plugins or API keys are required.
+
+## Reproduce a baseline
+
+From Reels with Python 3.9+, FFmpeg, ffprobe and libx264 on PATH, run the following. Stop the local service first because the HTTP test binds port 8765.
+
+```sh
+bash test.sh
+python3 -m unittest -v test_api test_http
+```
+
+Use synthetic footage for CI. For real tests keep inputs and output outside Git. Inspect frame counts with ffprobe when timing changes. A successful decode alone cannot certify a timeline.
+
+## Exercise a new client
+
+```sh
+python3 director.py "$HOME/Movies/Selection" "$HOME/Movies/Cuts" recommend > /tmp/reels-plan.json
+python3 director.py "$HOME/Movies/Selection" "$HOME/Movies/Cuts" render < /tmp/reels-plan.json
+python3 director.py "$HOME/Movies/Selection" "$HOME/Movies/Cuts" serve
+```
+
+Inspect the recommended plan before rendering. For HTTP send application/json to the loopback URL in openapi.yaml. The browser runs on the same desktop. A phone cannot reach the Mac via its own loopback address. Use Files for the handoff.
+
+## Replace a ranker or add an effect
+
+Keep ranking deterministic for fixtures. Verify the strongest opener, duplicate suppression, empty input and manual ordering. For effects update reel.py, the schema enum, duration expectations in test.sh and the setup guide. Verify the returned effects list populates all clients. Check actual frames and preview playback. Never assume that rendered effects become editable Fusion nodes.
+
+## Verify Apple and Resolve integration
+
+Follow README.md. Select a portrait movie, a landscape movie and a photo. Check export order and orientation. Compare the preview with the imported Resolve timeline at every cut. Record OS, Xcode, Resolve edition, frame rate, output duration and any offline clips. Keep test media and identifying paths out of the report.
+
+## Transfer work
+
+Read ../AGENTS.md. Run git status and git log -5. Review branch differences before editing. Update HANDOFF.md with verified outcomes and the smallest next task. Give the next model the branch URL and entry point.
