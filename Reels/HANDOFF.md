@@ -2,9 +2,9 @@
 
 ## Resume here · 2026-12-19
 
-Active branch is feature/reels-handoff in ProDataMan/AI-Director. First inspect git log and the current PR. This document describes a prototype, not a released app.
+Active branch is `integration/social-studio-v0.2` in [draft PR #3](https://github.com/ProDataMan/AI-Director/pull/3). Use this branch instead of PR #1 or #2 for further work. Check Git history and open PRs first. The integration tree contains both original branch tips. Main was left unchanged. OBS is paused.
 
-**Next task** — finish R3 browser validation using the visual review checklist in SKILLS.md. Verify latest-frame refresh, plan reload, keyboard and narrow screens in index.html. Then implement three storyboard options from one scan in planner.py with tests for distinct ordering, duration and creator overrides. Apple device and Resolve verification remain pending.
+**Next task** — [Mac acceptance test #4](https://github.com/ProDataMan/AI-Director/issues/4). Follow the first-test checklist in README.md with a small collection and compare preview.mp4 against Reel.fcpxml in Resolve Free. Verify launch from the ZIP and portrait footage. No personal device access is required for ongoing cloud work. If hardware is unavailable, continue [label quality #5](https://github.com/ProDataMan/AI-Director/issues/5) with consent-free fixtures and a manual label editor. [Effects #6](https://github.com/ProDataMan/AI-Director/issues/6) covers editable titles and masks.
 
 ## Decisions and history
 
@@ -46,3 +46,11 @@ Append date and revision, goal and decision, affected files, test commands and r
 - director.py and index.html add on-demand JPEG thumbnails and validated plan restore without reranking. Updated test_http.py, openapi.yaml, README.md, SPEC.md and SKILLS.md.
 - Before and after changes, python3 -m unittest test_api test_http and bash test.sh passed on synthetic media. Expanded coverage includes two different video times, a still, invalid times, traversal, symlinks, missing files, unsupported media, duplicate ordering and defaults. Inline JS passed node --check and YAML parsed with four paths.
 - Browser interaction and layout still unverified because the local Chromium executable is absent. Resume with SKILLS.md as described above. No source media or user plans committed.
+
+### 2026-12-19 · Social Media Studio integration · cloud checks complete
+
+- Started from c9b5ded and 9429a2c on integration/social-studio-v0.2. Merged histories at ad14448. Retained Swift status and Reels navigation in root README.md. No changes to live OBS. Work stayed in GitHub and cloud scratch.
+- ea7e659 introduced stories.py, Start.command, server and browser changes, HTTP range playback, storyboard tests and .github/workflows/reels.yml. bf2a69a added Install.command, optional VisionLabels.swift, fallback tests and API v1.2. See SPEC.md and SKILLS.md for decisions and repeatable checks.
+- Local baseline passed. Updated a stale heading assertion after renaming the UI. Final python3 -m unittest -v passed five tests, bash test.sh passed six effects and 90 frames. Three synthetic previews decoded. Node syntax and YAML parsing passed.
+- [Reels CI](https://github.com/ProDataMan/AI-Director/actions/runs/50552557011) and [Swift CI](https://github.com/ProDataMan/AI-Director/actions/runs/50552556832) passed for bf2a69a. Chrome covered narrow width, trim, keyboard reorder, switch persistence, three preview metadata loads and plan reload. Hosted macOS checked script syntax and executable modes, type-checked the iOS picker and returned a label array for synthetic JPEG input. This does not measure semantic accuracy.
+- Mac Finder installation and launch, Safari, actual iPhone selection, real photos, HDR and Resolve import remain untested. No personal media, user devices or cloud AI credentials were used. No automatic publishing or scheduling. Resume at issue #4 or offline #5 above.

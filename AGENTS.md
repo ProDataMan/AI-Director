@@ -2,7 +2,7 @@
 
 This file is the model-independent entry point for any contributor, including Claude, Grok and ChatGPT. No previous conversation is required.
 
-1. Check git status, current branch, recent commits and open PRs. Reels started on `feature/reels-handoff`. Use the branch containing these files or its merged successor. Preserve unrelated work.
+1. Check git status, current branch, recent commits and open PRs. Social Media Studio v0.2 combines the Reels and Swift branches on `integration/social-studio-v0.2` in PR #3. Use this integration branch until merged. Use the branch containing these files or its merged successor. Preserve unrelated work.
 2. Read [handoff and history](Reels/HANDOFF.md), [product and architecture spec](Reels/SPEC.md), [API](Reels/openapi.yaml) and [development skills](Reels/SKILLS.md). [Setup](Reels/README.md) covers phone and desktop. Root IMPLEMENTATION_PLAN.md describes earlier studio plans. It does not set current priority.
 3. Start at the first unfinished acceptance criterion. Compare the docs with current code and run baseline tests. Record discrepancies. Continue useful work even when Apple hardware is unavailable.
 4. Preserve source media, manual overrides and v1 consumers. Keep private media, local paths, credentials and conversation transcripts out of Git. Do not publish a Reel without explicit direction. Defer live OBS camera switching and zoom until the owner resumes that track.

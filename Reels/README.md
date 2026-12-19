@@ -1,5 +1,17 @@
-# Reels · iPhone to Resolve
+# Social Media Studio v0.2 · Mac test build
  
+## First test on a Mac
+
+1. Extract the full integration branch ZIP. In Finder open Reels and double-click Start.command. The launcher is an unsigned shell script. Review it before use. If the Mac blocks it, use the Python command below from a trusted checkout. Keep the other files in place.
+2. The launcher requires Python 3.9 or newer and FFmpeg with ffprobe and libx264. If missing and Homebrew is already installed, Install.command offers to install dependencies before starting. No installation happens just by downloading.
+3. Choose a folder containing a small mix of local JPEG, PNG, MOV, MP4 or M4V files. For this first test use SDR and include one moving clip over three seconds. Convert HEIC photos to JPEG. The app skips subfolders. Pick only media you are comfortable processing.
+4. Click **Create three storyboards**. Switch between the three buttons, edit one shot and check that your edits survive switching. Press **Render all three previews**. Scroll down to play the silent results. Each separate output folder in Movies/AI Director contains preview.mp4, shots.json and Reel.fcpxml.
+5. Import the preferred Reel.fcpxml into DaVinci Resolve Free. Compare the number of shots, portrait crop, timing and any offline files with the preview. Leave the output folder in place. Stop the local server with Control-C in its Terminal window when finished.
+
+**Optional local labeling.** Check the Apple Vision box before creating storyboards on a Mac with Swift and the macOS SDK. This sends a vertical JPEG sample per candidate to a local Swift process. No external AI account is used. Predictions can miss food. A labels.json file in the source directory can supply or override tags, for example `{"002.mov":["sushi"]}`. A source without matching food tags uses filename order for Food & travel. Save each edited list before rescanning. The browser keeps one active collection of plans in memory.
+
+## Developer setup
+
 Start with [the project handoff](../AGENTS.md), [specification](SPEC.md) and [OpenAPI contract](openapi.yaml). For the review UI run `python3 director.py "$HOME/Movies/Selection" "$HOME/Movies/Cuts" serve` here and open http://127.0.0.1:8765. Use trusted media only. Click Recommend shots, review the list, then Render for Resolve.
 
 

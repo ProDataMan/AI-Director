@@ -38,3 +38,9 @@ Read ../AGENTS.md. Run git status and git log -5. Review branch differences befo
 ## Test visual review
 
 Run python3 -m unittest -v test_http from Reels. For manual verification, open the UI at desktop width and at 375 px. Use Tab and arrow keys to change the start of a moving shot. Check the last selected frame wins during rapid edits. Reorder with the move buttons and verify no new recommendation request. Save, reopen and compare duplicate entries and timing. Attempt a plan referring to missing media and verify current edits survive.
+
+## Three-cut regression checks
+
+Run python3 -m unittest -v and bash test.sh from Reels. With Playwright and Chrome installed run python3 browser_check.py with port 8765 free. The Reels workflow also exercises the iOS view with the simulator SDK and checks the Swift Vision helper on a hosted Mac. Check both Reels and Swift runs for the latest code commit. Never treat a compiler pass as an iPhone export or Resolve import test.
+
+To add a label source, adapt it to LabelProvider, preserve manual overrides, define offline fallback and test a fixture with distinct openers. Check that switching variants retains manual changes and that no recommendation request occurs during render. Keep model names and keys out of saved shots.

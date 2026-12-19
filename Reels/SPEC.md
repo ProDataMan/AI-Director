@@ -1,4 +1,4 @@
-# Instagram Reels and Stories · specification 1.1
+# Instagram Reels and Stories · specification 1.2
 
 ## Product intent
 
@@ -27,8 +27,8 @@ The service is single-user, unauthenticated, loopback-only and synchronous. Use 
 
 ## Future milestones in priority order
 
-1. Validate visual review with keyboard and narrow viewport use. Verify the compiled picker and actual Resolve import on Apple hardware in parallel.
-2. Suggest three distinct editable storyboards from a single scan, targeting 30 seconds when enough footage exists. Support an energetic hook, chronological travel and food highlights. Expose selection reasons. Compare against creator choices on consented footage. Never manufacture missing content.
+1. Expand visual review testing to Safari and rapid scrubbing. Verify the compiled picker and actual Resolve import on Apple hardware in parallel.
+2. Refine the three editable storyboards with creator feedback, targeting 30 seconds when enough footage exists. Support an energetic hook, chronological travel and food highlights. Expose selection reasons. Compare against creator choices on consented footage. Never manufacture missing content.
 3. Add opt-in PhotoKit and Vision ranking, motion stability and subject-aware crops. Handle limited permission, unavailable iCloud assets and cancellation. Preserve the folder fallback.
 4. Add source audio, beat timing, editable captions and Fusion templates. Prioritize text behind people via local person masks, distinct-shot panels, speed ramps and transitions. Verify free Resolve support before claiming it. Provide a manual fallback for poor masks.
 5. Add Story-specific pacing and export presets. Keep publishing under explicit user control. Later resume the separate OBS track.
@@ -38,3 +38,10 @@ The service is single-user, unauthenticated, loopback-only and synchronous. Use 
 POST /v1/thumbnail with file and optional start in seconds. Return one 180 × 320 JPEG before effects, with a ten-second subprocess timeout. Times must be numeric from 0 through 86400. Stills ignore valid times. No decodable frame produces HTTP 400. Refresh on source or start edits after a short debounce. Preserve previews on reorder.
 
 POST /v1/restore with the same shots payload as render. Validate the full list against the local supported files and bounds, apply defaults, preserve duplicates and order, and return the recommendation response shape without scoring or rendering. This operation does not probe clip duration or decode media. The UI retains the previous plan on failure.
+
+## Social Media Studio · v1.2 API
+
+- R6 · POST /v1/stories with an empty JSON object or optional limit from 1 to 25 and vision boolean. Sample the collection once, then calculate three independently editable shot lists. Cinematic prioritizes detail and lower sample changes, up to three seconds per shot. High energy prioritizes frame differences and uses 1.2-second cuts. Food & travel starts with a tagged food shot where available, then follows filename order. Every initial plan has at most 900 frames. Short inputs may yield similar plans. Empty results cannot be rendered.
+- R7 · The optional Swift Vision helper reads JPEG samples via stdin. The LabelProvider boundary in stories.py isolates strategy rules from the source of labels. Local labels override automatic tags. Integrations may supply labels.json without changing the renderer. Do not send personal media to cloud services by default. No cloud model connection is implemented.
+- R8 · Render each plan through the existing render operation. GET /v1/preview/{id} streams the MP4 including single byte ranges for renders created by this server session. Disk files remain available after shutdown. The batch runs in series and stops at the first failure. The preview is silent and effects remain baked per shot.
+- R9 · Start.command chooses a trusted source folder and starts the loopback service. Install.command requires Homebrew and asks before installing missing tools. Neither script is signed. Verify installation, launch and import on a real Mac before release.
