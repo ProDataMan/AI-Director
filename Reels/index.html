@@ -21,7 +21,9 @@ article{overflow-wrap:anywhere}article p{font-size:13px}
 </style>
 <small>AI DIRECTOR　/　REELS</small><h1>Find your cut</h1>
 <p>Vertical · 1080 × 1920 · 30 fps · Silent preview</p>
-<fieldset id="controls"><button id="styles" class="primary">Create three storyboards</button>
+<fieldset id="controls">
+<label style="display:block;margin-bottom:16px"><input style="width:auto" type="checkbox" id="vision"> Identify food with Apple Vision locally (Mac with Swift)</label>
+<button id="styles" class="primary">Create three storyboards</button>
 <button id="scan">Recommend shots</button>
 <button id="open">Open plan</button><input hidden type="file" id="json" accept=".json">
 <button id="add">Add shot</button>
@@ -130,13 +132,13 @@ el('batch').onclick=()=>renderCuts(alternatives)
 async function call(action,shots=plan.shots){
  el('controls').disabled=true;el('status').textContent='Processing locally…'
  try{
-  const response=await fetch('/v1/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(action==='restore'?{shots}:{})})
+  const response=await fetch('/v1/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(action==='restore'?{shots}:action==='stories'?{vision:el('vision').checked}:{})})
   const data=await response.json()
   if(!response.ok)throw Error(data.error)
   plan=data
   showStories(data)
   draw()
-  el('status').textContent=plan.files.length+' source files. Unreadable: '+(data.skipped.join(', ')||'none')
+  el('status').textContent=(data.providerNote||'')+' '+plan.files.length+' source files. Unreadable: '+(data.skipped.join(', ')||'none')
   if(!plan.shots.length)el('batch').hidden=true
  }catch(e){el('status').textContent=e.message}finally{el('controls').disabled=false}
 }

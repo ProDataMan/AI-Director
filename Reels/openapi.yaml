@@ -1,10 +1,64 @@
 openapi: 3.1.0
 info:
   title: AI Director Reels
-  version: 1.1.0
+  version: 1.2.0
 servers:
   - url: http://127.0.0.1:8765
 paths:
+  /v1/stories:
+    post:
+      operationId: stories
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                limit: {type: integer, minimum: 1, maximum: 25, default: 25}
+                vision: {type: boolean, default: false}
+      responses:
+        '200':
+          description: Three independent editable plans in presentation order
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [stories, files, effects, skipped, providerNote]
+                properties:
+                  stories:
+                    type: array
+                    minItems: 3
+                    maxItems: 3
+                    items:
+                      type: object
+                      required: [title, reason, shots]
+                      properties:
+                        title: {type: string}
+                        reason: {type: string}
+                        shots: {type: array, items: {$ref: '#/components/schemas/Shot'}}
+                  files: {type: array, items: {type: string}}
+                  effects: {type: array, items: {type: string}}
+                  skipped: {type: array, items: {type: string}}
+                  providerNote: {type: string}
+        '400': {$ref: '#/components/responses/Invalid'}
+  /v1/preview/{id}:
+    get:
+      operationId: preview
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, pattern: '^[0-9a-f]{32}$'}}
+        - {name: Range, in: header, schema: {type: string}}
+      responses:
+        '200':
+          description: Full preview for this server session
+          content:
+            video/mp4: {}
+        '206':
+          description: Requested byte range
+          content:
+            video/mp4: {}
+        '404': {description: Unknown or expired render}
+        '416': {description: Invalid range}
   /v1/recommend:
     post:
       operationId: recommend

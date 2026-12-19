@@ -19,6 +19,12 @@ class StoryTests(unittest.TestCase):
         for choice in stories(many,LocalLabels({})):
             self.assertLessEqual(sum(x["seconds"] for x in choice["shots"]),30.001)
 
+    def test_provider_fallback(self):
+        with tempfile.TemporaryDirectory() as tmp, patch("platform.system",return_value="Linux"):
+            result = execute(Path(tmp),Path(tmp),"stories",{"vision":True})
+            self.assertIn("macOS",result["providerNote"])
+            self.assertEqual(len(result["stories"]),3)
+
     def test_one_scan_three_cuts(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

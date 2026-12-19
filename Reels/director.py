@@ -1,4 +1,5 @@
 """Local transport and FFmpeg adapter for the Reels v1 contract."""
+import base64
 import argparse
 import re
 import webbrowser
@@ -61,6 +62,28 @@ def thumbnail(folder, request):
     return data
 
 
+def vision_labels(folder, candidates):
+    """Optional Mac provider. Failure leaves manual labels and local rules available."""
+    import platform
+    import shutil
+    if platform.system() != "Darwin" or not shutil.which("swift"):
+        return {}, "Apple Vision needs macOS and the Swift toolchain."
+    images = {}
+    for shot in recommend(candidates, 25):
+        try:
+            jpeg = thumbnail(folder, dict(shot, start=shot["start"]+shot["seconds"]/2))
+            images[shot["file"]] = base64.b64encode(jpeg).decode("ascii")
+        except (ValueError, subprocess.SubprocessError):
+            continue
+    try:
+        raw = subprocess.check_output(["swift",str(Path(__file__).with_name("VisionLabels.swift"))],
+                                      input=json.dumps(images).encode(), timeout=120)
+        tags = json.loads(raw)
+        return tags, f"Vision returned labels for {sum(bool(v) for v in tags.values())} shots."
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return {}, "Vision unavailable. Using manual tags or filename order."
+
+
 def execute(folder, output, action, body):
     files = media(folder)
     if not isinstance(body, dict):
@@ -79,7 +102,11 @@ def execute(folder, output, action, body):
                 tags = json.loads(tag_file.read_text())
                 if not isinstance(tags, dict):
                     raise ValueError("labels.json must map filenames to arrays of tags")
-            return dict(stories=stories(candidates, LocalLabels(tags), body.get("limit",25)),
+            note = ""
+            if body.get("vision") is True:
+                automatic, note = vision_labels(folder, candidates)
+                tags = {**automatic, **tags}
+            return dict(providerNote=note, stories=stories(candidates, LocalLabels(tags), body.get("limit",25)),
                         files=list(files), effects=list(effects), skipped=skipped)
         return dict(shots=recommend(candidates, body.get("limit",15)), skipped=skipped,
                     files=list(files), effects=list(effects))
