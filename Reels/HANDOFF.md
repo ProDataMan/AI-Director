@@ -4,7 +4,7 @@
 
 Active branch is `integration/social-studio-v0.2` in [draft PR #3](https://github.com/ProDataMan/AI-Director/pull/3). Use this branch instead of PR #1 or #2 for further work. Check Git history and open PRs first. The integration tree contains both original branch tips. Main was left unchanged. OBS is paused.
 
-**Next task** — [Mac acceptance test #4](https://github.com/ProDataMan/AI-Director/issues/4). Follow the first-test checklist in README.md with a small collection and compare preview.mp4 against Reel.fcpxml in Resolve Free. Verify launch from the ZIP and portrait footage. No personal device access is required for ongoing cloud work. If hardware is unavailable, continue [label quality #5](https://github.com/ProDataMan/AI-Director/issues/5) with consent-free fixtures and a manual label editor. [Effects #6](https://github.com/ProDataMan/AI-Director/issues/6) covers editable titles and masks.
+**Next task** — validate R10–R13 on an iPhone and nearby Mac before desktop-only work. Start with ReelDirector.xcodeproj and the iPhone-first checklist in SKILLS.md. Use local assets, review and trim on the phone, AirDrop the ZIP, extract it, and compare the approved shot list with the Mac and Resolve preview. No iCloud requirement. If physical hardware is unavailable, build resumable local drafts for the iPhone review screen and test the order and timing contract.
 
 ## Decisions and history
 
@@ -54,3 +54,11 @@ Append date and revision, goal and decision, affected files, test commands and r
 - Local baseline passed. Updated a stale heading assertion after renaming the UI. Final python3 -m unittest -v passed five tests, bash test.sh passed six effects and 90 frames. Three synthetic previews decoded. Node syntax and YAML parsing passed.
 - [Reels CI](https://github.com/ProDataMan/AI-Director/actions/runs/50552557011) and [Swift CI](https://github.com/ProDataMan/AI-Director/actions/runs/50552556832) passed for bf2a69a. Chrome covered narrow width, trim, keyboard reorder, switch persistence, three preview metadata loads and plan reload. Hosted macOS checked script syntax and executable modes, type-checked the iOS picker and returned a label array for synthetic JPEG input. This does not measure semantic accuracy.
 - Mac Finder installation and launch, Safari, actual iPhone selection, real photos, HDR and Resolve import remain untested. No personal media, user devices or cloud AI credentials were used. No automatic publishing or scheduling. Resume at issue #4 or offline #5 above.
+
+### 2026-12-19 · iPhone-primary design correction · cloud implementation complete
+
+- Branch integration/social-studio-v0.2 from 02e8193. Owner clarified that discovery, suggestions, ordering, deselection and clip timing belong on the phone before near-device wireless transfer. Previous manual picker and desktop-first assumptions are superseded.
+- 7b2b167 adds the iOS 18 Xcode app, PhotoKit and Vision ranking, review and trim controls and selected-media sharing. e3ef2cf adds PackageWriter.swift, CheckPackage.swift, Mac handoff import, browser coverage and automatic loading without rescoring. The system share sheet supports AirDrop with explicit recipient selection. This is not a background proximity service.
+- Updated root README.md and AGENTS.md, Reels README.md, SPEC.md, SKILLS.md and openapi.yaml v1.3. Keep the fallback desktop app and API portable.
+- Five local unittest cases passed, bash test.sh decoded all six effects, YAML parsed with seven endpoints. [Reels CI](https://github.com/ProDataMan/AI-Director/actions/runs/50553340957) built the full app for iOS Simulator, checked the Swift ZIP against Python using placeholder files, and ran the browser test including saved-plan startup. [Swift CI](https://github.com/ProDataMan/AI-Director/actions/runs/50553340907) passed. No MacBook or camera roll access was used.
+- Remaining risks include physical Photos access, real trim accuracy, memory and disk pressure, AirDrop cancellation, unsigned device deployment and Resolve import. The iPhone currently scans the latest 100 authorized items in a range. Edits are in memory until shared. No hardware claims. Follow R13 next.

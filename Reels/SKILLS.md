@@ -21,7 +21,7 @@ python3 director.py "$HOME/Movies/Selection" "$HOME/Movies/Cuts" render < /tmp/r
 python3 director.py "$HOME/Movies/Selection" "$HOME/Movies/Cuts" serve
 ```
 
-Inspect the recommended plan before rendering. For HTTP send application/json to the loopback URL in openapi.yaml. The browser runs on the same desktop. A phone cannot reach the Mac via its own loopback address. Use Files for the handoff.
+Inspect the recommended plan before rendering. For HTTP send application/json to the loopback URL in openapi.yaml. The browser runs on the same desktop. A phone cannot reach the Mac via its own loopback address. Use the AirDrop package for the handoff.
 
 ## Replace a ranker or add an effect
 
@@ -44,3 +44,7 @@ Run python3 -m unittest -v test_http from Reels. For manual verification, open t
 Run python3 -m unittest -v and bash test.sh from Reels. With Playwright and Chrome installed run python3 browser_check.py with port 8765 free. The Reels workflow also exercises the iOS view with the simulator SDK and checks the Swift Vision helper on a hosted Mac. Check both Reels and Swift runs for the latest code commit. Never treat a compiler pass as an iPhone export or Resolve import test.
 
 To add a label source, adapt it to LabelProvider, preserve manual overrides, define offline fallback and test a fixture with distinct openers. Check that switching variants retains manual changes and that no recommendation request occurs during render. Keep model names and keys out of saved shots.
+
+## iPhone-first acceptance procedure
+
+Follow README.md. Test limited access before full access. Use a short date range containing two stills, a video with visible time marks and an unavailable asset. Deselect one still and move the other to the front. Set the still hold to 3.5 seconds and trim the video from 1 second to 2.25 seconds. Keep Wi-Fi and Bluetooth on, with the internet disconnected. Verify cancel, retry, ZIP contents, local-only behavior and that the Mac initially shows two shots with durations 3.5 and 1.25 seconds. Confirm no video frames before the chosen start and no second trim. Use synthetic material for CI. CheckPackage.swift verifies the archive layout with dummy bytes only. Do not claim real transport or media testing from that check.

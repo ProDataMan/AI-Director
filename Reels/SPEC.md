@@ -1,4 +1,4 @@
-# Instagram Reels and Stories · specification 1.2
+# Instagram Reels and Stories · specification 1.3
 
 ## Product intent
 
@@ -6,7 +6,7 @@ Help a creator turn a large set of travel, restaurant or action footage into a s
 
 ## Current workflow and acceptance criteria
 
-- R1 · Input. Select up to 25 photos or videos in order with the SwiftUI component. Export numbered copies through Files or iCloud Drive. Photos become JPEGs and compatible videos may be transcoded. Keep originals. The desktop also accepts a local folder without an iPhone. Phone validation pending.
+- R1 · iPhone is the primary creative client. Use local PhotoKit discovery and Vision scoring, automatic shot selection and sequencing, then editable review before any media leaves the device. The Mac is the finishing client. Preserve the standalone Mac tools as an optional fallback. No iCloud dependency, automatic cloud download or required desktop rescan.
 - R2 · Recommend. Scan only the configured folder, ignoring subdirectories and symlinks. For supported videos, inspect the midpoint of up to five evenly spaced two-second windows. Score tiny grayscale center crops by edge detail, contrast and exposure. Select one window per file. Suppress near duplicates below six levels of mean absolute luminance difference. Lead with the highest score and restore filename order for the rest. Default cap is 15 shots, up to 30 seconds before edits. Short sources can yield less. This is deterministic, with no semantic understanding or cloud calls.
 - R3 · Review. A browser client can change the source, order, source start, output length and effect, add or remove shots, and download shots.json. Review includes a source thumbnail and plan reload. Rescanning discards unsaved edits. No automatic render or post on recommendation.
 - R4 · Render. Use the accepted array exactly in sequence. Produce a silent H.264 1080 × 1920 30 fps preview, individual rendered clips, shots.json and FCPXML 1.9. Use actual frame counts for offsets. Each render gets a new directory. Absolute media URLs bind the timeline to that location. Effects are baked per clip. Native Resolve import remains unverified.
@@ -21,7 +21,7 @@ Use additive optional fields for v1. Breaking changes require a new path, migrat
 - planner.py owns selection policy. Inputs are filename, duration and timestamped 18 × 32 luminance buffers. Replace scoring independently of transport.
 - director.py owns filesystem discovery, sampling, orchestration, CLI and synchronous local HTTP. Extract media and transport adapters as additional providers arrive. index.html consumes HTTP only.
 - reel.py adapts plans to FFmpeg and FCPXML. Keep effects out of the UI. A future native Resolve adapter should consume the same plans and expose supported effects.
-- ReelPicker.swift handles Apple selection. No Xcode app target is checked in. Other mobile clients can export equivalent numbered files.
+- ReelPicker.swift handles Apple selection. ReelDirector.xcodeproj contains an iOS 18 app target. Other mobile clients can export equivalent numbered files.
 
 The service is single-user, unauthenticated, loopback-only and synchronous. Use trusted folders. It has no job queue, cancellation, quota, remote access or automatic cleanup of failed renders. Do not expose it to a network. Design authentication, scoped media IDs and limits before remote deployment. Local rendering can still involve iCloud if the owner selects a synced folder.
 
@@ -29,7 +29,7 @@ The service is single-user, unauthenticated, loopback-only and synchronous. Use 
 
 1. Expand visual review testing to Safari and rapid scrubbing. Verify the compiled picker and actual Resolve import on Apple hardware in parallel.
 2. Refine the three editable storyboards with creator feedback, targeting 30 seconds when enough footage exists. Support an energetic hook, chronological travel and food highlights. Expose selection reasons. Compare against creator choices on consented footage. Never manufacture missing content.
-3. Add opt-in PhotoKit and Vision ranking, motion stability and subject-aware crops. Handle limited permission, unavailable iCloud assets and cancellation. Preserve the folder fallback.
+3. Improve on-device Vision ranking with motion stability and subject-aware crops. Handle limited permission, unavailable iCloud assets and cancellation. Preserve the folder fallback.
 4. Add source audio, beat timing, editable captions and Fusion templates. Prioritize text behind people via local person masks, distinct-shot panels, speed ramps and transitions. Verify free Resolve support before claiming it. Provide a manual fallback for poor masks.
 5. Add Story-specific pacing and export presets. Keep publishing under explicit user control. Later resume the separate OBS track.
 
@@ -45,3 +45,10 @@ POST /v1/restore with the same shots payload as render. Validate the full list a
 - R7 · The optional Swift Vision helper reads JPEG samples via stdin. The LabelProvider boundary in stories.py isolates strategy rules from the source of labels. Local labels override automatic tags. Integrations may supply labels.json without changing the renderer. Do not send personal media to cloud services by default. No cloud model connection is implemented.
 - R8 · Render each plan through the existing render operation. GET /v1/preview/{id} streams the MP4 including single byte ranges for renders created by this server session. Disk files remain available after shutdown. The batch runs in series and stops at the first failure. The preview is silent and effects remain baked per shot.
 - R9 · Start.command chooses a trusted source folder and starts the loopback service. Install.command requires Homebrew and asks before installing missing tools. Neither script is signed. Verify installation, launch and import on a real Mac before release.
+
+## Phone approval and proximity transfer · v1.3
+
+- R10 · An iOS 18+ client requests permission when the user searches. Honor limited access and a date interval. Consider up to 100 latest authorized images or videos, then exclude screenshots and screen recordings. Disable PhotoKit network access. For long videos compare up to three two-second candidate windows. Vision aesthetic score, utility penalty and favorite bonus rank each asset. Select up to 15, put the top result first, sort the rest chronologically and expose remaining candidates as unchecked alternatives. The duration control edits still holds and video lengths up to 60 seconds. Limit kept items to 25.
+- R11 · The user explicitly approves the current ordered subset before packaging and chooses the nearby Mac via AirDrop. No custom wireless listener. No iCloud Drive staging. The system share sheet controls transport. Automatic proximity transfer without confirmation is outside this iteration. No private media should enter Git. A full-resolution asset failure aborts preparation rather than silently removing approved content.
+- R12 · Transport-independent contract is one ZIP with a shots.json array and only the referenced files. Each file is a numbered JPEG or trimmed MOV. Set start to zero after trimming. Preserve the requested duration in seconds and use cut as default. Never transmit Photos library IDs. Mac POST /v1/handoff with {} checks the configured folder for a regular manifest up to 64 KiB, validates the complete plan through restore, and returns available plus plan data. Missing manifest returns available false. Invalid input cannot trigger recommendation. The desktop loads the saved edit first and asks before replacing it.
+- R13 · Verify physical-device permission states, suggestions, keep switches, drag order, video trim boundaries, AirDrop cancellation and successful transfer, then compare output against phone selections to within one 30 fps frame. Local-only originals should work without an internet connection. Physical validation remains open.

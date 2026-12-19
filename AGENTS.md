@@ -12,6 +12,10 @@ Suggested restart prompt
 
 > Read AGENTS.md and its linked documents on the active Reels branch. Inspect the latest diff, run available checks and implement the next unfinished Reels acceptance criterion. Update the handoff before stopping.
 
+## Primary workflow
+
+The iPhone discovers, recommends and sequences local Photos assets. The user reviews, reorders, deselects and trims on the iPhone. Preserve the approved edit through nearby wireless transfer without iCloud. The Mac finishes the approved plan. Do not move primary selection back to the desktop.
+
 ## Required checkpoint for every development cycle
 
 These instructions apply to every model and human contributor. A cycle ends when you finish a task, pause, hit a blocker, change models or hand work to another contributor. A chat summary alone does not preserve the work.
