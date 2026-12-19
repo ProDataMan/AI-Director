@@ -1,0 +1,34 @@
+# Instagram Reels and Stories · specification 1.0
+
+## Product intent
+
+Help a creator turn a large set of travel, restaurant or action footage into a short vertical story. Reduce time spent searching and trimming. Preserve creative control over the hook, shot order, pacing, captions and effects. Prefer Swift for native Apple integration and free tools for finishing. Keep UI, model provider and editing engine replaceable.
+
+## Current workflow and acceptance criteria
+
+- R1 · Input. Select up to 25 photos or videos in order with the SwiftUI component. Export numbered copies through Files or iCloud Drive. Photos become JPEGs and compatible videos may be transcoded. Keep originals. The desktop also accepts a local folder without an iPhone. Phone validation pending.
+- R2 · Recommend. Scan only the configured folder, ignoring subdirectories and symlinks. For supported videos, inspect the midpoint of up to five evenly spaced two-second windows. Score tiny grayscale center crops by edge detail, contrast and exposure. Select one window per file. Suppress near duplicates below six levels of mean absolute luminance difference. Lead with the highest score and restore filename order for the rest. Default cap is 15 shots, up to 30 seconds before edits. Short sources can yield less. This is deterministic, with no semantic understanding or cloud calls.
+- R3 · Review. A browser client can change the source, order, source start, output length and effect, add or remove shots, and download shots.json. The current review is text based. Rescanning discards unsaved edits. No automatic render or post on recommendation.
+- R4 · Render. Use the accepted array exactly in sequence. Produce a silent H.264 1080 × 1920 30 fps preview, individual rendered clips, shots.json and FCPXML 1.9. Use actual frame counts for offsets. Each render gets a new directory. Absolute media URLs bind the timeline to that location. Effects are baked per clip. Native Resolve import remains unverified.
+- R5 · Interchange. CLI and HTTP use the same service functions. Another client must be able to request a plan, edit it, render and locate outputs without importing Python. Preserve the original folder-to-timeline CLI.
+
+## Interfaces and decisions
+
+The system boundary is [OpenAPI v1](openapi.yaml). The host selects source and output directories at launch. Clients pass filenames only. POST JSON to /v1/recommend with {} or {"limit":10}. Return shots, supported files, unreadable files in skipped and allowed effects. POST {"shots":[{"file":"001.mov","start":1,"seconds":2,"effect":"cut"}]} to /v1/render. Read outputRoot/id/preview and outputRoot/id/timeline using the returned field values. The on-disk shots.json contains the bare array. Start is source seconds. Seconds is the output cap, rounded to frames. Slow plays at half speed and fast at four times. Tiles repeats a single image four times. Missing start, seconds and effect default to 0, 2 and cut.
+
+Use additive optional fields for v1. Breaking changes require a new path, migration example and compatibility tests. Keep serialized plans stable across AI providers. Add provider-specific logic behind adapters and validate proposed shots before rendering. Never execute model-generated shell commands.
+
+- planner.py owns selection policy. Inputs are filename, duration and timestamped 18 × 32 luminance buffers. Replace scoring independently of transport.
+- director.py owns filesystem discovery, sampling, orchestration, CLI and synchronous local HTTP. Extract media and transport adapters as additional providers arrive. index.html consumes HTTP only.
+- reel.py adapts plans to FFmpeg and FCPXML. Keep effects out of the UI. A future native Resolve adapter should consume the same plans and expose supported effects.
+- ReelPicker.swift handles Apple selection. No Xcode app target is checked in. Other mobile clients can export equivalent numbered files.
+
+The service is single-user, unauthenticated, loopback-only and synchronous. Use trusted folders. It has no job queue, cancellation, quota, remote access or automatic cleanup of failed renders. Do not expose it to a network. Design authentication, scoped media IDs and limits before remote deployment. Local rendering can still involve iCloud if the owner selects a synced folder.
+
+## Future milestones in priority order
+
+1. Visual review and portability. Display a thumbnail at the chosen time, refresh on trim, and restore saved plans. Reject out-of-folder paths. Test keyboard and narrow viewport use, duplicates and missing files. Verify the compiled picker and actual Resolve import on Apple hardware in parallel.
+2. Suggest three distinct editable storyboards from a single scan, targeting 30 seconds when enough footage exists. Support an energetic hook, chronological travel and food highlights. Expose selection reasons. Compare against creator choices on consented footage. Never manufacture missing content.
+3. Add opt-in PhotoKit and Vision ranking, motion stability and subject-aware crops. Handle limited permission, unavailable iCloud assets and cancellation. Preserve the folder fallback.
+4. Add source audio, beat timing, editable captions and Fusion templates. Prioritize text behind people via local person masks, distinct-shot panels, speed ramps and transitions. Verify free Resolve support before claiming it. Provide a manual fallback for poor masks.
+5. Add Story-specific pacing and export presets. Keep publishing under explicit user control. Later resume the separate OBS track.
