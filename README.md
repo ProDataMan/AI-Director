@@ -1,5 +1,8 @@
 # AI Director
 
+**Active work · Instagram Reels** — Read [AGENTS.md](AGENTS.md) first, then [current status](Reels/HANDOFF.md), [spec](Reels/SPEC.md) and [quick start](Reels/README.md). The studio roadmap below is deferred.
+
+
 AI Director is a Swift-first studio automation project for using AI to orchestrate live production in OBS, generate visual assets for OBS and Webex, and streamline post-production in DaVinci Resolve.
 
 The goal is an end-to-end workflow where Claude, ChatGPT, or another model provides high-level creative and production intent, while Swift performs deterministic control of the studio.
@@ -857,3 +860,4 @@ Prefer:
 over fragile UI automation.
 
 The intent is to create a reusable, extensible AI production platform rather than a collection of one-off scripts.
+
