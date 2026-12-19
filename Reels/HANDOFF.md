@@ -21,3 +21,21 @@ Browser automation could not launch because the Chromium binary was missing. No 
 ## Session log format
 
 Append date and revision, goal and decision, affected files, test commands and results, unresolved risks, next acceptance criterion and exact starting files. Replace the resume paragraph when priorities change.
+
+### Copy for each checkpoint
+
+- Date, branch, base or implementation revision, status (complete / partial / blocked)
+- Goal, acceptance criterion and relevant user decisions
+- Changes, affected paths and rationale
+- Checks run, results, failures and checks still pending
+- Uncommitted work, blockers and any recovery steps
+- Next action, starting file and observable success condition
+
+## Development log
+
+### 2026-12-19 · Cross-model checkpoints · complete
+
+- Branch `feature/reels-handoff`, baseline `417dd4b`. The owner wants every model to preserve progress at cycle boundaries, including when context is running low.
+- Expanded root AGENTS.md, added CLAUDE.md and GROK.md pointers and added this template. Keep one shared record to avoid conflicting model-specific histories.
+- Compared the existing instructions and handoff with the branch and checked local document references. Documentation only. Runtime tests were not rerun. The prior device, browser and Resolve checks remain open.
+- No application changes in this cycle. Resume R3 in director.py and index.html. Show the selected frame after trimming and reject requests outside the media folder.
