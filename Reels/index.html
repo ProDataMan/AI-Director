@@ -8,11 +8,15 @@ input{width:72px}label{font-size:13px;display:grid;gap:6px;min-width:0}
 button{cursor:pointer}button.primary{background:#96ebcd;color:#10261f;font-weight:650}
 section{display:flex;align-items:end;flex-wrap:wrap;gap:9px;padding:16px 0;border-bottom:1px solid #37404b}
 fieldset{border:0;padding:0;margin:0;min-width:0}fieldset:disabled{opacity:.55}
-section label:first-child{flex:1;min-width:150px}footer{margin-top:24px}#status{overflow-wrap:anywhere}
+section label:first-of-type{flex:1;min-width:150px}footer{margin-top:24px}#status{overflow-wrap:anywhere}
+.frame{width:72px;height:128px;display:grid;place-items:center;background:#090c11;border-radius:7px;overflow:hidden;font-size:12px;text-align:center}
+.frame img{width:100%;height:100%;object-fit:cover}
+@media(max-width:550px){section{align-items:center}button{margin:3px 0}section label:first-of-type{max-width:calc(100% - 85px)}}
 </style>
 <small>AI DIRECTOR　/　REELS</small><h1>Shape your rough cut</h1>
 <p>Vertical · 1080 × 1920 · 30 fps · Silent preview</p>
 <fieldset id="controls"><button id="scan" class="primary">Recommend shots</button>
+<button id="open">Open plan</button><input hidden type="file" id="json" accept=".json">
 <button id="add">Add shot</button>
 <div id="rows"></div>
 <footer><button id="render" class="primary">Render for Resolve</button> <button id="save">Save plan</button></footer></fieldset>
@@ -20,19 +24,47 @@ section label:first-child{flex:1;min-width:150px}footer{margin-top:24px}#status{
 <script>
 const el=id=>document.getElementById(id)
 let plan={shots:[],files:[],effects:[]}
+const frames=new WeakMap()
+function preview(shot){
+ let box=frames.get(shot)
+ if(!box){box=document.createElement('div');box.className='frame';frames.set(shot,box)}
+ const key=JSON.stringify([shot.file,shot.start])
+ if(box.dataset.key===key)return box
+ box.dataset.key=key
+ clearTimeout(box.timer)
+ box.controller?.abort()
+ box.textContent='Loading…'
+ const controller=box.controller=new AbortController()
+ box.timer=setTimeout(async()=>{
+  try{
+   const response=await fetch('/v1/thumbnail',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({file:shot.file,start:shot.start}),signal:controller.signal})
+   if(!response.ok)throw Error()
+   const blob=await response.blob()
+   if(controller.signal.aborted)return
+   const img=new Image()
+   img.alt=shot.file+' at '+shot.start+' seconds'
+   img.onload=img.onerror=()=>URL.revokeObjectURL(img.src)
+   img.src=URL.createObjectURL(blob)
+   box.replaceChildren(img)
+  }catch(e){if(!controller.signal.aborted)box.textContent='Check file or start time'}
+ },220)
+ return box
+}
 function draw(){
  el('rows').replaceChildren()
  el('add').disabled=!plan.files.length||plan.shots.length>=25
  el('render').disabled=el('save').disabled=!plan.shots.length
  plan.shots.forEach((shot,i)=>{
   const row=document.createElement('section')
+  row.append(preview(shot))
   for(const [key,title,options] of [['file',String(i+1).padStart(2,'0')+' · Source',plan.files],['start','Start (s)'],['seconds','Length (s)'],['effect','Effect',plan.effects]]){
    const label=document.createElement('label'), field=document.createElement(options?'select':'input')
    label.textContent=title
    if(options) options.forEach(v=>field.add(new Option(v,v)))
    else {field.type='number';field.step='any';field.min=key==='start'?0:1/30}
    field.value=shot[key]
-   field.oninput=()=>{shot[key]=options?field.value:field.valueAsNumber}
+   field.oninput=()=>{shot[key]=options?field.value:field.valueAsNumber;if(key==='start'||key==='file')preview(shot)}
    label.append(field);row.append(label)
   }
   for(const [text,d] of [['↑',-1],['↓',1],['Remove',0]]){
@@ -43,17 +75,28 @@ function draw(){
   el('rows').append(row)
  })
 }
-async function call(action){
+async function call(action,shots=plan.shots){
  el('controls').disabled=true;el('status').textContent='Processing locally…'
  try{
-  const response=await fetch('/v1/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(action==='render'?{shots:plan.shots}:{})})
+  const response=await fetch('/v1/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(action==='recommend'?{}:{shots})})
   const data=await response.json()
   if(!response.ok)throw Error(data.error)
-  if(action==='recommend'){
+  if(action==='restore'){plan=data;draw();el('status').textContent='Restored '+data.shots.length+' shots'}else if(action==='recommend'){
    plan=data;draw()
    el('status').textContent=data.shots.length+' recommended from '+data.files.length+' files. Unreadable: '+(data.skipped.join(', ')||'none')
   }else el('status').textContent='Open '+data.preview+' and '+data.timeline+' in output folder '+data.id
  }catch(e){el('status').textContent=e.message}finally{el('controls').disabled=false}
+}
+el('open').onclick=()=>el('json').click()
+el('json').onchange=async e=>{
+ const file=e.target.files[0]
+ e.target.value=''
+ if(!file)return
+ try{
+  if(file.size>65536)throw Error()
+  const data=JSON.parse(await file.text())
+  await call('restore',Array.isArray(data)?data:(data.shots??null))
+ }catch{el('status').textContent='Choose a valid shots.json under 64 KB.'}
 }
 el('scan').onclick=()=>call('recommend')
 el('render').onclick=()=>call('render')
