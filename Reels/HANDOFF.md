@@ -4,7 +4,7 @@
 
 Active branch is feature/reels-handoff in ProDataMan/AI-Director. First inspect git log and the current PR. This document describes a prototype, not a released app.
 
-**Next task** — implement visual review for R3. Start in director.py and index.html. Add a bounded thumbnail operation using existing media discovery and FFmpeg, update openapi.yaml and test valid times, traversal, invalid times and unsupported files. Show each selected frame beside the shot controls. Avoid rescanning during reorder. Follow with plan reload. No OBS changes needed.
+**Next task** — finish R3 browser validation using the visual review checklist in SKILLS.md. Verify latest-frame refresh, plan reload, keyboard and narrow screens in index.html. Then implement three storyboard options from one scan in planner.py with tests for distinct ordering, duration and creator overrides. Apple device and Resolve verification remain pending.
 
 ## Decisions and history
 
@@ -39,3 +39,10 @@ Append date and revision, goal and decision, affected files, test commands and r
 - Expanded root AGENTS.md, added CLAUDE.md and GROK.md pointers and added this template. Keep one shared record to avoid conflicting model-specific histories.
 - Compared the existing instructions and handoff with the branch and checked local document references. Documentation only. Runtime tests were not rerun. The prior device, browser and Resolve checks remain open.
 - No application changes in this cycle. Resume R3 in director.py and index.html. Show the selected frame after trimming and reject requests outside the media folder.
+
+### 2026-12-19 · R3 visual review and plan reload · implemented, browser check pending
+
+- Branch feature/reels-handoff, base 51dfd87. PR #1 remains separate and OBS is paused. No merge requested.
+- director.py and index.html add on-demand JPEG thumbnails and validated plan restore without reranking. Updated test_http.py, openapi.yaml, README.md, SPEC.md and SKILLS.md.
+- Before and after changes, python3 -m unittest test_api test_http and bash test.sh passed on synthetic media. Expanded coverage includes two different video times, a still, invalid times, traversal, symlinks, missing files, unsupported media, duplicate ordering and defaults. Inline JS passed node --check and YAML parsed with four paths.
+- Browser interaction and layout still unverified because the local Chromium executable is absent. Resume with SKILLS.md as described above. No source media or user plans committed.
