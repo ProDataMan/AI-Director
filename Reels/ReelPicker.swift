@@ -8,6 +8,9 @@ struct Shot: Identifiable {
     let thumbnail: UIImage
     let score: Float
     let sourceLength: Double
+    var labels: [String] = []
+    var signature: [UInt8] = []
+    var change = 0.0
     var keep = false
     var start = 0.0
     var seconds = 2.0
@@ -41,7 +44,20 @@ enum LocalMedia {
         }
     }
 
-    static func rank(_ asset: PHAsset) async -> Shot? {
+    static func fingerprint(_ image: CGImage) -> [UInt8] {
+        var pixels = [UInt8](repeating:0,count:16*16*4)
+        let success = pixels.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(data:buffer.baseAddress,width:16,height:16,bitsPerComponent:8,
+                bytesPerRow:64,space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.noneSkipLast.rawValue)
+            else { return false }
+            context.interpolationQuality = .medium
+            context.draw(image,in:CGRect(x:0,y:0,width:16,height:16))
+            return true
+        }
+        return success ? pixels : []
+    }
+
+    static func rank(_ asset: PHAsset, brief: Brief) async -> Shot? {
         var frames: [(UIImage, Double)] = []
         var length = 0.0
         if asset.mediaType == .video {
@@ -62,18 +78,34 @@ enum LocalMedia {
         } else if let image = await photo(asset) {
             frames.append((image,0))
         }
+        var prior: [UInt8] = []
+        var change = 0.0
+        var highest = -Double.infinity
         var best: Shot?
         for (image,start) in frames {
             guard let cg = image.cgImage else { continue }
             let request = VNCalculateImageAestheticsScoresRequest()
-            try? VNImageRequestHandler(cgImage:cg,options:[:]).perform([request])
+            let classifier = VNClassifyImageRequest()
+            let handler = VNImageRequestHandler(cgImage:cg,options:[:])
+            try? handler.perform([request])
+            try? handler.perform([classifier])
+            let tags = (classifier.results ?? []).filter { $0.confidence >= 0.2 }.prefix(8).map { $0.identifier }
+            let pixels = fingerprint(cg)
+            if !pixels.isEmpty && prior.count == pixels.count {
+                let distance = zip(prior,pixels).reduce(0) { $0 + abs(Int($1.0)-Int($1.1)) }
+                change = max(change, min(1, Double(distance)/Double(pixels.count)/80))
+            }
+            prior = pixels
             let result = request.results?.first
             let value = (result?.overallScore ?? 0) + (asset.isFavorite ? 0.25 : 0)
                 - (result?.isUtility == true ? 1 : 0)
-            if let previous = best, previous.score >= value { continue }
-            best = Shot(asset:asset, thumbnail:image, score:value, sourceLength:length, start:start,
+            let rank = Double(value) + brief.relevance(tags)
+            guard rank > highest else { continue }
+            highest = rank
+            best = Shot(asset:asset, thumbnail:image, score:value, sourceLength:length, labels:tags, signature:pixels, start:start,
                         seconds:asset.mediaType == .video ? min(2,length) : 2)
         }
+        best?.change = change
         return best
     }
 
@@ -103,6 +135,7 @@ struct ReelPicker: View {
     @State private var editing: Shot?
     @State private var preview = false
     @State private var confirm = false
+    @State private var showCopy = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
 
@@ -168,6 +201,15 @@ struct ReelPicker: View {
                     }.buttonStyle(.borderless)
                 }
                 Section("Find moments") {
+                    TextField("Try: 30-second energetic sushi reel",text:Binding(
+                        get:{draft.prompt ?? ""},set:{field(\.prompt).wrappedValue = $0}),axis:.vertical)
+                    Picker("Profile",selection:Binding(get:{draft.profileChoice ?? .auto},
+                        set:{field(\.profileChoice).wrappedValue = $0})) {
+                        ForEach(Profile.allCases,id:\.self) { p in Text(p.rawValue).tag(p) }
+                    }
+                    Toggle("Skip previously posted shots",isOn:Binding(get:{draft.skipPublished ?? true},
+                        set:{field(\.skipPublished).wrappedValue = $0}))
+                    Text("Topic keywords and 5–90 seconds. Choose dates below. Place names and identities are not verified.").font(.caption)
                     DatePicker("From",selection:field(\.from),displayedComponents:.date)
                     DatePicker("Through",selection:field(\.through),displayedComponents:.date)
                     Button("Suggest a Reel") {
@@ -179,6 +221,7 @@ struct ReelPicker: View {
                         Button("Retry missing items") { Task { await reload() } }
                     }
                 }
+                if let set = draft.stories { storySection(set) }
                 Section("Preview only") {
                     Toggle("Mute original audio",isOn:field(\.muted))
                     Toggle("Fade through black",isOn:field(\.fades))
@@ -225,6 +268,37 @@ struct ReelPicker: View {
         }
     }
 
+    private func storySection(_ set: StorySet) -> some View {
+        Section("Versions · " + set.profile.rawValue) {
+            Picker("Version",selection:Binding(get:{set.active},set:{ style in
+                var updated = draft
+                updated.select(style)
+                commit(updated)
+            })) {
+                ForEach(Style.allCases,id:\.self) { style in Text(style.rawValue).tag(style) }
+            }.pickerStyle(.segmented)
+            Text(set.reasons[set.active.rawValue] ?? "").font(.caption)
+            Text("Target " + String(Int(set.target)) + " s. Suggestions under each shot are notes for Resolve.").font(.caption)
+            DisclosureGroup("Caption and publishing",isExpanded:$showCopy) {
+                Text(draft.caption).textSelection(.enabled)
+                Button("Copy caption and hashtags") { UIPasteboard.general.string = draft.caption }
+                Toggle("Plan a date locally",isOn:Binding(get:{draft.scheduled != nil},set:{ enabled in
+                    field(\.scheduled).wrappedValue = enabled ? Date() : nil
+                }))
+                if let date = draft.scheduled {
+                    DatePicker("Planned",selection:Binding(get:{date},set:{field(\.scheduled).wrappedValue = $0}))
+                }
+                Button(draft.published == nil ? "Mark this selection as posted" : "Clear posted record") {
+                    field(\.published).wrappedValue = draft.published == nil ? draft.timeline.map(\.id) : nil
+                }.disabled(draft.published == nil && draft.timeline.isEmpty)
+                Text("Local history only. Nothing is posted or scheduled on Instagram.").font(.caption)
+            }
+            if !(draft.feedback ?? [:]).isEmpty {
+                Button("Reset this project’s label preferences") { field(\.feedback).wrappedValue = nil }
+            }
+        }
+    }
+
     private func row(_ mark: Mark) -> some View {
         HStack {
             if let shot = resolve(mark) {
@@ -234,6 +308,20 @@ struct ReelPicker: View {
                 }.buttonStyle(.borderless).accessibilityLabel("Edit shot")
                 VStack(alignment:.leading) {
                     Text(shot.video ? "Video" : "Photo").bold()
+                    if let set = draft.stories {
+                        Text((set.tags[mark.id] ?? []).prefix(2).joined(separator:" · ")).font(.caption2)
+                        if mark.keep {
+                            Menu(draft.suggestion(mark.id)) {
+                                ForEach(["Automatic"] + Planner.effects,id:\.self) { cue in
+                                    Button(cue) {
+                                        var updated = draft
+                                        updated.stories?.cues[draft.cueKey(mark.id)] = cue == "Automatic" ? nil : cue
+                                        commit(updated)
+                                    }
+                                }
+                            }.font(.caption)
+                        }
+                    }
                     Text(String(format:"%.2f s",shot.seconds))
                     if shot.video { Text(String(format:"From %.2f s",shot.start)).font(.caption) }
                 }
@@ -243,6 +331,11 @@ struct ReelPicker: View {
                 guard let i = draft.marks.firstIndex(where:{$0.id == mark.id}) else { return }
                 var updated = draft
                 updated.marks[i].keep = value
+                var weights = draft.feedback ?? [:]
+                for label in draft.stories?.tags[mark.id] ?? [] {
+                    weights[label] = min(0.2,max(-0.2,(weights[label] ?? 0) + (value ? 0.05 : -0.05)))
+                }
+                updated.feedback = weights
                 commit(updated)
             })).labelsHidden().disabled(!mark.keep && draft.timeline.count >= 25)
         }
@@ -279,26 +372,37 @@ struct ReelPicker: View {
             return
         }
         let assets = LocalMedia.candidates(from:draft.from,through:draft.through)
+        let brief = Brief(draft.prompt ?? "",choice:draft.profileChoice ?? .auto)
         var ranked: [Shot] = []
         for (index,asset) in assets.enumerated() {
             status = "Reviewing \(index+1) of \(assets.count)"
-            if let shot = await LocalMedia.rank(asset) { ranked.append(shot) }
+            if let shot = await LocalMedia.rank(asset,brief:brief) { ranked.append(shot) }
         }
-        ranked.sort { $0.score > $1.score }
-        var selected = Array(ranked.prefix(15))
-        if selected.count > 1 {
-            let opener = selected.removeFirst()
-            selected.sort { ($0.asset.creationDate ?? .distantPast) < ($1.asset.creationDate ?? .distantPast) }
-            selected.insert(opener,at:0)
+        guard !ranked.isEmpty else {
+            status = "No readable local matches. Your previous sequence is unchanged."
+            return
         }
-        for i in selected.indices { selected[i].keep = true }
-        let shots = selected + ranked.dropFirst(15)
-        // Retain just the current scan in memory. Older undo snapshots reload by ID.
-        sources = Dictionary(uniqueKeysWithValues: shots.map { ($0.id,$0) })
+        let input = ranked.map { shot in
+            Moment(id:shot.id,date:shot.asset.creationDate ?? .distantPast,quality:Double(shot.score),
+                   start:shot.start,length:shot.sourceLength,labels:shot.labels,
+                   signature:shot.signature,change:shot.change)
+        }
+        var posted = Set<String>()
+        if draft.skipPublished ?? true {
+            do {
+                for project in try DraftStore.local.read().drafts {
+                    posted.formUnion(project.published ?? [])
+                }
+            } catch { status = "Could not read post history. Try again."; return }
+        }
+        let (set,marks) = Planner.generate(input,brief:brief,weights:draft.feedback ?? [:],used:posted)
+        sources = Dictionary(uniqueKeysWithValues:ranked.map { ($0.id,$0) })
         var updated = draft
-        updated.marks = shots.map { Mark(id:$0.id,keep:$0.keep,start:$0.start,seconds:$0.seconds) }
+        updated.stories = set
+        updated.marks = marks
         commit(updated)
-        status = "\(selected.count) suggested. \(assets.count-ranked.count) unavailable. Use Edit to reorder, switches to keep or drop. Up to 25 shots."
+        let matches = input.filter { brief.relevance($0.labels) > 0 }.count
+        status = "\(ranked.count) reviewed · \(matches) topic matches · \(assets.count-ranked.count) unavailable. Unchecked alternatives stay available."
     }
 
     @MainActor private func prepare() async {
@@ -306,7 +410,7 @@ struct ReelPicker: View {
         defer { busy = false }
         status = "Copying full sources and recording your edit points…"
         do {
-            package = try await Transfer.make(kept)
+            package = try await Transfer.make(kept,directions:draft.directions)
             status = "Choose AirDrop and your nearby Mac in the share sheet."
         } catch { status = "Export stopped. Check local availability and free space. " + error.localizedDescription }
     }

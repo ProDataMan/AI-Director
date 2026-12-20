@@ -18,7 +18,7 @@ struct SharePackage: UIViewControllerRepresentable {
 }
 
 enum Transfer {
-    static func make(_ shots: [Shot]) async throws -> PackageFile {
+    static func make(_ shots: [Shot], directions: [Cue]) async throws -> PackageFile {
         let fm = FileManager.default
         let folder = fm.temporaryDirectory.appendingPathComponent("Reel-" + UUID().uuidString,isDirectory:true)
         let zip = fm.temporaryDirectory.appendingPathComponent(folder.lastPathComponent + ".zip",isDirectory:false)
@@ -50,6 +50,7 @@ enum Transfer {
             entries.append(PackageWriter.Entry(file:name,seconds:shot.seconds,start:shot.start,effect:"cut"))
         }
         try JSONEncoder().encode(entries).write(to:folder.appendingPathComponent("shots.json"))
+        try JSONEncoder().encode(directions).write(to:folder.appendingPathComponent("directions.json"))
         do { try PackageWriter.archive(folder,to:zip) }
         catch { try? fm.removeItem(at:zip); throw error }
         return PackageFile(id:zip)

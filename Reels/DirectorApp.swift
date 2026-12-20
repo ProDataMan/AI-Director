@@ -23,6 +23,10 @@ struct Projects: View {
                             Button { active = draft } label: {
                                 VStack(alignment:.leading) {
                                     Text(draft.name).font(.headline)
+                                    if let date = draft.scheduled {
+                                        Text("Planned " + date.formatted()).font(.caption)
+                                    }
+                                    if draft.published != nil { Text("Marked posted").font(.caption) }
                                     Text("\(draft.timeline.count) shots · \(draft.modified.formatted())")
                                         .font(.caption).foregroundStyle(.secondary)
                                 }

@@ -120,9 +120,13 @@ struct Planner {
                     (style == .cinema ? -m.change*0.5 : 0)
                 return m.quality + brief.relevance(m.labels) + rhythm + max(-0.4,min(0.4,preference))
             }
-            let ranked = input.map { ($0,value($0)) }.sorted {
-                $0.1 == $1.1 ? $0.0.id < $1.0.id : $0.1 > $1.1
-            }.map { $0.0 }
+            var scores: [(moment:Moment,score:Double)] = []
+            for item in input { scores.append((item,value(item))) }
+            scores.sort { lhs,rhs in
+                if lhs.score == rhs.score { return lhs.moment.id < rhs.moment.id }
+                return lhs.score > rhs.score
+            }
+            let ranked: [Moment] = scores.map { $0.moment }
             var unique: [Moment] = []
             for item in ranked where !used.contains(item.id) {
                 if !unique.contains(where:{ item.similar(to:$0) }) { unique.append(item) }
