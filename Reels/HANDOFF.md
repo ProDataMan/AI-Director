@@ -102,7 +102,12 @@ Append date and revision, goal and decision, affected files, test commands and r
 - Verified hosted macOS receiver resume from seeded partial bytes, changed timing, identical resend and wrong-key rejection. Synthetic image produced both PNGs. Xcode simulator build, injected planner smoke, archive importer, Python, effect renders and browser checks passed. No changes to HTTP v1.
 - Next run the README physical iPhone test with non-sensitive local assets. Verify Bonjour discovery, wrong key and actual interruption on Wi-Fi with both devices awake. AirDrop remains the fallback. Check full audio and handles in Resolve Free. Still outstanding are real speech accuracy, real subject edges and video subject tracking. No unattended background transfers.
 
-### 2026-12-19 · v0.8 in progress
+### 2026-12-19 · v0.8 implementation
 - Base de93cd3 on integration/social-studio-v0.2. Baseline 10 tests and six effects passed. Receiver QR and optional iPhone VisionKit scanning retain explicit approval. Portrait.swift gains ordered PNG sequences, moving titles and smoothed vertical follow. Check hosted tests, add desktop render commands and verify device behavior later.
 
 - 065c98d failed terminal QR raster validation. 2dd2747 uses RGBA bytes and passed the hosted receiver and Xcode build. Finish.command, finish.py and test_finish.py add montage, music, separate collage, subtitles, moving title, vertical crop and foreground movie creation. Local synthetic tests cover frame counts, audio, ASS, timing and original preservation. No HTTP changes. Verify latest CI before device acceptance. This is a development preview.
+
+### 2026-12-19 · v0.8 verified development checkpoint
+
+- 00b5b69 on integration/social-studio-v0.2 passed [Reels](https://github.com/ProDataMan/AI-Director/actions/runs/50592207576) and [Swift](https://github.com/ProDataMan/AI-Director/actions/runs/50592207526). Local python3 -m unittest ran 14 passing tests. bash test.sh passed all six effects. The hosted simulator exercised the injected planner path. Mac Vision wrote synthetic layers. Linux FFmpeg separately verified encoding using stand-in layers. Five-shot transition output preserved 75 frames and source bytes.
+- Next test QR readability, actual Wi-Fi transfer and Photos on the iPhone, then Finish.command file dialogs, combined Vision and FFmpeg on real footage, subtitle timing and Resolve Free import. No physical devices were operated. Music onset matching and word timing are estimates. Automated tests do not measure tracking quality. Preserve the original-linked edit and keep OBS paused.
