@@ -4,10 +4,12 @@ import Vision
 import CoreImage
 
 
-guard CommandLine.arguments.count == 4 else { fatalError("Usage: Portrait input output-directory title") }
+guard (4...5).contains(CommandLine.arguments.count) else { fatalError("Usage: Portrait input output-directory title") }
 let input = URL(fileURLWithPath:CommandLine.arguments[1])
 let output = URL(fileURLWithPath:CommandLine.arguments[2])
 let title = CommandLine.arguments[3]
+let stationary = CommandLine.arguments.count == 5 && CommandLine.arguments[4] == "stationary"
+let sequence = VNSequenceRequestHandler()
 let request = VNGeneratePersonSegmentationRequest()
 request.qualityLevel = .accurate
 request.outputPixelFormat = kCVPixelFormatType_OneComponent8
@@ -23,7 +25,8 @@ for (index,file) in files.enumerated() {
 try autoreleasepool {
 guard let source = CIImage(contentsOf:file,options:[.applyOrientationProperty:true]) else { fatalError("Unreadable image") }
 let frame = source.extent
-try VNImageRequestHandler(ciImage:source,options:[:]).perform([request])
+if movie { try sequence.perform([request], on: source) }
+else { try VNImageRequestHandler(ciImage:source,options:[:]).perform([request]) }
 guard let buffer = request.results?.first?.pixelBuffer else { fatalError("No mask") }
 let raw = CIImage(cvPixelBuffer:buffer)
 let mask = raw.transformed(by:CGAffineTransform(scaleX:frame.width/raw.extent.width,y:frame.height/raw.extent.height))
@@ -37,8 +40,8 @@ repeat {
     word = NSAttributedString(string:title,attributes:[.font:NSFont.systemFont(ofSize:size,weight:.black),.foregroundColor:NSColor.white])
     size *= 0.9
 } while word.size().width > frame.width*0.92 && size > 1
-let rise = movie ? min(1,CGFloat(index)/12) : 1
-word.draw(at:NSPoint(x:frame.midX-word.size().width/2,y:frame.height*(0.48+0.12*rise)-word.size().height/2))
+let rise = movie && !stationary ? min(1,CGFloat(index)/12) : 1
+word.draw(at:NSPoint(x:frame.midX-word.size().width/2,y:frame.height*(stationary ? 0.60 : (0.48+0.12*rise))-word.size().height/2))
 canvas.unlockFocus()
 guard let encoded = canvas.tiffRepresentation, let text = CIImage(data:encoded) else { fatalError("Title failed") }
 let layer = text.transformed(by:CGAffineTransform(scaleX:frame.width/text.extent.width,y:frame.height/text.extent.height))
