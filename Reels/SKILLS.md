@@ -51,6 +51,12 @@ Follow README.md. Test limited access before full access. Use a short date range
 
 ## Project persistence and playback
 
-From Reels on a Swift host run `swiftc Draft.swift CheckDraft.swift -o /tmp/check-draft && /tmp/check-draft`. On iOS create a draft, keep a 2 s still, uncheck one item, mark seconds 8–15 of a video and commit. Confirm total 9 s, undo and redo reorder, duplicate, modify the copy and restart. Both drafts must retain independent edits. Revoke access to one selected source and verify retry and blocked sharing. Restore access and compare seek at 3.5 s to the original movie at 9.5 s. Test pause, mute, fade, replay, last frame, interruption and consent before AirDrop. A simulator build alone does not verify this sequence.
+From Reels on a Swift host run `swiftc Creative.swift Draft.swift CheckDraft.swift -o /tmp/check-draft && /tmp/check-draft`. On iOS create a draft, keep a 2 s still, uncheck one item, mark seconds 8–15 of a video and commit. Confirm total 9 s, undo and redo reorder, duplicate, modify the copy and restart. Both drafts must retain independent edits. Revoke access to one selected source and verify retry and blocked sharing. Restore access and compare seek at 3.5 s to the original movie at 9.5 s. Test pause, mute, fade, replay, last frame, interruption and consent before AirDrop. A simulator build alone does not verify this sequence.
 
 Run python3 -m unittest test_resolve_fixture on any supported host. On the Mac use ResolveCheck.command and record actual observations for the 30 and 60 fps clips. Do not change the iOS branch from a parallel Mac session.
+
+## Creative planning checks
+
+Run the draft check above and python3 -m unittest test_directions. Compare all three versions, override a transition, reorder items, switch twice and reopen. Test a brief with no known labels. Confirm unchecked alternatives remain recoverable and the date range still applies. Mark a test copy posted, rescan a different project and clear the record. Confirm that directions.json and the generated marker list contain no Photos IDs. Check original handle access after marker import.
+
+The simulator check is restricted to disposable standard GitHub-hosted runners. It injects generated color images into the planning stage without opening Photos. A pass does not verify PhotoKit permissions, Vision label quality or full playback. Keep new features local and free unless the owner specifically changes priorities.

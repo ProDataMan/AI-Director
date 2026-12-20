@@ -3,12 +3,26 @@
 ## Start on the iPhone
 
 1. For the first installation only, open ReelDirector.xcodeproj in Xcode 16 or newer on a Mac with the iOS 18 SDK or later. Choose your signing team, use a unique bundle ID if required and run the ReelDirector target on your iPhone. This is source code for a development build. There is no TestFlight distribution yet.
-2. Tap **New project**, name the draft and pick a date range, tap **Suggest a Reel** and allow access to all or a limited selection in Photos. The app considers the latest 100 authorized items in the range, excludes screenshots and screen recordings and requests local content only. For a long trip, narrow the dates.
-3. Review the suggested opening shot and the remaining shots in chronological order. Use the switches to drop or restore items, including alternatives below the suggestions. Tap **Edit** and drag to reorder. Tap a thumbnail for duration, video start and selection playback. Use Done to return. Re-scanning replaces the current list after confirmation. The app saves committed changes on this iPhone. **Undo** and **Redo** retain up to 50 revisions during the current editing session.
+2. Tap **New project**, name the draft and pick a date range. Enter a brief or leave it empty. Tap **Suggest a Reel** and allow full or limited Photos access. The app considers the latest 100 authorized items in the range, excludes screenshots and, on supported iOS 26 builds, screen recordings and requests local content only. For a long trip, narrow the dates.
+3. Compare the three versions and review each sequence. Use the switches to drop or restore items, including alternatives below the suggestions. Tap **Edit** and drag to reorder. Tap a thumbnail for duration, video start and selection playback. Use Done to return. Re-scanning replaces the current list after confirmation. The app saves committed changes on this iPhone. **Undo** and **Redo** retain up to 50 revisions during the current editing session.
 4. Tap **Play Reel** to review the approved sequence, then **Done**. Tap **Share full sources**, choose AirDrop from the system share sheet, then select the nearby Mac. Stay nearby with Wi-Fi and Bluetooth enabled until the transfer completes. No iCloud Drive folder, Photos sync or cloud AI account is needed. The app never chooses a recipient automatically. The share sheet also exposes other destinations. Use AirDrop for this workflow.
 5. Only kept items are packaged. Every selected video travels as the full original MOV, MP4 or M4V, including audio, metadata and material outside the marks. Previous Photos edits are bypassed so the marks refer to the original. Review the entire recording before sharing. If the local original is unavailable or unsupported the export stops. Photos remain JPEGs. A locally cached thumbnail does not guarantee full-resolution availability. If export stops, remove that item or choose a local original. Packaging needs temporary room for the copies and ZIP.
 
-## Drafts and playback in v0.4
+## Offline creative tools in v0.6
+
+Try **Make a 30-second cinematic sushi and train Reel**. Choose the dates yourself. The local parser recognizes subject keywords, pacing words and a 5–90 second target. It uses Apple Vision image labels, visual quality, sampled frame changes and your project preferences. It does not resolve place names or identify people. Topics boost ranking rather than restricting results. Check the topic match count before trusting a suggestion. Dates limit the search to the newest 100 eligible items. A scan may take time.
+
+- **Cinematic** favors detail, leads with a strong image and follows with longer chronological shots.
+- **High energy** favors changing frames and short cuts. Frame change is a heuristic and can also pick camera shake.
+- **Story** keeps the selected shots in capture order.
+
+Choose Automatic or pick a profile for travel, food, road trips, snow sports, nightlife, pets or restaurant promotion. Switch versions without rescanning. Each version remembers order, keep switches, timing and effect choices. Rescanning replaces all versions. A maximum of 25 kept items and available source length may make the result shorter than requested. Similar items stay available as unchecked alternatives. Each keep switch nudges the project’s label preferences for the next scan. Reset preferences to clear this influence.
+
+Tap an effect name beneath a kept item to change its suggestion or choose Cut to remove it. **Share full sources** packages only the active cut and includes directions.json. On the Mac, render the approved sequence. Look for Directions.txt and markers in Reel.fcpxml. The cues are instructions for manual editing. They do not invoke paid effects or modify the originals. The text list remains available if Resolve ignores markers.
+
+**Caption and publishing** provides local caption and hashtag templates using the project name and style. Edit after copying. The planned date is a personal note shown in the project list. Marking a selection as posted stores its IDs on this phone so future scans can skip those items. Each project has one posted snapshot. Duplicate a project to track a separate post. There is no Instagram connection, publishing job or remote calendar.
+
+## Drafts and playback
 
 Use **Projects** to return to your library. Tap a title to reopen, or use the copy icon to try another edit. Order, hidden alternatives, marks, dates and preview choices are stored as local references. Removing the app removes local drafts. Deleting a source or changing Photos permissions can make an item unavailable. Restore access and tap **Retry missing items**, or deselect the missing item. An unavailable selected item blocks preview and sharing to avoid a partial edit. Drafts do not sync between phones.
 

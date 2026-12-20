@@ -12,6 +12,10 @@ Suggested restart prompt
 
 > Read AGENTS.md and its linked documents on the active Reels branch. Inspect the latest diff, run available checks and implement the next unfinished Reels acceptance criterion. Update the handoff before stopping.
 
+## Cost preference
+
+Implement free options first. Preserve offline operation and use standard public-repository runners, native frameworks and free Resolve features. Do not enroll in paid services or consume paid API credits without a new user decision.
+
 ## Primary workflow
 
 The iPhone discovers, recommends and sequences local Photos assets. The user reviews, reorders, deselects and sets non-destructive in/out points on the iPhone. Always transfer the entire original of every selected video. Preserve edit timing separately and link Reel.fcpxml to the full sources so Resolve can access both handles. Preserve the approved edit through nearby wireless transfer without iCloud. The Mac finishes the approved plan. Do not move primary selection back to the desktop.
