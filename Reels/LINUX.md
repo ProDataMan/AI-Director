@@ -65,3 +65,20 @@ The root contains private media. Never commit it. The worker needs write access 
 ## Server deployment remains supported
 
 The laptop is the current default. A Linux server can also run the existing single-worker queue. The Compose worker drains a local queue and exits. Do not scale replicas against the same local lock. Temporary clusters and serverless container jobs are planned alternatives under [SPEC.md R48–R53](SPEC.md#linux-server-and-elastic-rendering-roadmap). Neither is enabled.
+
+## Optional local parallel renders
+
+In the laptop menu choose **5 Receive three looks** for one approved upload and three silent versions (Travel, Adventure and Cinematic). Two local workers drain the portable queue, including earlier pending jobs. The order and marks stay fixed. **3 Send finished video** lists completed copies by look. **2 Resume queue offline** also checks portable jobs, with one worker. Wait at least 60 seconds after a crash before resuming so the previous lease expires.
+
+For a folder already on disk use the CLI from Reels.
+
+```bash
+/usr/bin/python3 portable.py submit "$PROJECT" --looks travel adventure cinematic --audio
+/usr/bin/python3 portable.py work --workers 2
+/usr/bin/python3 portable.py status
+/usr/bin/python3 portable.py cancel JOB_ID
+```
+
+Omit --audio for silent copies. Submit prints IDs and exits. Run cancel from a second terminal using a full ID. Status shows output paths and failures. Workers stop when no pending work remains. Run one coordinator invocation at a time on a local filesystem. The default store is ~/Videos/AI Director/Portable. Use --root before the command to override it.
+
+Staging retains a full private copy of each distinct source. Allow additional disk for simultaneous renders. The job JSON omits local paths but media can contain personal metadata. No automatic cleanup. Keep your original project for Resolve. This mode saves social videos, covers, manifests and checksums only. Normal laptop editing remains available for editable timelines. Identical submissions reuse an existing record including failed or cancelled ones. To retry a terminal failure use a fresh root after resolving the cause.

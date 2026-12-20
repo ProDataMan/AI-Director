@@ -80,12 +80,19 @@ def laptop(base):
         return input('Enter the trusted Wi-Fi or LAN address: ').strip()
 
     while True:
-        print('\n1 Receive and edit   2 Resume queue offline   3 Send finished video   4 Quit')
+        print('\n1 Receive and edit   2 Resume queue offline   3 Send finished video   4 Quit   5 Receive three looks')
         choice = input('Choose: ').strip()
         if choice=='4':
             return
         try:
-            if choice=='1':
+            if choice=='5':
+                import portable
+                folder = transfer(address(),base/'Inbox')
+                print('Phone can disconnect. Rendering silent Travel, Adventure and Cinematic copies.')
+                portable.submit(base/'Portable',folder,['travel','adventure','cinematic'])
+                portable.work(base/'Portable',2)
+                print('Portable queue stopped. Choose 3 for completed videos.')
+            elif choice=='1':
                 host = address()
                 folder = transfer(host,base/'Inbox')
                 print('Transfer complete. Phone can disconnect. Keep the laptop awake.',folder)
@@ -94,6 +101,9 @@ def laptop(base):
                     print('Ready. Choose 3 now or return another time.')
             elif choice=='2':
                 drain(base)
+                if (base/'Portable'/'jobs.sqlite').exists():
+                    import portable
+                    portable.work(base/'Portable',1)
             elif choice=='3':
                 movies = sorted((base/'Edits').glob('*/Social.mp4'),
                                 key=lambda path:path.stat().st_mtime,reverse=True)
@@ -101,8 +111,17 @@ def laptop(base):
                 completed = {json.loads(j.read_text())['result']['id']
                              for j in (base/'Queue').glob('*.done')}
                 movies = [m for m in movies if m.parent.name in completed]
+                if (base/'Portable'/'jobs.sqlite').exists():
+                    import portable
+                    with portable.connect(base/'Portable') as db:
+                        for row in db.execute("SELECT result FROM jobs WHERE state='done'"):
+                            file = base/'Portable'/row['result']/'Social.mp4'
+                            if file.is_file():
+                                movies.append(file)
                 for number,path in enumerate(movies,1):
-                    print(number,path)
+                    manifest = path.parent/"manifest.json"
+                    look = json.loads(manifest.read_text())["look"] if manifest.is_file() else ""
+                    print(number,look,path)
                 pick = input('Choose a number or enter a Resolve export path (blank cancels): ').strip()
                 if not pick:
                     continue

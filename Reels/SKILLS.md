@@ -92,3 +92,5 @@ Run /usr/bin/python3.13 -m unittest test_linux.Laptop for offline recovery. Test
 ## Distributed rendering acceptance plan
 
 Before selecting a cloud provider, simulate two workers locally with separate scratch directories, a shared job coordinator and synthetic footage. Submit duplicate jobs, stop one worker mid-render, cancel another and verify one committed result per successful job, bounded retries, no leaked capacity and retrieval after the submitting client disconnects. Compare frame counts, audio alignment, transition boundaries, wall time and projected full cost against one laptop. No cloud deployment is authorized by this checklist.
+
+Run python3 -m unittest test_portable for local worker acceptance. Compare identical input manifests, actual rendered checksums, audio duration, frame counts and elapsed time. Cancellation uses a running subprocess. Expiry and retry exhaustion use simulated timestamps. Verify option 5 and later option 3 manually. Before remote work test abrupt coordinator loss, orphan cleanup, source remapping and cost controls. Do not upload private objects.

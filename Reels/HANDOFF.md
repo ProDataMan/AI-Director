@@ -4,7 +4,7 @@
 
 Active branch is `integration/social-studio-v0.2` in [draft PR #3](https://github.com/ProDataMan/AI-Director/pull/3). Use this branch instead of PR #1 or #2 for further work. Check Git history and open PRs first. The integration tree contains both original branch tips. Main was left unchanged. OBS is paused.
 
-**Next task** — test the on-demand laptop menu in LINUX.md with a real iPhone, including offline rendering and return on another trusted LAN. Keep OBS paused.
+**Next task** — verify laptop options 5 and 3 with a real phone. Stress-test coordinator shutdown and orphan cleanup before any remote adapter. Keep OBS paused.
 
 **Earlier acceptance still open** — run the v0.6 phone review checklist in SKILLS.md and R21–R25. Compare recommendations against manually chosen local shots. Verify a second project remembers posted exclusions. Confirm Directions.txt, markers and source handles in Resolve Free. Keep the free, offline path first. Avoid changes to OBS.
 
@@ -154,3 +154,9 @@ Append date and revision, goal and decision, affected files, test commands and r
 
 - Base 77a1104 on integration/social-studio-v0.2. Owner clarified that intermittent laptop use is the current priority and Linux servers remain a long-term target. SPEC R48–R53, LINUX and SKILLS record temporary clusters and serverless container jobs as alternatives. No provider chosen, infrastructure created, media uploaded or runtime changed.
 - Keep the current physical laptop acceptance task. First future distributed step is a portable job manifest and local two-worker simulation with synthetic assets. The existing local file lock serializes jobs and cannot provide distributed scheduling.
+
+### 2026-12-20 · Local portable worker prototype
+
+- Base dba59b5 on integration/social-studio-v0.2. portable.py and studio.py add versioned content-addressed jobs, two local render slots and three-look laptop mode. See R54, LINUX and SKILLS. The API remains unchanged.
+- Python 3.13 unittest ran 27 passing tests, bash test.sh passed six effects. test_portable compared two sequential and parallel synthetic looks with audio and identical video hashes after removing the original fixture. Full run times 9.55 and 5.03 seconds respectively. Cancellation and simulated lease retries passed. Laptop recovery test rerun after menu changes.
+- No real wireless tests, cloud spending or deployment. Local SQLite only. Hard stops can leave orphan files. Single long edits are not divided into segments. No cloud cost projections yet.
