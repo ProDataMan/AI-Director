@@ -117,3 +117,8 @@ Append date and revision, goal and decision, affected files, test commands and r
 - From 03b8f5d on integration/social-studio-v0.2. Local baseline passed 14 tests and six effects. social.py, director.py and index.html add optional local delivery copies and covers using rendered shots. test_social.py passed two tests locally. browser_check.py adds a mobile-width export and download test. Check hosted results and API documentation before closing. Real-device checks remain open.
 
 - d33b321 passed hosted browser checks, including mobile width and a cover download. Local full suite passed 16 tests and six effects. Replaced the per-input zoom increment with a centered output-frame curve and added a pixel-difference assertion. Both test_social cases passed after the fix. API 1.5, README, SKILLS and R34–R37 document scope. Check latest hosted jobs before final handoff.
+
+### 2026-12-19 · v0.9 verified checkpoint
+
+- On integration/social-studio-v0.2, 3ceecb6 passed [Swift](https://github.com/ProDataMan/AI-Director/actions/runs/50594952644) and [Reels](https://github.com/ProDataMan/AI-Director/actions/runs/50594952914) including browser, Xcode and injected simulator checks. Local python3 -m unittest passed all 16 tests, bash test.sh decoded 90 frames for six effects, node syntax and OpenAPI YAML checks passed. No personal media, secrets or uploads. Main unchanged.
+- First physical task remains the README phone project test followed by the v0.9 acceptance in SKILLS.md. Validate actual Wi-Fi, HDR, lip sync, real cover quality and Resolve on the Mac. No automatic Instagram posting or story splitting. Speed effects use rendered 30 fps frames. Separate music, portrait and caption tools still live in Finish.command.
