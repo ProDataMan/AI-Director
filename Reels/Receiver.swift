@@ -150,15 +150,17 @@ func pairingQR(_ key:String) throws -> String {
     guard let image = filter.outputImage else { throw LinkError.invalid }
     let bounds = image.extent.insetBy(dx:-4,dy:-4)
     let width = Int(bounds.width)
-    var pixels = [UInt8](repeating:255,count:width*width)
+    var pixels = [UInt8](repeating:255,count:4*width*width)
     let tile = image.composited(over:CIImage(color:.white)).cropped(to:bounds)
-    CIContext().render(tile,toBitmap:&pixels,rowBytes:width,bounds:bounds,format:.L8,colorSpace:CGColorSpaceCreateDeviceGray())
+    pixels.withUnsafeMutableBytes { raw in
+        CIContext().render(tile,toBitmap:raw.baseAddress!,rowBytes:4*width,bounds:bounds,format:.RGBA8,colorSpace:CGColorSpaceCreateDeviceRGB())
+    }
     var lines = [String]()
     for y in stride(from:width-1,through:0,by:-2) {
         var line = ""
         for x in 0..<width {
-            let top = pixels[y*width+x] > 127
-            let bottom = y == 0 || pixels[(y-1)*width+x] > 127
+            let top = pixels[4*(y*width+x)] > 127
+            let bottom = y == 0 || pixels[4*((y-1)*width+x)] > 127
             line += top ? (bottom ? "█" : "▀") : (bottom ? "▄" : " ")
         }
         lines.append(line)
