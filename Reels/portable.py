@@ -37,7 +37,7 @@ def connect(root):
     return db
 
 
-def submit(root,folder,looks,audio=False):
+def submit(root,folder,looks,audio=False,directed=False):
     plan = execute(folder,root,'handoff',{})
     if not plan['available'] or not looks or any(x not in LOOKS for x in looks):
         raise ValueError('Select a phone project and valid looks')
@@ -58,23 +58,32 @@ def submit(root,folder,looks,audio=False):
                 known[src] = key
         shots.append(dict(asset=known[src],ext=src.suffix.lower(),start=shot['start'],
                           seconds=shot['seconds']))
+    if directed:
+        from creative_plan import analyze, decisions
+        cues = [analyze(folder/s['file'],s['start'],s['seconds']) for s in plan['shots']]
     ids = []
     with closing(connect(root)) as db, db:
         for look in looks:
-            manifest = json.dumps(dict(version=1,engine='social-1',shots=shots,look=look,
-                audio=audio,output='h264-1080x1920-30'),sort_keys=True,separators=(',',':'))
+            spec = dict(version=1,engine='social-1',shots=shots,look=look,
+                audio=audio,output='h264-1080x1920-30')
+            if directed:
+                spec['direction'] = decisions(shots,cues,look)
+                spec['engine'] = 'directed-1'
+            manifest = json.dumps(spec,sort_keys=True,separators=(',',':'))
             key = hashlib.sha256(manifest.encode()).hexdigest()
             db.execute('INSERT OR IGNORE INTO jobs(id,manifest) VALUES (?,?)',(key,manifest))
             ids.append(key)
     return ids
 
 
-def claim(db):
+def claim(db,only=None):
     with db:
         db.execute('BEGIN IMMEDIATE')
         db.execute("""UPDATE jobs SET state=CASE WHEN attempts>=2 THEN 'failed' ELSE 'pending' END,
             token=NULL,error='lease expired' WHERE state='running' AND expires<=?""",(time.time(),))
-        row = db.execute("SELECT * FROM jobs WHERE state='pending' ORDER BY rowid LIMIT 1").fetchone()
+        scope = '' if only is None else ' AND id IN ('+','.join('?' for _ in only)+')'
+        row = db.execute("SELECT * FROM jobs WHERE state='pending'"+scope+" ORDER BY rowid LIMIT 1",
+                         only or ()).fetchone()
         if not row:
             return None
         token = uuid.uuid4().hex
@@ -101,7 +110,7 @@ def render(root,key,tmp):
     with closing(connect(root)) as db, db:
         raw = db.execute('SELECT manifest FROM jobs WHERE id=?',(key,)).fetchone()[0]
     spec = json.loads(raw)
-    if hashlib.sha256(raw.encode()).hexdigest()!=key or spec['engine']!='social-1' or spec['version']!=1:
+    if hashlib.sha256(raw.encode()).hexdigest()!=key or spec['engine'] not in ('social-1','directed-1') or spec['version']!=1:
         raise ValueError('Manifest mismatch')
     shots = []
     for i,item in enumerate(spec['shots'],1):
@@ -110,7 +119,8 @@ def render(root,key,tmp):
         if sha(src)!=item['asset']:
             raise ValueError('Changed asset')
         os.link(src,dest)
-        shots.append(dict(file=dest.name,start=item['start'],seconds=item['seconds'],effect='cut'))
+        shots.append(dict(file=dest.name,start=item['start'],seconds=item['seconds'],
+                          effect=spec['direction'][i-1]['effect'] if spec['engine']=='directed-1' else 'cut'))
     started = time.monotonic()
     def progress(done,total):
         token = os.environ.get('REEL_PROGRESS')
@@ -139,9 +149,9 @@ def render(root,key,tmp):
     (ready/'video.sha256').write_text(sha(ready/'Social.mp4'))
 
 
-def worker(root,timeout=3600):
+def worker(root,timeout=3600,only=None):
     db = connect(root)
-    while task:=claim(db):
+    while task:=claim(db,only):
         key,token = task
         with tempfile.TemporaryDirectory(dir=root) as tmp:
             proc = None
@@ -178,9 +188,9 @@ def worker(root,timeout=3600):
     db.close()
 
 
-def work(root,count):
+def work(root,count,only=None):
     with concurrent.futures.ThreadPoolExecutor(count) as pool:
-        tasks = [pool.submit(worker,root) for _ in range(count)]
+        tasks = [pool.submit(worker,root,only=only) for _ in range(count)]
         for task in tasks:
             task.result()
 

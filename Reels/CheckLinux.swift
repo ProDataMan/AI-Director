@@ -22,6 +22,10 @@ struct CheckLinux {
         let received = try await connect().download(to:root,key:key) { _,_ in }
         let saved = try Data(contentsOf:received)
         precondition(saved == bytes)
+        try await connect().review(to:root,key:key) { _,_ in }
+        let files = try fm.contentsOfDirectory(at:root,includingPropertiesForKeys:nil)
+        let labels = try files.filter { $0.pathExtension=="look" }.map { try String(contentsOf:$0,encoding:.utf8) }
+        precondition(Set(labels)==Set(["travel","food"]))
         print("Swift client and Python service verified both directions")
     }
 }

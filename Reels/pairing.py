@@ -5,6 +5,9 @@ import json
 import os
 from pathlib import Path
 import signal
+import re
+import portable
+from contextlib import closing
 import ssl
 import subprocess
 import sys
@@ -44,7 +47,12 @@ def helper():
     # Only the private pipe to the parent receives the pairing key.
     from linux_peer import serve
     address, inbox, movie, ble = sys.argv[1:]
-    serve(address,Path(inbox),Path(movie) if movie else None,ble=='yes',ready=linux_ready)
+    source = Path(movie) if movie else None
+    if os.getenv('REEL_REVIEW'):
+        source = {look:source.parent/(look+'.mp4') for look in os.environ['REEL_REVIEW'].split(',')}
+    result = serve(address,Path(inbox),source,ble=='yes',ready=linux_ready)
+    if not source:
+        print('PROJECT '+result.name,flush=True)
     print('COMPLETE',flush=True)
 
 
@@ -103,9 +111,13 @@ class Pairing:
                     movie = folder/'Social.mp4'
                     if not movie.is_file() or movie.is_symlink():
                         raise ValueError('Restore the missing export.')
+                auto = op=='receive' and body.get('auto') is True
+                if auto and self.workspace.busy:
+                    raise ValueError('Wait for the current renders to finish.')
+                self.project = None
                 self.active = True
                 self.state = dict(phase='preparing',direction=op)
-                self.thread = threading.Thread(target=self.run,args=(address,movie,body.get('ble') is True))
+                self.thread = threading.Thread(target=self.run,args=(address,movie,body.get('ble') is True,auto,body.get('audio') is True))
                 self.thread.start()
             elif op!='status':
                 raise ValueError('Unknown pairing action')
@@ -127,6 +139,8 @@ class Pairing:
                 for line in proc.stdout:
                     if line.strip()=='COMPLETE':
                         complete = True
+                    elif re.fullmatch(r'PROJECT Reel-[a-fA-F0-9-]{32,36}',line.strip()):
+                        self.project = self.workspace.base/'Inbox'/line.strip()[8:]
                     elif line.startswith('{'):
                         record = json.loads(line)
                         with self.lock:
@@ -135,40 +149,80 @@ class Pairing:
             if proc.wait()!=0 or (listener and not complete):
                 raise RuntimeError
 
-    def run(self,address,source,ble):
+    def listen(self,address,inbox,movie,ble,binary,looks=''):
+        env = dict(os.environ,REEL_REVIEW=looks)
+        if MAC:
+            args = [binary,'--return',movie] if movie else [binary]
+            env['REEL_DESK_INBOX'] = str(inbox)
+        else:
+            args = [sys.executable,HERE/'pairing.py',address,inbox,movie or '',
+                    'yes' if ble else 'no']
         timer = threading.Timer(900,self.stop,args=('expired',))
         timer.daemon = True
+        with self.lock:
+            self.deadline = time.monotonic()+900
+        timer.start()
+        try:
+            self.command(args,env,True)
+        finally:
+            timer.cancel()
+            timer.join()
+
+    def batch(self,tmp,audio):
+        desk = self.workspace
+        if not self.project or self.project.is_symlink() or not desk.lock.acquire(False):
+            raise ValueError('Project or worker unavailable')
+        desk.busy = True
+        try:
+            looks = ['travel','adventure','cinematic']
+            desk.note = 'Analyzing approved shots'
+            ids = portable.submit(desk.root,self.project,looks,audio,directed=True)
+            desk.note = 'Rendering Director versions'
+            portable.work(desk.root,1,only=ids)
+            with closing(portable.connect(desk.root)) as db:
+                for look,key in zip(looks,ids):
+                    row = db.execute("SELECT result FROM jobs WHERE id=? AND state='done'",(key,)).fetchone()
+                    if not row:
+                        raise ValueError('Incomplete render')
+                    folder = desk.output(row['result'])
+                    if not folder or folder.is_symlink() or (folder/'Social.mp4').is_symlink():
+                        raise ValueError('Missing output')
+                    self.command([sys.executable,HERE/'phone_export.py',folder/'Social.mp4',tmp/(look+'.mp4')])
+            return looks
+        finally:
+            desk.busy = False
+            desk.note = 'Check the render queue for individual results.'
+            desk.lock.release()
+
+    def run(self,address,source,ble,auto,audio):
         outcome = 'failed'
         try:
             with tempfile.TemporaryDirectory() as tmp:
+                tmp = Path(tmp)
                 inbox = self.workspace.base/'Inbox'
                 inbox.mkdir(exist_ok=True)
                 if inbox.is_symlink():
                     raise ValueError
-                movie = Path(tmp)/'Phone.mp4'
+                movie = None
                 if source:
+                    movie = tmp/'Phone.mp4'
                     self.command([sys.executable,HERE/'phone_export.py',source,movie])
+                binary = tmp/'Receiver'
                 if MAC:
-                    binary = Path(tmp)/'Receiver'
                     self.command(['swiftc',HERE/'Nearby.swift',HERE/'PackageWriter.swift',
                                   HERE/'Receiver.swift','-o',binary])
-                    args = [binary,'--return',movie] if source else [binary]
-                    env = dict(os.environ,REEL_DESK_INBOX=str(inbox))
-                else:
-                    args = [sys.executable,HERE/'pairing.py',address,inbox,movie if source else '',
-                            'yes' if ble else 'no']
-                    env = None
-                with self.lock:
-                    self.deadline = time.monotonic()+900
-                timer.start()
-                self.command(args,env,True)
-                outcome = 'delivered' if source else 'received'
+                self.listen(address,inbox,movie,ble,binary)
+                if auto:
+                    with self.lock:
+                        if not self.active:
+                            return
+                        self.state = dict(phase='rendering',direction='review')
+                    looks = self.batch(tmp,audio)
+                    self.listen(address,inbox,tmp/(looks[0]+'.mp4'),ble,binary,','.join(looks))
+                outcome = 'delivered' if source or auto else 'received'
         except (OSError,ValueError,RuntimeError,subprocess.SubprocessError):
             pass
         finally:
-            timer.cancel()
-            if timer.is_alive():
-                timer.join()
             with self.lock:
                 if self.active:
                     self.state = dict(phase=outcome)

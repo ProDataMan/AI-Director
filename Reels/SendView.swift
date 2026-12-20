@@ -6,6 +6,7 @@ struct SendView: View {
     let directions:[Cue]
     @Binding var key:String
     var receiving = false
+    @State private var reviewBatch = false
     @State private var fraction = 0.0
     @Environment(\.dismiss) private var dismiss
     @State private var browser:NWBrowser?
@@ -22,6 +23,10 @@ struct SendView: View {
         NavigationStack {
             Form {
                 Section(receiving ? "1 · Start desktop return" : "1 · Start desktop receiver") {
+                    if receiving {
+                        Toggle("Receive all Director versions",isOn:$reviewBatch)
+                        Text("Enable for an automatic batch. All versions download for local review.").font(.caption)
+                    }
                     if DataScannerViewController.isSupported {
                         Button("Scan desktop QR code") {
                             Task { @MainActor in
@@ -117,12 +122,15 @@ struct SendView: View {
                 message = "Receiving the finished video…"
                 let wire = Wire(NWConnection(to:endpoint,using:parameters))
                 let folder = try FinishedStore.directory()
-                _ = try await withTaskCancellationHandler {
-                    try await wire.download(to:folder,key:code) { count,total in
-                        Task { @MainActor in fraction = Double(count)/Double(total) }
-                    }
+                let batch = reviewBatch
+                let update:@Sendable (Int,Int)->Void = { count,total in
+                    Task { @MainActor in fraction = Double(count)/Double(total) }
+                }
+                try await withTaskCancellationHandler {
+                    if batch { try await wire.review(to:folder,key:code,progress:update) }
+                    else { _ = try await wire.download(to:folder,key:code,progress:update) }
                 } onCancel: { wire.connection.cancel() }
-                message = "Verified. Tap Done to review the video."
+                message = batch ? "Verified. Tap Done to review the versions." : "Verified. Tap Done to review the video."
                 key = ""
                 return
             }
@@ -215,7 +223,7 @@ struct FinishedVideos:View {
             ForEach(movies,id:\.self) { url in
                 NavigationLink { FinishedPlayer(url:url) } label: {
                     VStack(alignment:.leading) {
-                        Text("Reel " + String(url.deletingPathExtension().lastPathComponent.prefix(8)))
+                        Text(title(url))
                         if let values = try? url.resourceValues(forKeys:[.contentModificationDateKey,.fileSizeKey]) {
                             Text((values.contentModificationDate?.formatted() ?? "") + " · " + ByteCountFormatter.string(fromByteCount:Int64(values.fileSize ?? 0),countStyle:.file)).font(.caption)
                         }
@@ -230,10 +238,15 @@ struct FinishedVideos:View {
         }
         .confirmationDialog("Remove this video from the app?",isPresented:Binding(get:{removing != nil},set:{ if !$0 { removing = nil } }),presenting:removing) { url in
             Button("Delete local copy",role:.destructive) {
-                do { try FileManager.default.removeItem(at:url); reload() }
+                do { try FileManager.default.removeItem(at:url); try? FileManager.default.removeItem(at:url.deletingPathExtension().appendingPathExtension("look")); reload() }
                 catch { message = error.localizedDescription }
             }
         }
+    }
+    private func title(_ url:URL) -> String {
+        let stem = url.deletingPathExtension()
+        let look = try? String(contentsOf:stem.appendingPathExtension("look"),encoding:.utf8)
+        return (look?.capitalized ?? "Reel") + " · " + String(stem.lastPathComponent.prefix(8))
     }
     private func reload() {
         do {

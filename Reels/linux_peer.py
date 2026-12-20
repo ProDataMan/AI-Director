@@ -128,10 +128,22 @@ def accept(s,root):
 
 
 def offer(s,path):
+    if isinstance(path,dict):
+        require(receive(s)=='review-v1')
+        variants = [dict(look=k,movie=dict(size=p.stat().st_size,digest=digest(p))) for k,p in path.items()]
+        send(s,variants)
+        for p in path.values():
+            send_media(s,p)
+        return
     require(receive(s)=='return-v1')
     size = path.stat().st_size
     require(0<size<=4*1024**3)
     send(s,dict(size=size,digest=digest(path)))
+    send_media(s,path)
+
+
+def send_media(s,path):
+    size = path.stat().st_size
     offset = receive(s)
     require(type(offset) is int and 0<=offset<=size)
     with path.open('rb') as stream:

@@ -94,6 +94,9 @@ actor Inbox {
         if dashboardInbox == nil { print("Saved",destination.path) }
         try await link.send("saved")
         completed = dashboardInbox != nil
+        if completed {
+            FileHandle.standardOutput.write(Data(("PROJECT "+destination.lastPathComponent+"\n").utf8))
+        }
     }
 }
 
@@ -209,9 +212,16 @@ actor Delivery {
     private var finished = false
     let file:URL
     let movie:Nearby.Movie
+    let variants:[Nearby.Variant]
     init(_ url:URL) throws {
         file = url
         movie = try Nearby.Movie.inspect(url)
+        let looks = ProcessInfo.processInfo.environment["REEL_REVIEW"]?.split(separator:",").map(String.init) ?? []
+        variants = try looks.map { look in
+            guard ["travel","food","cinematic","adventure"].contains(look) else { throw LinkError.invalid }
+            let path = url.deletingLastPathComponent().appendingPathComponent(look+".mp4")
+            return Nearby.Variant(look:look,movie:try Nearby.Movie.inspect(path))
+        }
     }
     func serve(_ link:Wire,key:String,once:Bool) async throws {
         guard !busy && !finished else { link.connection.cancel(); throw LinkError.busy }
@@ -219,7 +229,7 @@ actor Delivery {
         defer { busy = false }
         let timer = Task { try await Task.sleep(nanoseconds:900_000_000_000); link.connection.cancel() }
         defer { timer.cancel() }
-        try await link.offer(file,movie:movie,key:key)
+        try await link.offer(file,movie:movie,key:key,variants:variants)
         finished = once
     }
 }

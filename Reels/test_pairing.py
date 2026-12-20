@@ -41,12 +41,12 @@ class Transfers(unittest.TestCase):
             def command(args,env=None,listener=False):
                 if listener:
                     args = [args[0],'-c',LOOPBACK,*args[1:]]
-                    env = dict(os.environ,TEST_PORT=str(port),PATH=tmp+':'+os.environ['PATH'])
+                    env = dict(env or os.environ,TEST_PORT=str(port),PATH=tmp+':'+os.environ['PATH'])
                 original(args,env,listener)
             pair.command = command
-            def start(action):
+            def start(action,auto=False):
                 port.unlink(missing_ok=True)
-                pair.handle(dict(action=action,address='192.168.1.2',media='a'*32))
+                pair.handle(dict(action=action,auto=auto,address='192.168.1.2',media='a'*32))
                 for _ in range(400):
                     state = pair.handle(dict(action='status'))
                     if state['phase']=='ready' and port.exists() and port.read_text().strip():
@@ -89,6 +89,37 @@ class Transfers(unittest.TestCase):
                         self.assertEqual(hashlib.sha256(data).hexdigest(),meta['digest'])
                         peer.send(s,'verified')
                     finished('delivered')
+                files['shots.json'] = b'[{"file":"001.mov","start":0.2,"seconds":0.8}]'
+                key = start('receive',True)
+                with connect(key) as s:
+                    peer.send(s,[dict(name=k,size=len(v),digest=hashlib.sha256(v).hexdigest())
+                                 for k,v in files.items()])
+                    for data in files.values():
+                        s.sendall(data[peer.receive(s):])
+                    self.assertEqual(peer.receive(s),'saved')
+                for _ in range(1200):
+                    state = pair.handle(dict(action='status'))
+                    if state['phase']=='ready' and state['direction']=='review':
+                        break
+                    if state['phase']=='failed':
+                        self.fail('Pipeline failed')
+                    time.sleep(.1)
+                self.assertEqual(state.get('direction'),'review')
+                review = base64.b64decode(state['key'])
+                self.assertNotEqual(review,key)
+                with connect(review) as s:
+                    peer.send(s,'review-v1')
+                    variants = peer.receive(s)
+                    self.assertEqual([v['look'] for v in variants],['travel','adventure','cinematic'])
+                    for variant in variants:
+                        peer.send(s,0)
+                        movie = variant['movie']
+                        data = peer.read(s,movie['size'])
+                        self.assertEqual(hashlib.sha256(data).hexdigest(),movie['digest'])
+                        peer.send(s,'verified')
+                finished('delivered')
+                self.assertEqual(len(desk.snapshot()['jobs']),3)
+                self.assertTrue(all(j['direction'] for j in desk.snapshot()['jobs']))
             finally:
                 pair.close()
                 if pair.thread:

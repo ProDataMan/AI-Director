@@ -99,6 +99,8 @@ class Workspace:
                                      'storage' if 'No space' in error else 'renderer')
                 if not report:
                     item.update(id=row['id'],audio=spec['audio'],shots=len(spec['shots']))
+                    if 'direction' in spec:
+                        item['direction'] = spec['direction']
                     if state=='done':
                         item['media'] = row['result']
                     elif state=='running':
@@ -164,7 +166,7 @@ class Workspace:
         def process():
             try:
                 if op=='render':
-                    portable.submit(self.root,folder,looks,data.get('audio') is True)
+                    portable.submit(self.root,folder,looks,data.get('audio') is True,data.get('directed') is True)
                 self.note = 'Processing pending jobs'
                 portable.work(self.root,workers)
                 self.note = 'Batch stopped. Review job status below.'

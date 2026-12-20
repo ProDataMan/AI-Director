@@ -177,10 +177,14 @@ final class Wire: @unchecked Sendable {
     }
 }
 
-// A separate service can offer only one Mac-selected finished file.
+// Single returns retain v1. Review batches require explicit review-v1 consent.
 // Paths and filenames never cross this connection.
 extension Nearby {
     static let delivery = "_reelreturn._tcp"
+    struct Variant: Codable {
+        let look:String
+        let movie:Movie
+    }
     struct Movie: Codable {
         let size:Int
         let digest:String
@@ -199,13 +203,27 @@ extension Nearby {
 }
 
 extension Wire {
-    func offer(_ file:URL, movie:Nearby.Movie, key:String) async throws {
+    func offer(_ file:URL, movie:Nearby.Movie, key:String, variants:[Nearby.Variant] = []) async throws {
         defer { connection.cancel() }
         start()
         try await authenticate(key,receiver:true)
-        guard try await receive(String.self) == "return-v1" else { throw LinkError.invalid }
-        try movie.check()
+        let request = try await receive(String.self)
+        if !variants.isEmpty {
+            guard request == "review-v1" else { throw LinkError.invalid }
+            try await send(variants)
+            for variant in variants {
+                let url = file.deletingLastPathComponent().appendingPathComponent(variant.look+".mp4")
+                try await sendMedia(url,movie:variant.movie)
+            }
+            return
+        }
+        guard request == "return-v1" else { throw LinkError.invalid }
         try await send(movie)
+        try await sendMedia(file,movie:movie)
+    }
+
+    private func sendMedia(_ file:URL,movie:Nearby.Movie) async throws {
+        try movie.check()
         let offset = try await receive(Int.self)
         guard (0...movie.size).contains(offset) else { throw LinkError.invalid }
         let stream = try FileHandle(forReadingFrom:file)
@@ -227,6 +245,32 @@ extension Wire {
         try await authenticate(key,receiver:false)
         try await send("return-v1")
         let movie = try await receive(Nearby.Movie.self)
+        return try await receiveMedia(movie,to:folder,progress:progress)
+    }
+
+    func review(to folder:URL,key:String,progress:@Sendable (Int,Int)->Void) async throws {
+        defer { connection.cancel() }
+        start()
+        try await authenticate(key,receiver:false)
+        try await send("review-v1")
+        let variants = try await receive([Nearby.Variant].self)
+        guard (1...4).contains(variants.count) else { throw LinkError.invalid }
+        for item in variants {
+            try item.movie.check()
+            guard ["travel","adventure","cinematic","food"].contains(item.look) else { throw LinkError.invalid }
+        }
+        let total = variants.reduce(0) { $0 + $1.movie.size }
+        var done = 0
+        for item in variants {
+            let offset = done
+            let url = try await receiveMedia(item.movie,to:folder) { count,_ in progress(offset+count,total) }
+            try? item.look.write(to:url.deletingPathExtension().appendingPathExtension("look"),atomically:true,encoding:.utf8)
+            done += item.movie.size
+            progress(done,total)
+        }
+    }
+
+    private func receiveMedia(_ movie:Nearby.Movie,to folder:URL,progress:@Sendable (Int,Int)->Void) async throws -> URL {
         try movie.check()
         let fm = FileManager.default
         let path = folder.appendingPathComponent(movie.digest+".partial")
