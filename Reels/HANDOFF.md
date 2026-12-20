@@ -4,7 +4,7 @@
 
 Active branch is `integration/social-studio-v0.2` in [draft PR #3](https://github.com/ProDataMan/AI-Director/pull/3). Use this branch instead of PR #1 or #2 for further work. Check Git history and open PRs first. The integration tree contains both original branch tips. Main was left unchanged. OBS is paused.
 
-**Next task** — verify laptop options 5 and 3 with a real phone. Stress-test coordinator shutdown and orphan cleanup before any remote adapter. Keep OBS paused.
+**Next task** — verify portable worker lease regression in CI (`python3 -m unittest test_portable`), then  verify laptop options 5 and 3 with a real phone. Stress-test coordinator shutdown and orphan cleanup before any remote adapter. Keep OBS paused.
 
 **Earlier acceptance still open** — run the v0.6 phone review checklist in SKILLS.md and R21–R25. Compare recommendations against manually chosen local shots. Verify a second project remembers posted exclusions. Confirm Directions.txt, markers and source handles in Resolve Free. Keep the free, offline path first. Avoid changes to OBS.
 
@@ -160,3 +160,10 @@ Append date and revision, goal and decision, affected files, test commands and r
 - Base dba59b5 on integration/social-studio-v0.2. portable.py and studio.py add versioned content-addressed jobs, two local render slots and three-look laptop mode. See R54, LINUX and SKILLS. The API remains unchanged.
 - Python 3.13 unittest ran 27 passing tests, bash test.sh passed six effects. test_portable compared two sequential and parallel synthetic looks with audio and identical video hashes after removing the original fixture. Full run times 9.55 and 5.03 seconds respectively. Cancellation and simulated lease retries passed. Laptop recovery test rerun after menu changes.
 - No real wireless tests, cloud spending or deployment. Local SQLite only. Hard stops can leave orphan files. Single long edits are not divided into segments. No cloud cost projections yet.
+
+### 2026-12-20 · Portable worker lease fencing · implementation, checks pending
+
+- Branch integration/social-studio-v0.2, base 4dcec93. The portable manifest and two-worker prototype were already present at the branch tip despite the older handoff. Preserve laptop mode and no cloud deployment.
+- 46a01ec fences renewal, publication and failure updates by current token, running state and unexpired lease. ea2cbaa adds a regression for expiry and replacement. An expired worker must not revive its ownership or publish a late result.
+- GitHub file inspection and commits succeeded. Local git clone failed DNS resolution; no baseline or runtime tests were executed in this session. Check hosted CI and run python3 -m unittest test_portable before claiming validation. Physical laptop/iPhone and Resolve tests remain open. No private media, paid services or OBS changes.
+- Next inspect CI for the regression, add a deterministic late-publication test and then test abrupt coordinator loss and orphan cleanup. Keep the physical acceptance in LINUX.md pending.
