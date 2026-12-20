@@ -30,4 +30,4 @@ Physical iPhone, Mac and Resolve testing need the owner's hardware.
 
 | Task | Branch | Who | Claimed (UTC) | Expires (UTC) |
 |---|---|---|---|---|
-| | | | | |
+| Reconcile setup and hardware handoff | docs/sync-reels-handoff | ChatGPT Codex cloud | 2026-12-20 23:27 | 2026-12-21 03:27 |
