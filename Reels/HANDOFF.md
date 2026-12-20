@@ -173,3 +173,6 @@ User prioritizes automatic titles/captions between moving people and original ba
 
 ## Reference-driven editing and environmental typography
 See CREATIVE-REFERENCES.md for user-approved direction: billboard/name replacement, wall graffiti, road credits, reference links and user-imported screen recordings, reusable creative recipes. Specification only; not implemented. Seattle MVP remains first priority. Next implement local reference analysis and planar still compositor after automatic depth montage. Keep references analysis-only and preserve local-first/portable worker architecture.
+
+## Automatic depth montage prototype
+PersonScore.swift samples midpoint person coverage; finish.py montage --depth-title TITLE selects one eligible shot and composites up to three seconds into DepthMontage.mp4, preserving original Montage.mp4 and mapping its audio. Depth.json records result or no eligible person. Finish.command exposes Automatic depth title. Untested on Mac; verify Swift compilation, frame counts/audio sync, still/video selection, crop, occlusion and no-person fallback. Midpoint coverage is not motion or identity tracking. Next integrate receiver/return and prompt title metadata, then reference analysis and planar tracking. No claim of physical acceptance.
