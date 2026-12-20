@@ -88,6 +88,14 @@ def cancel(db,key):
             AND state IN ('pending','running')""",(key,)).rowcount
 
 
+def renew(db,key,token,now=None):
+    """An expired lease cannot be revived by a stalled worker."""
+    now = time.time() if now is None else now
+    with db:
+        return bool(db.execute("""UPDATE jobs SET expires=? WHERE id=? AND token=?
+            AND state='running' AND expires>?""",(now+60,key,token,now)).rowcount)
+
+
 def render(root,key,tmp):
     with connect(root) as db:
         raw = db.execute('SELECT manifest FROM jobs WHERE id=?',(key,)).fetchone()[0]
@@ -133,22 +141,21 @@ def worker(root,timeout=3600):
                 while proc.poll() is None:
                     if time.monotonic()-started>timeout:
                         raise TimeoutError('Render deadline')
-                    with db:
-                        if not db.execute('UPDATE jobs SET expires=? WHERE id=? AND token=?',
-                                          (time.time()+60,key,token)).rowcount:
-                            raise InterruptedError('Lease revoked')
+                    if not renew(db,key,token):
+                        raise InterruptedError('Lease revoked or expired')
                     time.sleep(.25)
                 if proc.returncode:
                     raise ValueError('Renderer exited '+str(proc.returncode))
                 with db:
                     db.execute('BEGIN IMMEDIATE')
-                    if db.execute('UPDATE jobs SET state="done",result=?,token=NULL WHERE id=? AND token=?',
-                                  (token,key,token)).rowcount:
+                    if db.execute('UPDATE jobs SET state="done",result=?,token=NULL WHERE id=? AND token=? AND state="running" AND expires>?',
+                                  (token,key,token,time.time())).rowcount:
                         (Path(tmp)/'ready').rename(root/token)
             except Exception as exc:
                 with db:
                     db.execute("""UPDATE jobs SET state=CASE WHEN attempts<2 THEN 'pending' ELSE 'failed' END,
-                        error=?,token=NULL WHERE id=? AND token=?""",(str(exc),key,token))
+                        error=?,token=NULL WHERE id=? AND token=? AND state='running' AND expires>?""",
+                        (str(exc),key,token,time.time()))
             finally:
                 if proc and proc.poll() is None:
                     try:
