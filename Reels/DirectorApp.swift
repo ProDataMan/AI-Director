@@ -26,6 +26,7 @@ struct Projects: View {
                 Button { open(ReelDraft(name:"Reel \(items.count + 1)")) } label: {
                     Label("New project",systemImage:"plus.circle.fill")
                 }
+                NavigationLink { FinishedVideos() } label: { Label("Finished videos",systemImage:"film") }
                 if !message.isEmpty { Text(message).foregroundStyle(.orange) }
                 Section("On this iPhone") {
                     ForEach(items) { draft in

@@ -5,6 +5,8 @@ struct SendView: View {
     let shots:[Shot]
     let directions:[Cue]
     @Binding var key:String
+    var receiving = false
+    @State private var fraction = 0.0
     @Environment(\.dismiss) private var dismiss
     @State private var browser:NWBrowser?
     @State private var results:[NWEndpoint] = []
@@ -17,7 +19,7 @@ struct SendView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("1 · Run Receive.command on your Mac") {
+                Section(receiving ? "1 · Run Return.command on your Mac" : "1 · Run Receive.command on your Mac") {
                     if DataScannerViewController.isSupported {
                         Button("Scan Mac QR code") {
                             Task { @MainActor in
@@ -31,7 +33,7 @@ struct SendView: View {
                     Text("Keep the Mac receiver open and both devices awake. Only use the key shown on your own Mac.")
                     Button("Forget key") { key = "" }
                 }.disabled(working)
-                Section("2 · Send project to") {
+                Section(receiving ? "2 · Receive video from" : "2 · Send project to") {
                     ForEach(results,id:\.self) { endpoint in
                         if case let .service(name,_,_,_) = endpoint {
                             Button(name) { selected = endpoint }
@@ -40,7 +42,7 @@ struct SendView: View {
                     if !working { Button("Search again") { browse() } }
                 }.disabled(working)
                 Section {
-                    if working { ProgressView() }
+                    if working { if receiving { ProgressView(value:fraction) } else { ProgressView() } }
                     Text(message)
                     if working { Button("Cancel transfer") { task?.cancel() } }
                 }
@@ -59,9 +61,9 @@ struct SendView: View {
             }
             .onAppear { browse() }
             .onDisappear { browser?.cancel(); task?.cancel() }
-            .confirmationDialog("Send \(shots.count) items including JPEG photos, full videos, audio and metadata?",isPresented:Binding(
+            .confirmationDialog(receiving ? "Download the selected Mac video into this app?" : "Send \(shots.count) items including JPEG photos, full videos, audio and metadata?",isPresented:Binding(
                 get:{selected != nil},set:{ if !$0 { selected = nil } }), presenting:selected) { endpoint in
-                Button("Send approved project") { task = Task { await send(endpoint) } }
+                Button(receiving ? "Receive video" : "Send approved project") { task = Task { await send(endpoint) } }
             }
         }
     }
@@ -71,7 +73,7 @@ struct SendView: View {
         results = []
         let parameters = NWParameters()
         parameters.includePeerToPeer = true
-        let next = NWBrowser(for:.bonjour(type:Nearby.service,domain:nil),using:parameters)
+        let next = NWBrowser(for:.bonjour(type:receiving ? Nearby.delivery : Nearby.service,domain:nil),using:parameters)
         next.browseResultsChangedHandler = { found,_ in
             DispatchQueue.main.async {
                 results = found.map { $0.endpoint }
@@ -93,6 +95,20 @@ struct SendView: View {
         do {
             let code = key.trimmingCharacters(in:.whitespacesAndNewlines)
             let parameters = try Nearby.parameters(code)
+            if receiving {
+                fraction = 0
+                message = "Receiving the finished video…"
+                let wire = Wire(NWConnection(to:endpoint,using:parameters))
+                let folder = try FinishedStore.directory()
+                _ = try await withTaskCancellationHandler {
+                    try await wire.download(to:folder,key:code) { count,total in
+                        Task { @MainActor in fraction = Double(count)/Double(total) }
+                    }
+                } onCancel: { wire.connection.cancel() }
+                message = "Verified. Tap Done to review the video."
+                key = ""
+                return
+            }
             message = "Preparing local copies…"
             let folder = try await Transfer.stage(shots,directions:directions)
             defer { try? FileManager.default.removeItem(at:folder) }
@@ -142,5 +158,110 @@ private struct PairScanner: UIViewControllerRepresentable {
                 }
             }
         }
+    }
+}
+
+import AVKit
+import Photos
+
+enum FinishedStore {
+    static func directory() throws -> URL {
+        var url = URL.applicationSupportDirectory.appendingPathComponent("Finished",isDirectory:true)
+        try FileManager.default.createDirectory(at:url,withIntermediateDirectories:true)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try url.setResourceValues(values)
+        return url
+    }
+}
+
+struct FinishedVideos:View {
+    @State private var showing = false
+    @State private var key = ""
+    @State private var movies:[URL] = []
+    @State private var message = ""
+    @State private var partials:[URL] = []
+    @State private var removing:URL?
+    var body:some View {
+        List {
+            Button("Receive from Mac") { showing = true }
+            Text("Videos stay in this app until you save or share them. Keep a copy on your Mac.").font(.footnote)
+            if !message.isEmpty { Text(message) }
+            if !partials.isEmpty {
+                Button("Discard interrupted downloads",role:.destructive) {
+                    do { for url in partials { try FileManager.default.removeItem(at:url) }; reload() }
+                    catch { message = error.localizedDescription }
+                }
+            }
+            ForEach(movies,id:\.self) { url in
+                NavigationLink { FinishedPlayer(url:url) } label: {
+                    VStack(alignment:.leading) {
+                        Text("Reel " + String(url.deletingPathExtension().lastPathComponent.prefix(8)))
+                        if let values = try? url.resourceValues(forKeys:[.contentModificationDateKey,.fileSizeKey]) {
+                            Text((values.contentModificationDate?.formatted() ?? "") + " · " + ByteCountFormatter.string(fromByteCount:Int64(values.fileSize ?? 0),countStyle:.file)).font(.caption)
+                        }
+                    }
+                }.swipeActions { Button("Delete",role:.destructive) { removing = url } }
+            }
+        }
+        .navigationTitle("Finished videos")
+        .onAppear { reload() }
+        .sheet(isPresented:$showing,onDismiss:{ key = ""; reload() }) {
+            SendView(shots:[],directions:[],key:$key,receiving:true)
+        }
+        .confirmationDialog("Remove this video from the app?",isPresented:Binding(get:{removing != nil},set:{ if !$0 { removing = nil } }),presenting:removing) { url in
+            Button("Delete local copy",role:.destructive) {
+                do { try FileManager.default.removeItem(at:url); reload() }
+                catch { message = error.localizedDescription }
+            }
+        }
+    }
+    private func reload() {
+        do {
+            let files = try FileManager.default.contentsOfDirectory(at:FinishedStore.directory(),includingPropertiesForKeys:[.contentModificationDateKey])
+            func date(_ url:URL) -> Date {
+                (try? url.resourceValues(forKeys:[.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+            }
+            movies = files.filter { $0.pathExtension == "mp4" }.sorted { date($0) > date($1) }
+            partials = files.filter { $0.pathExtension == "partial" }
+        } catch { message = error.localizedDescription }
+    }
+}
+
+struct FinishedPlayer:View {
+    let url:URL
+    @State private var player:AVPlayer?
+    @State private var saving = false
+    @State private var message = ""
+    var body:some View {
+        VStack {
+            VideoPlayer(player:player)
+            Text(message).font(.footnote)
+            HStack {
+                ShareLink(item:url)
+                Button("Save to Photos") {
+                    saving = true
+                    Task { await save() }
+                }.disabled(saving)
+            }.buttonStyle(.bordered)
+            Text("Photos may sync with iCloud if enabled on this iPhone.").font(.caption)
+        }.padding()
+        .onAppear { player = AVPlayer(url:url) }
+        .onDisappear { player?.pause(); player = nil }
+    }
+    @MainActor private func save() async {
+        defer { saving = false }
+        let access = await PHPhotoLibrary.requestAuthorization(for:.addOnly)
+        guard access == .authorized || access == .limited else {
+            message = "Photos access denied. The video is still in the app."
+            return
+        }
+        do {
+            let file = url
+            try await PHPhotoLibrary.shared().performChanges {
+                PHAssetCreationRequest.forAsset().addResource(with:.video,fileURL:file,options:nil)
+            }
+            message = "Saved to Photos."
+        } catch { message = error.localizedDescription }
     }
 }

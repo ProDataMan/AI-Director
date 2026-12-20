@@ -170,3 +170,93 @@ final class Wire: @unchecked Sendable {
         return bytes
     }
 }
+
+// A separate service can offer only one Mac-selected finished file.
+// Paths and filenames never cross this connection.
+extension Nearby {
+    static let delivery = "_reelreturn._tcp"
+    struct Movie: Codable {
+        let size:Int
+        let digest:String
+        func check() throws {
+            try Item(name:"001.mp4",size:size,digest:digest).check()
+            guard size <= 4*1024*1024*1024 else { throw LinkError.invalid }
+        }
+        static func inspect(_ url:URL) throws -> Self {
+            let info = try url.resourceValues(forKeys:[.fileSizeKey,.isRegularFileKey,.isSymbolicLinkKey])
+            guard info.isRegularFile == true, info.isSymbolicLink != true else { throw LinkError.invalid }
+            let item = Self(size:info.fileSize ?? 0,digest:try Nearby.digest(url))
+            try item.check()
+            return item
+        }
+    }
+}
+
+extension Wire {
+    func offer(_ file:URL, movie:Nearby.Movie, key:String) async throws {
+        defer { connection.cancel() }
+        start()
+        try await authenticate(key,receiver:true)
+        guard try await receive(String.self) == "return-v1" else { throw LinkError.invalid }
+        try movie.check()
+        try await send(movie)
+        let offset = try await receive(Int.self)
+        guard (0...movie.size).contains(offset) else { throw LinkError.invalid }
+        let stream = try FileHandle(forReadingFrom:file)
+        defer { try? stream.close() }
+        try stream.seek(toOffset:UInt64(offset))
+        var left = movie.size-offset
+        while left > 0 {
+            guard let bytes = try stream.read(upToCount:min(left,Nearby.chunk)), !bytes.isEmpty
+                else { throw LinkError.interrupted }
+            try await write(bytes)
+            left -= bytes.count
+        }
+        guard try await receive(String.self) == "verified" else { throw LinkError.interrupted }
+    }
+
+    func download(to folder:URL,key:String,progress:@Sendable (Int,Int)->Void) async throws -> URL {
+        defer { connection.cancel() }
+        start()
+        try await authenticate(key,receiver:false)
+        try await send("return-v1")
+        let movie = try await receive(Nearby.Movie.self)
+        try movie.check()
+        let fm = FileManager.default
+        let path = folder.appendingPathComponent(movie.digest+".partial")
+        let result = folder.appendingPathComponent(movie.digest+".mp4")
+        if fm.fileExists(atPath:result.path), try Nearby.digest(result) == movie.digest {
+            try await send(movie.size)
+            try await send("verified")
+            return result
+        }
+        if !fm.fileExists(atPath:path.path) { fm.createFile(atPath:path.path,contents:nil) }
+        let stream = try FileHandle(forWritingTo:path)
+        defer { try? stream.close() }
+        var count = Int(try stream.seekToEnd())
+        if count > movie.size {
+            try stream.truncate(atOffset:0)
+            count = 0
+        }
+        try await send(count)
+        progress(count,movie.size)
+        while count < movie.size {
+            try Task.checkCancellation()
+            let chunk = try await read(min(Nearby.chunk,movie.size-count))
+            try stream.write(contentsOf:chunk)
+            count += chunk.count
+            progress(count,movie.size)
+        }
+        try stream.close()
+        guard try Nearby.digest(path) == movie.digest else {
+            try fm.removeItem(at:path)
+            throw LinkError.damaged
+        }
+        try Task.checkCancellation()
+        if fm.fileExists(atPath:result.path) {
+            _ = try fm.replaceItemAt(result,withItemAt:path)
+        } else { try fm.moveItem(at:path,to:result) }
+        try? await send("verified")
+        return result
+    }
+}

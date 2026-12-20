@@ -122,3 +122,7 @@ Append date and revision, goal and decision, affected files, test commands and r
 
 - On integration/social-studio-v0.2, 3ceecb6 passed [Swift](https://github.com/ProDataMan/AI-Director/actions/runs/50594952644) and [Reels](https://github.com/ProDataMan/AI-Director/actions/runs/50594952914) including browser, Xcode and injected simulator checks. Local python3 -m unittest passed all 16 tests, bash test.sh decoded 90 frames for six effects, node syntax and OpenAPI YAML checks passed. No personal media, secrets or uploads. Main unchanged.
 - First physical task remains the README phone project test followed by the v0.9 acceptance in SKILLS.md. Validate actual Wi-Fi, HDR, lip sync, real cover quality and Resolve on the Mac. No automatic Instagram posting or story splitting. Speed effects use rendered 30 fps frames. Separate music, portrait and caption tools still live in Finish.command.
+
+### 2026-12-19 · v0.10 in progress
+
+- Base 2206cd0 on integration/social-studio-v0.2. Baseline 16 tests and six effects passed. Return.command, phone_export.py and the Swift clients add one-file foreground Mac return with local playback, sharing and optional Photos save. Verify hosted loopback and Xcode, add export tests, complete Resolve handoff and check real hardware later.

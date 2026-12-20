@@ -76,6 +76,10 @@ actor Inbox {
 struct Receiver {
     static func main() async throws {
         let test = CommandLine.arguments.contains("--test")
+        if CommandLine.arguments.count == 3, CommandLine.arguments[1] == "--return" {
+            try await returnMovie(URL(fileURLWithPath:CommandLine.arguments[2]),test:false)
+            return
+        }
         let fm = FileManager.default
         let root = test ? fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
             : fm.homeDirectoryForCurrentUser.appendingPathComponent("Movies/AI Director/Inbox")
@@ -139,6 +143,7 @@ struct Receiver {
         let wrong = Wire(NWConnection(host:"::1",port:port,using:try Nearby.parameters(other,loopback:true)))
         do { _ = try await wrong.upload(folder,key:other); fatalError("Wrong key accepted") }
         catch { print("Different session key rejected") }
+        try await returnMovie(file,test:true)
         print("Resume, changed timing and identical resend passed")
     }
 }
@@ -166,4 +171,77 @@ func pairingQR(_ key:String) throws -> String {
         lines.append(line)
     }
     return "\u{1b}[97;40m" + lines.joined(separator:"\n") + "\u{1b}[0m"
+}
+
+actor Delivery {
+    private var busy = false
+    private var finished = false
+    let file:URL
+    let movie:Nearby.Movie
+    init(_ url:URL) throws {
+        file = url
+        movie = try Nearby.Movie.inspect(url)
+    }
+    func serve(_ link:Wire,key:String,once:Bool) async throws {
+        guard !busy && !finished else { link.connection.cancel(); throw LinkError.busy }
+        busy = true
+        defer { busy = false }
+        let timer = Task { try await Task.sleep(nanoseconds:900_000_000_000); link.connection.cancel() }
+        defer { timer.cancel() }
+        try await link.offer(file,movie:movie,key:key)
+        finished = once
+    }
+}
+
+extension Receiver {
+    static func returnMovie(_ file:URL,test:Bool) async throws {
+        let key = Nearby.newKey()
+        let delivery = try Delivery(file)
+        let listener = try NWListener(using:Nearby.parameters(key,loopback:test))
+        if !test {
+            listener.service = NWListener.Service(name:Host.current().localizedName ?? "Reel Mac",type:Nearby.delivery)
+        }
+        listener.newConnectionHandler = { connection in
+            Task {
+                do {
+                    try await delivery.serve(Wire(connection),key:key,once:!test)
+                    if !test { print("Verified on phone. Pairing closed."); exit(0) }
+                } catch { print("Return interrupted. Retry on the phone or restart Return.command.") }
+            }
+        }
+        listener.start(queue:.global())
+        defer { listener.cancel() }
+        for _ in 0..<100 {
+            if (listener.port?.rawValue ?? 0) > 0 { break }
+            try await Task.sleep(nanoseconds:100_000_000)
+        }
+        guard let port = listener.port,port.rawValue > 0 else { throw LinkError.interrupted }
+        if !test {
+            print("On iPhone open Finished videos → Receive from Mac. Keep this key private.")
+            print(key)
+            if let qr = try? pairingQR(key) { print(qr) }
+            print("One verified return only. Expires in 15 minutes. Control-C cancels.")
+            try await Task.sleep(nanoseconds:900_000_000_000)
+            return
+        }
+        let folder = file.deletingLastPathComponent()
+        let digest = try Nearby.digest(file)
+        let partial = folder.appendingPathComponent(digest+".partial")
+        let bytes = try Data(contentsOf:file)
+        for attempt in 0..<4 {
+            try await Task.sleep(nanoseconds:150_000_000)
+            if attempt == 0 { try Data([0,1,2]).write(to:partial) }
+            if attempt == 1 { try bytes.prefix(Nearby.chunk).write(to:partial) }
+            let link = Wire(NWConnection(host:"::1",port:port,using:try Nearby.parameters(key,loopback:true)))
+            do {
+                let result = try await link.download(to:folder,key:key) { _,_ in }
+                let copy = try Data(contentsOf:result)
+                precondition(attempt > 0 && copy == bytes)
+                if attempt == 2 { try FileManager.default.removeItem(at:result) }
+            } catch LinkError.damaged {
+                precondition(attempt == 0 && !FileManager.default.fileExists(atPath:partial.path))
+            }
+        }
+        print("Return corruption, partial resume, duplicate and clean copy passed")
+    }
 }

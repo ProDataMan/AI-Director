@@ -2,9 +2,11 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+    <key>NSPhotoLibraryAddUsageDescription</key><string>Save a finished video to Photos when you choose Save to Photos.</string>
     <key>NSCameraUsageDescription</key><string>Scan the temporary pairing code on your Mac.</string>
 	<key>NSBonjourServices</key>
 	<array>
+        <string>_reelreturn._tcp</string>
 		<string>_reeldirector._tcp</string>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
