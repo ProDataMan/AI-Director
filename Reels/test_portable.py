@@ -4,7 +4,7 @@ import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from portable import cancel,claim,connect,sha,submit,work,worker
+from portable import cancel,claim,connect,renew,sha,submit,work,worker
 from reel import run
 
 
@@ -66,3 +66,17 @@ class Portable(unittest.TestCase):
                 db.execute('UPDATE jobs SET expires=0')
             self.assertIsNone(claim(db))
             self.assertEqual(db.execute("SELECT count(*) FROM jobs WHERE state='failed'").fetchone()[0],1)
+
+    def test_expired_lease_cannot_renew(self):
+        key, = submit(self.root,self.src,['travel'])
+        with connect(self.root) as db:
+            _, token = claim(db)
+            expiry = db.execute('SELECT expires FROM jobs WHERE id=?',(key,)).fetchone()[0]
+            self.assertFalse(renew(db,key,token,expiry))
+            self.assertTrue(renew(db,key,token,expiry-1))
+            with db:
+                db.execute('UPDATE jobs SET expires=0 WHERE id=?',(key,))
+            self.assertFalse(renew(db,key,token))
+            _, replacement = claim(db)
+            self.assertFalse(renew(db,key,token))
+            self.assertTrue(renew(db,key,replacement))
