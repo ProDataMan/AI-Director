@@ -4,7 +4,7 @@
 
 Active branch is `integration/social-studio-v0.2` in [draft PR #3](https://github.com/ProDataMan/AI-Director/pull/3). Use this branch instead of PR #1 or #2 for further work. Check Git history and open PRs first. The integration tree contains both original branch tips. Main was left unchanged. OBS is paused.
 
-**Next task** — verify the v0.9 social export on a Mac with a real phone project. Run the v0.7–0.9 device checklists in SKILLS.md and Resolve Free import. Keep OBS paused.
+**Next task** — follow v0.10 acceptance in SKILLS.md on the Mac and iPhone. Begin with ResolveCheck.command, import both timeline variants and return a short finished export. Keep OBS paused.
 
 **Earlier acceptance still open** — run the v0.6 phone review checklist in SKILLS.md and R21–R25. Compare recommendations against manually chosen local shots. Verify a second project remembers posted exclusions. Confirm Directions.txt, markers and source handles in Resolve Free. Keep the free, offline path first. Avoid changes to OBS.
 
@@ -128,3 +128,8 @@ Append date and revision, goal and decision, affected files, test commands and r
 - Base 2206cd0 on integration/social-studio-v0.2. Baseline 16 tests and six effects passed. Return.command, phone_export.py and the Swift clients add one-file foreground Mac return with local playback, sharing and optional Photos save. Verify hosted loopback and Xcode, add export tests, complete Resolve handoff and check real hardware later.
 
 - b8bda15 passed hosted authenticated return and Xcode compilation. Local test_return passed the MOV, silent ProRes and transition boundary checks. Resolve.command and resolve_edit.py add Sources, Dissolves, Cuts.csv, SRT export and a ProRes 4444 titles track. Tested actual alpha before and during the cue. phone_export.py preserves compatible H.264 video when possible. Recheck full CI and Resolve Free compatibility on a real Mac.
+
+### 2026-12-19 · v0.10 verified development checkpoint
+
+- faff6dd on integration/social-studio-v0.2 passed [Reels](https://github.com/ProDataMan/AI-Director/actions/runs/50595982415) and [Swift](https://github.com/ProDataMan/AI-Director/actions/runs/50595982561). Local python3 -m unittest passed 20 tests and bash test.sh decoded 90 frames across six effects. Hosted checks included Xcode build, planner simulator smoke, Chrome and local authenticated transfer in both directions. Negative key, seeded resume, duplicate, corrupt partial and exact copy checks exercised the return code. No paid services, live devices or personal media used.
+- Read R38–R42, README and the v0.10 device checklist. Resolve import, manual rendering, real Wi-Fi discovery, camera scan, phone playback, Photos permission and sharing remain unverified. A simulator planner launch does not exercise the new return UI. Resolve.command and Return.command are separate Mac launchers. HTTP v1.5 unchanged. Main remains unchanged.

@@ -159,3 +159,25 @@ Alternate clients can include the optional social object in POST /v1/render. See
 ```json
 {"shots":[{"file":"001.mov","start":2,"seconds":4,"effect":"cut"}],"social":{"look":"travel","format":"reel","hook":true,"location":"Seattle","audio":true}}
 ```
+
+## v0.10 · Resolve edit and wireless return
+
+Use the same integration revision on both devices. Rebuild ReelDirector on iPhone for the new **Finished videos** screen. Mac launchers are unsigned shell scripts in Reels. Run them with bash from that folder if necessary. Python 3.9+, FFmpeg, ffprobe and Swift are required. These tools run outside Resolve. No Studio scripting plug-in or cloud storage is required.
+
+### Prepare the timeline
+
+1. On the Mac, run **Resolve.command → Prepare edit**. Choose the received folder with shots.json and the numbered originals. Alternatively use **Render for Resolve** in the existing dashboard. Keep the source and output folders in place.
+2. Set up a 1080 × 1920 project at 30 fps in Resolve Free. Import **Sources.fcpxml** as a timeline to adjust the original videos and photos. Compare with the silent preview.mp4. **Reel.fcpxml** is the fallback with baked stills. **Preview.fcpxml** links to silent effect renders.
+3. When available, import **Dissolves.fcpxml** as a separate timeline. It requests 12-frame cross dissolves only at eligible cuts. Inspect the extra frames for unwanted material. Check Cuts.csv for available lead and tail seconds and skipped transitions. If Resolve ignores an effect, use Sources.fcpxml and apply it at the indicated cut. Check portrait rotation, levels, timecodes, audio and markers. The import variants are experimental until confirmed on your Mac.
+4. For editable subtitles, fill in the Caption column in Cuts.csv. Keep every row in order and save as comma-separated UTF-8 beside Sources.fcpxml. Run **Resolve.command → Captions from Cuts.csv**. Place the SRT at timeline start on a subtitle track. The timing matches the original handoff. Adjust after any subsequent trims.
+5. For highlighted words, use **Resolve.command → Transparent titles from SRT** with that SRT or a timeline-relative transcript ending within five minutes. Requires the FFmpeg ass filter. Place Titles.mov at timeline start above your footage and mute the corresponding subtitle track to avoid doubling. The transparent ProRes 4444 movie contains baked words with estimated timings. Edit the SRT and regenerate to revise. Allow substantial free disk space.
+6. Export the approved edit using Deliver as one finished Rec.709 SDR file. Prefer MP4, H.264, 1080 × 1920, 30 fps and AAC stereo. Review this file before transfer. Resolve import, creative adjustments and final render are manual.
+
+### Send the finished movie back
+
+1. Run **Return.command** on the Mac and choose one finished movie. It also accepts Social.mp4 and other local MOV, M4V or MP4 exports. Wait for preparation to complete. Keep the Terminal open and private. The original is untouched.
+2. Keep both devices awake on the same trusted local network. On iPhone open **Reel projects → Finished videos → Receive from Mac**. Allow Local Network access. Scan the temporary QR or enter its key, select the Mac, then confirm **Receive video**. This key is separate from Receive.command. The offer ends after one verified return, 15 minutes or Control-C.
+3. Tap **Done** and select the video to play it. The app stores a verified copy locally outside device backups. Keep your Mac master. **Share** opens the system share sheet. **Save to Photos** is optional and may sync through your own iCloud Photos settings. Neither step is required for transfer. Swipe a local copy to delete it. Uninstalling the app removes local videos.
+4. Retry a failed transfer by selecting the Mac again. Restart Return.command and pair again if the offer expired. Identical staged files resume from the last complete block. Different encodes may have different hashes. Discard interrupted downloads from Finished videos to free space.
+
+The phone copy is limited to 4 GiB. Compatible H.264 can pass through without video re-encoding. Other SDR sources are converted to H.264 up to 1920 pixels on the long side and 60 fps. The first audio stream, if present, becomes AAC stereo. For multi-track work export a stereo mix. HDR tagged as PQ or HLG needs an SDR export. No video is automatically published.

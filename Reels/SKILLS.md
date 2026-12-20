@@ -76,3 +76,9 @@ Run python3 -m unittest test_finish and bash -n Finish.command. Check FFmpeg has
 Run python3 -m unittest test_social then python3 -m unittest and bash test.sh. Use browser_check.py with Chrome and Playwright on CI. Check the 375-pixel layout, downloaded JPEG, optional audio, centered hook motion and unmodified shot JSON. Verify openapi.yaml parses and declares both new GET paths. Use the README example against an approved local folder. Check that an empty social object opts in and omission preserves old jobs.
 
 When parked, test a vertical phone clip with speech and a photo. Verify the selected in point, lip sync after a silent hook, full source handles in Resolve, color on HDR footage, and legibility near the edges. Inspect the auto cover. Compare a silent speed-ramp export. Keep real footage out of Git.
+
+## v0.10 acceptance
+
+Run python3 -m unittest test_return test_resolve_fixture, then the full suite and bash test.sh. The Swift receiver --test in v0.7 also exercises the reverse direction on loopback with synthetic bytes. Verify rejection of mismatched keys before bytes arrive, removal of a bad partial, continuation from a seeded block, duplicate avoidance and exact clean copy. Never log the real session key.
+
+When parked, run ResolveCheck.command and compare the two cameras at 30/60 fps. Import Sources and Dissolves separately. Expect a four-second edit and a single centered transition from 1.8 to 2.2 seconds. Check missing media, tone continuity, frame handles, still orientation on a mixed project, subtitle alignment and title transparency. Export a stereo SDR MP4, run Return.command and confirm the iPhone copy plays with matching duration and audio before saving. Cancel mid-transfer and retry. Test QR, manual key, local network denial, Photos denial, duplicate send, share sheet and local deletion. Verify no original was removed. Record versions and results without personal paths.
