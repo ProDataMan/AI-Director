@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: AI Director Reels
-  version: 1.9.0
+  version: 1.10.0
 servers:
   - url: http://127.0.0.1:8765
 paths:
@@ -277,6 +277,8 @@ paths:
                     name: {type: string}
                     shots: {type: integer}
                     duration: {type: number}
+                    brief: {type: string, maxLength: 500, description: Creative brief sent from the phone, empty if none}
+                    attached: {type: boolean, description: The package contains a phone reference recording}
   /desk/poster/{project}:
     get:
       operationId: projectPoster
@@ -308,6 +310,39 @@ paths:
                 properties:
                   References: {type: object, additionalProperties: {type: string}}
                   Music: {type: object, additionalProperties: {type: string}}
+  /desk/interpret:
+    post:
+      operationId: interpretBrief
+      description: Requires matching loopback Origin. Parses a creative brief with local rules and returns the recognized cues without rendering.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [brief]
+              properties:
+                brief: {type: string, maxLength: 500}
+      responses:
+        '200':
+          description: Recognized cues
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  version: {const: 1}
+                  title: {type: string}
+                  mode: {enum: [pop, depth, surface]}
+                  ending: {type: string, description: '@handle shown at the end, or empty'}
+                  motion: {enum: [normal, slow, fast, ramp, null]}
+                  openingOnly: {type: boolean}
+                  effect: {enum: [cut, pixel, tiles, fade, null]}
+                  grade: {enum: [cinematic, vivid, null]}
+                  sync: {type: boolean}
+                  mute: {type: boolean}
+        '400': {description: Brief longer than 500 characters or not a string}
+        '403': {description: Origin or content type rejected}
   /desk/action:
     post:
       operationId: desktopAction
@@ -321,10 +356,11 @@ paths:
               required: [action]
               properties:
                 action: {enum: [render, resume, cancel, retry, style]}
-                reference: {type: string, description: Registered reference ID or empty for automatic}
+                reference: {type: string, description: 'Registered reference ID, "attached" for the phone recording in the project, or empty for automatic'}
+                brief: {type: string, maxLength: 500, description: Creative brief applied by the style action}
                 music: {type: string, description: Registered soundtrack ID or empty for silent}
                 title: {type: string, maxLength: 80}
-                mode: {type: string, enum: [pop, depth, surface], default: pop}
+                mode: {type: string, enum: [auto, pop, depth, surface], default: pop, description: auto uses the brief's mode on Mac and pop elsewhere}
                 project: {type: string}
                 id: {type: string}
                 looks:

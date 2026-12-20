@@ -28,7 +28,12 @@ def parse(text):
         'surface' if has('billboard|perspective|road|wall|sign') else 'pop')
     title = re.search(r'(?:title|write|put|show|text)\s*[:=]?\s*["“]([^"”]{1,80})["”]',text,re.I)
     if not title:
-        title = re.search(r'\b(?:put|write|show|title|text)\s+([\w -]{1,60}?)(?= behind | on (?:a |the )?|[,.;]|$)',text,re.I)
+        # Unquoted words after "put/write/show" are a title only when a placement
+        # follows ("put SEATTLE behind me", "write HELLO on the wall"), so ordinary
+        # sentences such as "show off the food" never become burned-in text.
+        title = re.search(r'\b(?:put|write|show)\s+([\w -]{1,60}?)(?= behind | on )',text,re.I)
+    if not title:
+        title = re.search(r'\b(?:title|text)\s*[:=]?\s+([\w -]{1,60}?)(?= behind | on |[,.;]|$)',text,re.I)
     handle = re.search(r'(?<!\w)@[A-Za-z0-9_.]{1,30}',text)
     motion = 'normal' if has('normal speed|no slow motion') else (
         'slow' if has('slow[ -]?(?:mo|motion)') else 'fast' if has('time[ -]?lapse|speed up') else
@@ -39,7 +44,8 @@ def parse(text):
     return dict(version=1,title=title[1].strip() if title else '',mode=mode,
                 ending=handle[0].rstrip('.') if handle else '',motion=motion,
                 openingOnly=has('opening|intro|start|first|reveal'),effect=effect,grade=grade,
-                sync=has('beat|beats|sync|synchronize|rhythm') and not has('no sync|no beat sync'),
+                sync=has('beat|beats|sync|synchronize|rhythm') and not has(
+                    r"(?:no|not|don't|dont|without|never) (?:beat )?sync\w*|no beats?"),
                 mute=has('mute|silent|no music'))
 
 

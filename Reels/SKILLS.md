@@ -118,3 +118,8 @@ Run `python3.13 -m unittest test_creative_plan test_pairing test_portable` with 
 ## Styled export regression
 
 Run `python3.13 -m unittest test_style_recipe test_finish test_dashboard` with FFmpeg, libass and port 8765 free. Verify repeatability by applying Recipe.json with the same soundtrack to the same sources. Compare StyleEdit.json and decoded frame counts. Check the References listing rejects symlinks and action requests reject arbitrary paths. Run browser_check.py in hosted Chrome. On Mac test both title modes and inspect Depth.json, Placement.json and Tracking.json when present. A fallback is not evidence of successful plane tracking. Test camera pans and static shots before tuning motion thresholds.
+
+## Creative brief regression
+
+Run `python3.13 -m unittest test_brief test_style_recipe test_dashboard`. When changing brief.py, add the new phrasing to test_brief.py with both a positive case and an ordinary sentence that must not trigger it; titles are burned into video, so false positives matter more than misses. Check negations (e.g. "do not sync"). Use **Preview instructions** in the dashboard or `curl -s -H 'Origin: http://127.0.0.1:8765' -H 'Content-Type: application/json' -d '{"brief":"…"}' http://127.0.0.1:8765/desk/interpret` against a running dashboard. Phone attachment of brief.json and reference.bin needs a physical iPhone; hosted checks cover only the package format.
+

@@ -21,6 +21,25 @@ class CreativeBrief(unittest.TestCase):
         with self.assertRaises(ValueError):
             parse('x'*501)
 
+    def test_ordinary_sentences_are_not_titles(self):
+        # Regression: unquoted words after "show" used to become burned-in titles.
+        for text in ('Show off the food, fade between shots', 'Luxury travel. Show the city at night',
+                     'show me some speed ramps', 'Put more energy into it'):
+            self.assertEqual(parse(text)['title'], '', text)
+        self.assertEqual(parse('show me some speed ramps')['motion'], 'ramp')
+        self.assertEqual(parse('write Good Morning on the wall')['title'], 'Good Morning')
+        self.assertEqual(parse('title Seattle, fade')['title'], 'Seattle')
+        self.assertEqual(parse('Text: Day one')['title'], 'Day one')
+        self.assertEqual(parse('Show "Pike Place" in the opening')['title'], 'Pike Place')
+
+    def test_negated_sync(self):
+        # Regression: "do not sync" used to enable beat sync.
+        for text in ('Do not sync, keep it silent', "don't sync to the beat", 'cut without syncing',
+                     'no beat sync', 'no sync'):
+            self.assertFalse(parse(text)['sync'], text)
+        self.assertTrue(parse('sync to the beat')['sync'])
+        self.assertTrue(parse('cut on beats')['sync'])
+
     def test_attachment(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
