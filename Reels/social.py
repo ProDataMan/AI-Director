@@ -113,7 +113,7 @@ def export(folder, root, shots, settings):
             parts.append(part)
         if settings['hook']:
             add(['-loop','1','-framerate','30','-i','Cover.jpg'],
-                "zoompan=z='min(zoom+0.002,1.09)':d=1:s=1080x1920:fps=30,setsar=1",hook)
+                "zoompan=z='min(1+on*0.002,1.09)':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=1:s=1080x1920:fps=30,setsar=1",hook)
         for path, shot, stat, grade in zip(paths,shots,stats,grades):
             count = stat[0]
             origin = (folder/shot['file']).resolve()

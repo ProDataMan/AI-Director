@@ -41,6 +41,12 @@ class Social(unittest.TestCase):
                 self.assertEqual(v['codec_name'],'h264')
                 return streams
             streams = verify(out,45)
+            # Exclude lower-third text. A textured cover should visibly zoom in the hook.
+            raw = subprocess.check_output(['ffmpeg','-nostdin','-v','error','-i',str(out/'Social.mp4'),
+                '-vf',"select='eq(n,0)+eq(n,14)',crop=900:900:90:180,scale=90:90",
+                '-vsync','0','-pix_fmt','gray','-f','rawvideo','-'])
+            self.assertEqual(len(raw),16200)
+            self.assertGreater(sum(abs(a-b) for a,b in zip(raw[:8100],raw[8100:])),8100)
             self.assertEqual(streams[1]['codec_name'],'aac')
             self.assertAlmostEqual(float(streams[1]['duration']),1.5,delta=.05)
             for mode,count in [('slow',48),('ramp',30)]:

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: AI Director Reels
-  version: 1.4.0
+  version: 1.5.0
 servers:
   - url: http://127.0.0.1:8765
 paths:
@@ -82,6 +82,34 @@ paths:
             video/mp4: {}
         '404': {description: Unknown or expired render}
         '416': {description: Invalid range}
+  /v1/social/{id}:
+    get:
+      operationId: socialVideo
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, pattern: '^[0-9a-f]{32}$'}}
+        - {name: Range, in: header, schema: {type: string}}
+      responses:
+        '200':
+          description: Optional delivery video for this server session
+          content:
+            video/mp4: {}
+        '206':
+          description: Requested byte range
+          content:
+            video/mp4: {}
+        '404': {description: Unknown or expired render}
+        '416': {description: Invalid range}
+  /v1/cover/{id}:
+    get:
+      operationId: socialCover
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, pattern: '^[0-9a-f]{32}$'}}
+      responses:
+        '200':
+          description: Selected cover for this session
+          content:
+            image/jpeg: {}
+        '404': {description: Missing cover or expired render}
   /v1/recommend:
     post:
       operationId: recommend
@@ -118,6 +146,7 @@ paths:
               type: object
               required: [shots]
               properties:
+                social: {$ref: '#/components/schemas/Social'}
                 shots: {type: array, minItems: 1, maxItems: 25, items: {$ref: '#/components/schemas/Shot'}}
       responses:
         '200':
@@ -131,6 +160,9 @@ paths:
                   id: {type: string, pattern: '^[0-9a-f]{32}$'}
                   preview: {type: string}
                   timeline: {type: string}
+                  social: {type: string}
+                  cover: {type: string}
+                  coverShot: {type: integer, minimum: 1, maximum: 25}
         '400': {$ref: '#/components/responses/Invalid'}
   /v1/restore:
     post:
@@ -198,3 +230,16 @@ components:
         start: {type: number, minimum: 0, maximum: 86400, default: 0, description: Source-relative in point in seconds. Phone videos retain their full original duration.}
         seconds: {type: number, minimum: 0.03333333333333333, maximum: 60, default: 2, description: Output length. For phone cuts the exclusive source out point equals start plus seconds.}
         effect: {type: string, enum: [cut, fade, pixel, tiles, slow, fast], default: cut}
+    Social:
+      type: object
+      additionalProperties: false
+      description: Include this object to create a separate delivery copy and cover. Camera audio requires normal speed without slow or fast effects.
+      properties:
+        look: {type: string, enum: [travel, food, adventure, cinematic], default: travel}
+        format: {type: string, enum: [reel, story], default: reel}
+        hook: {type: boolean, default: false}
+        audio: {type: boolean, default: false}
+        correct: {type: boolean, default: true}
+        motion: {type: string, enum: [normal, ramp, slow], default: normal}
+        location: {type: string, maxLength: 32, default: '', description: Printable text excluding braces and backslashes}
+        date: {type: string, description: YYYY-MM-DD or empty, default: ''}

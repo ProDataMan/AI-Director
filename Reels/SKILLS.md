@@ -70,3 +70,9 @@ On a Mac run `swiftc Nearby.swift PackageWriter.swift Receiver.swift -o /tmp/rec
 ## v0.8 acceptance
 
 Run python3 -m unittest test_finish and bash -n Finish.command. Check FFmpeg has the ass filter for caption burn-in. The Linux container test substitutes frames for Vision and verifies audio, frame counts and alpha codec. The separate macOS test actually invokes Vision on synthetic images. Real motion needs a parked Mac test. Select a three-second pan with a person and inspect the edges, movement, title occlusion, audio and crop. Try a second subject entering. Review six-frame transitions for unwanted material. Test QR scan, denial and manual entry, expired key and explicit approval. Keep QR images out of logs.
+
+## v0.9 acceptance
+
+Run python3 -m unittest test_social then python3 -m unittest and bash test.sh. Use browser_check.py with Chrome and Playwright on CI. Check the 375-pixel layout, downloaded JPEG, optional audio, centered hook motion and unmodified shot JSON. Verify openapi.yaml parses and declares both new GET paths. Use the README example against an approved local folder. Check that an empty social object opts in and omission preserves old jobs.
+
+When parked, test a vertical phone clip with speech and a photo. Verify the selected in point, lip sync after a silent hook, full source handles in Resolve, color on HDR footage, and legibility near the edges. Inspect the auto cover. Compare a silent speed-ramp export. Keep real footage out of Git.

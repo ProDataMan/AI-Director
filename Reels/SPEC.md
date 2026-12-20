@@ -1,4 +1,4 @@
-# Instagram Reels and Stories · specification 1.4
+# Instagram Reels and Stories · specification 1.5
 
 ## Product intent
 
@@ -88,3 +88,10 @@ The user prioritizes free features. Preserve a working path without paid APIs, s
 - R31 · Read cut-only phone shots in order. Never overwrite inputs. Edit.json stores fps 30 and cuts containing file, source start, frames, timeline offset, lead and tail in frames. Snap only earlier by at most six frames to a local audio attack. Leave the last duration alone. For adjacent selections at least 12 frames each, prefer six frames of incoming lead, then outgoing tail, then hard cut. A still can always supply extra frames. A crossfade consumes exactly the extra frames. These choices affect Montage.mp4 only. The original-linked timeline stays independent.
 - R32 · Reuse Vision segmentation over a PNG sequence. Follow the weighted horizontal center of all people, blend 14 percent toward each new measurement and hold the previous center if the mask is empty. A separate vertical render fits 1080 by 1920. Deliver alpha and animated title derivatives. Limit work to 15 seconds at 30 fps and 1920 pixels per side before cropping. No identity tracking or automatic posting.
 - R33 · Optional two-to-four-photo collage and SRT to highlighted ASS with optional video burn-in. Highlight timing is evenly divided inside each cue. All additions are local CLI adapters. Existing v1 HTTP contract and editable timelines unchanged.
+
+## v0.9 · Local social export
+
+- R34 · POST /v1/render without social retains the existing contract. With social, validate settings and produce an additional Social.mp4, Cover.jpg and Social.json. Session-scoped GET /v1/social/{id} supports ranges. GET /v1/cover/{id} returns a JPEG. Do not accept arbitrary output paths. Never post to Instagram.
+- R35 · Score three samples per rendered shot at 22, 50 and 78 percent, collapsing duplicate frame indexes. Use the existing 18 by 32 luma scorer. Record a one-based cover shot and zero-based frame within it. A hook adds a centered zoom for 24 travel, 30 food, 15 adventure or 36 cinematic frames. No reordering.
+- R36 · Encode vertical 1080 by 1920 H.264 at 30 fps, CRF 17 Reel or 21 Story. Both use fast-start. Apply preset contrast, warmth and saturation with optional per-shot luma compensation capped at 0.065. Optional labels use only manually entered text and dates. No automatic GPS extraction.
+- R37 · Plain video cuts support doubled duration or a duration-preserving sinusoidal time curve from 12 frames upward. No invented intermediate motion. Normal speed can opt into trimmed audio using the original in point, stereo 48 kHz with silence padding, AAC encoding and no audio outside the selected duration. Reject original audio with speed effects. Social derivatives do not rewrite phone marks, the original preview or the Resolve timeline.

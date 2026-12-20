@@ -141,3 +141,21 @@ python3 finish.py captions "/path/to/Captions.srt" Titles --video "/path/to/edit
 ```
 
 Keep the Mac terminal private. Both the QR and the text contain the temporary key. Increase terminal width if the QR wraps, or use manual entry. Scanning alone never starts a send.
+
+## v0.9 · Create a social video on the Mac
+
+Run Start.command and choose the received folder with shots.json. Confirm your approved edit in the dashboard. Scroll to **Instagram export**. Choose Travel, Food, Adventure or Cinematic, then pick Reel or Story. Both are 1080 × 1920 H.264 at 30 fps. Story uses more compression. Check the duration yourself before sharing. The tool does not split stories, upload or publish.
+
+Use **Create video and cover** to preview the finished copy. **Save video** and **Save cover** download the results. The job folder in Movies/AI Director also contains Social.mp4, Cover.jpg, Social.json, the regular silent preview and the editable Reel.fcpxml. The social effects are baked into the separate delivery copy. Resolve still links to full source videos. **Render for Resolve** skips social processing.
+
+- An optional opening zoom uses the best scored frame from inside the cut. It adds 0.5 to 1.2 seconds before the unchanged sequence. Review the automatically chosen cover for faces and expressions.
+- Brightness correction is a bounded estimate per shot. Each look adds its own color treatment. Check HDR footage visually before use.
+- Half speed and the fast–slow–fast ramp apply to unmodified video cuts. Slow motion repeats frames from the 30 fps preview. Select original speed for camera audio. Remove per-shot fast or slow effects before enabling it. Audio is off by default. Photos, opening cards and clips without audio get silence.
+- Enter an optional location and date yourself. The animated label requires FFmpeg with the ass filter. Leave the fields empty if unavailable. Labels may reveal private information.
+- The shot list save button stores edits only. Social.json records delivery settings and cover choice after rendering. Use Finish.command separately for music sync, collages, foreground movies and captions.
+
+Alternate clients can include the optional social object in POST /v1/render. See openapi.yaml. For example, submit a local filename already available in the selected folder.
+
+```json
+{"shots":[{"file":"001.mov","start":2,"seconds":4,"effect":"cut"}],"social":{"look":"travel","format":"reel","hook":true,"location":"Seattle","audio":true}}
+```

@@ -4,7 +4,7 @@
 
 Active branch is `integration/social-studio-v0.2` in [draft PR #3](https://github.com/ProDataMan/AI-Director/pull/3). Use this branch instead of PR #1 or #2 for further work. Check Git history and open PRs first. The integration tree contains both original branch tips. Main was left unchanged. OBS is paused.
 
-**Next task** — run the v0.8 acceptance in SKILLS.md and the physical iPhone and nearby checklist in SKILLS.md, then verify Resolve Free.
+**Next task** — verify the v0.9 social export on a Mac with a real phone project. Run the v0.7–0.9 device checklists in SKILLS.md and Resolve Free import. Keep OBS paused.
 
 **Earlier acceptance still open** — run the v0.6 phone review checklist in SKILLS.md and R21–R25. Compare recommendations against manually chosen local shots. Verify a second project remembers posted exclusions. Confirm Directions.txt, markers and source handles in Resolve Free. Keep the free, offline path first. Avoid changes to OBS.
 
@@ -115,3 +115,5 @@ Append date and revision, goal and decision, affected files, test commands and r
 ### 2026-12-19 · v0.9 implementation checkpoint
 
 - From 03b8f5d on integration/social-studio-v0.2. Local baseline passed 14 tests and six effects. social.py, director.py and index.html add optional local delivery copies and covers using rendered shots. test_social.py passed two tests locally. browser_check.py adds a mobile-width export and download test. Check hosted results and API documentation before closing. Real-device checks remain open.
+
+- d33b321 passed hosted browser checks, including mobile width and a cover download. Local full suite passed 16 tests and six effects. Replaced the per-input zoom increment with a centered output-frame curve and added a pixel-difference assertion. Both test_social cases passed after the fix. API 1.5, README, SKILLS and R34–R37 document scope. Check latest hosted jobs before final handoff.
