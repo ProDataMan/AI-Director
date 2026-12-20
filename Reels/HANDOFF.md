@@ -4,7 +4,7 @@
 
 Active branch is `integration/social-studio-v0.2` in [draft PR #3](https://github.com/ProDataMan/AI-Director/pull/3). Use this branch instead of PR #1 or #2 for further work. Check Git history and open PRs first. The integration tree contains both original branch tips. Main was left unchanged. OBS is paused.
 
-**Next task** — validate Pick a surface on real signs and crossing people. Next add surface lettering treatments for graffiti and road credits. Preserve phone, laptop and Resolve acceptance tasks. OBS paused.
+**Next task** — follow SEATTLE.md for a physical iPhone and Mac round trip, starting with Stationary title. Record actual setup and render time. Check real occlusion, audio and Resolve import separately. Keep OBS paused.
 
 **Earlier acceptance still open** — run the v0.6 phone review checklist in SKILLS.md and R21–R25. Compare recommendations against manually chosen local shots. Verify a second project remembers posted exclusions. Confirm Directions.txt, markers and source handles in Resolve Free. Keep the free, offline path first. Avoid changes to OBS.
 
@@ -202,3 +202,7 @@ Portrait.swift now samples masks across the selected segment, scores four fixed 
 ### 2026-12-20 · Environmental lettering checkpoint
 
 - Base 37fa21d on integration/social-studio-v0.2. Nine targeted baseline tests passed. Portrait.swift, finish.py and Finish.command add road credits, paint wear, graffiti and selectable billboard cards. Billboard uses an opaque plane rather than inpainting. check_surface.py exercises three looks on hosted Mac. Verify CI, real footage and the Seattle setup path before claiming acceptance.
+
+- Seattle test package adds SeattleCheck.command and SEATTLE.md. Finish.command now exposes Stationary title and Depth montage. Launcher syntax checked with bash -n. The combined preflight, dialogs, physical signing, local permissions, wireless pairing and Resolve remain unverified on the target hardware. No cloud resources.
+
+- 609575d passed [Reels CI](https://github.com/ProDataMan/AI-Director/actions/runs/50607527587) and [Swift](https://github.com/ProDataMan/AI-Director/actions/runs/50607527604). Local Python 3.13 passed 34 tests and bash test.sh decoded six effects. Seven Python checks used by SeattleCheck passed separately. Hosted Mac rendered all three styles on synthetic frames. See R58.

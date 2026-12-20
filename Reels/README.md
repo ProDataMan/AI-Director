@@ -1,5 +1,7 @@
 # Reel Director · iPhone first
 
+[Seattle first test and troubleshooting](SEATTLE.md)
+
 [Linux installation, Bluetooth discovery, wireless return and queue](LINUX.md)
 
 ## Start on the iPhone
