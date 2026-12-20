@@ -130,6 +130,9 @@ struct ReelPicker: View {
         draft = value
         draft.modified = Date()
         persist()
+        if !record && draft.marks.contains(where:{sources[$0.id] == nil}) {
+            Task { await reload() }
+        }
     }
 
     private func field<T>(_ key: WritableKeyPath<ReelDraft,T>) -> Binding<T> {
@@ -264,7 +267,7 @@ struct ReelPicker: View {
             }
             loaded[mark.id] = Shot(asset:asset,thumbnail:image,score:0,sourceLength:length)
         }
-        for mark in draft.marks { sources[mark.id] = loaded[mark.id] }
+        sources = loaded
         status = "Restored \(loaded.count) of \(draft.marks.count). Changes save on this iPhone."
     }
     @MainActor private func scan() async {
@@ -290,7 +293,8 @@ struct ReelPicker: View {
         }
         for i in selected.indices { selected[i].keep = true }
         let shots = selected + ranked.dropFirst(15)
-        for shot in shots { sources[shot.id] = shot }
+        // Retain just the current scan in memory. Older undo snapshots reload by ID.
+        sources = Dictionary(uniqueKeysWithValues: shots.map { ($0.id,$0) })
         var updated = draft
         updated.marks = shots.map { Mark(id:$0.id,keep:$0.keep,start:$0.start,seconds:$0.seconds) }
         commit(updated)

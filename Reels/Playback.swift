@@ -94,7 +94,7 @@ struct ReelPlayback: View {
     }
 
     private func opacity(_ segment: Segment) -> Double {
-        guard project.fades else { return 1 }
+        guard project.fades && playing && !scrubbing else { return 1 }
         let edge = min(playhead-segment.offset, segment.end-playhead)
         return max(0,min(1,edge/min(0.20,segment.mark.seconds/3)))
     }
@@ -131,6 +131,16 @@ struct ReelPlayback: View {
             photo = shot.thumbnail
         }
         ready = true
+        let token = request
+        let ended = NotificationCenter.default.addObserver(forName:.AVPlayerItemDidPlayToEndTime,
+            object:player.currentItem, queue:.main) { _ in
+                Task { @MainActor in
+                    guard token == request, shot.video, playing, !scrubbing, current?.id == part.id else { return }
+                    playhead = part.end
+                    if part.end >= total { playing = false } else { request = UUID() }
+                }
+            }
+        defer { NotificationCenter.default.removeObserver(ended) }
         var last = ProcessInfo.processInfo.systemUptime
         while !Task.isCancelled {
             do { try await Task.sleep(for:.milliseconds(25)) } catch { return }
@@ -148,8 +158,9 @@ struct ReelPlayback: View {
             if part.end-playhead < 0.002 {
                 player.pause()
                 playhead = part.end
-                if part.end >= total { playing = false }
-                else { request = UUID() }
+                if part.end >= total {
+                    playing = false
+                } else { request = UUID() }
                 return
             }
         }
