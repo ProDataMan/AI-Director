@@ -18,6 +18,11 @@ enum LinkError: LocalizedError {
 struct Nearby {
     static let service = "_reeldirector._tcp"
     static let chunk = 1024 * 1024
+    static func metadata<T:Encodable>(_ value:T) throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        return try encoder.encode(value)
+    }
     static func newKey() -> String {
         SymmetricKey(size:.bits128).withUnsafeBytes { Data($0).base64EncodedString() }
     }

@@ -51,8 +51,8 @@ enum Transfer {
             }
             entries.append(PackageWriter.Entry(file:name,seconds:shot.seconds,start:shot.start,effect:"cut"))
         }
-        try JSONEncoder().encode(entries).write(to:folder.appendingPathComponent("shots.json"))
-        try JSONEncoder().encode(directions).write(to:folder.appendingPathComponent("directions.json"))
+        try Nearby.metadata(entries).write(to:folder.appendingPathComponent("shots.json"))
+        try Nearby.metadata(directions).write(to:folder.appendingPathComponent("directions.json"))
         complete = true
         return folder
     }

@@ -123,7 +123,7 @@ struct Receiver {
             try await Task.sleep(nanoseconds:150_000_000)
             NSLog("Checking upload %d",i)
             let plan = [PackageWriter.Entry(file:"001.mov",seconds:2,start:i == 0 ? 1 : 3,effect:"cut")]
-            let data = try JSONEncoder().encode(plan)
+            let data = try Nearby.metadata(plan)
             try data.write(to:folder.appendingPathComponent("shots.json"))
             let wire = Wire(NWConnection(host:"::1",port:port,using:try Nearby.parameters(key,loopback:true)))
             let sent = try await wire.upload(folder)

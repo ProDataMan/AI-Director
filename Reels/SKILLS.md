@@ -60,3 +60,9 @@ Run python3 -m unittest test_resolve_fixture on any supported host. On the Mac u
 Run the draft check above and python3 -m unittest test_directions. Compare all three versions, override a transition, reorder items, switch twice and reopen. Test a brief with no known labels. Confirm unchecked alternatives remain recoverable and the date range still applies. Mark a test copy posted, rescan a different project and clear the record. Confirm that directions.json and the generated marker list contain no Photos IDs. Check original handle access after marker import.
 
 The simulator check is restricted to disposable standard GitHub-hosted runners. It injects generated color images into the planning stage without opening Photos. A pass does not verify PhotoKit permissions, Vision label quality or full playback. Keep new features local and free unless the owner specifically changes priorities.
+
+## v0.7 acceptance
+
+Run the README physical test. Compare the same source video after AirDrop and Nearby with shasum -a 256. Interrupt a large send halfway, verify no incomplete Reel folder and retry. Resubmit after changing only marks and confirm the transferred byte count excludes unchanged video. Restart the receiver, reject the old key and approve with the new one. Check denied Local Network access and AirDrop fallback. Keep private paths and keys out of logs.
+
+On a Mac run `swiftc Nearby.swift PackageWriter.swift Receiver.swift -o /tmp/receiver && /tmp/receiver --test`. The test seeds a partial cache and uses a local socket. It does not simulate Wi-Fi loss. Run the README finishing examples on consented material. Inspect transparency and title occlusion, compare attacks to a click track and check SRT timing against actual speech.

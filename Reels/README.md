@@ -2,10 +2,10 @@
 
 ## Start on the iPhone
 
-1. For the first installation only, open ReelDirector.xcodeproj in Xcode 16 or newer on a Mac with the iOS 18 SDK or later. Choose your signing team, use a unique bundle ID if required and run the ReelDirector target on your iPhone. This is source code for a development build. There is no TestFlight distribution yet.
+1. For a development installation, open ReelDirector.xcodeproj in Xcode 16 or newer on a Mac with the iOS 18 SDK or later. Choose your signing team, use a unique bundle ID if required and run the ReelDirector target on your iPhone. This is source code for a development build. There is no TestFlight distribution yet.
 2. Tap **New project**, name the draft and pick a date range. Enter a brief or leave it empty. Tap **Suggest a Reel** and allow full or limited Photos access. The app considers the latest 100 authorized items in the range, excludes screenshots and, on supported iOS 26 builds, screen recordings and requests local content only. For a long trip, narrow the dates.
 3. Compare the three versions and review each sequence. Use the switches to drop or restore items, including alternatives below the suggestions. Tap **Edit** and drag to reorder. Tap a thumbnail for duration, video start and selection playback. Use Done to return. Re-scanning replaces the current list after confirmation. The app saves committed changes on this iPhone. **Undo** and **Redo** retain up to 50 revisions during the current editing session.
-4. Tap **Play Reel** to review the approved sequence, then **Done**. Tap **Share full sources**, choose AirDrop from the system share sheet, then select the nearby Mac. Stay nearby with Wi-Fi and Bluetooth enabled until the transfer completes. No iCloud Drive folder, Photos sync or cloud AI account is needed. The app never chooses a recipient automatically. The share sheet also exposes other destinations. Use AirDrop for this workflow.
+4. Tap **Play Reel** to review the approved sequence, then **Done**. Tap **Share full sources**, choose **AirDrop / Share Sheet**, then AirDrop from the system share sheet, then select the nearby Mac. Stay nearby with Wi-Fi and Bluetooth enabled until the transfer completes. No iCloud Drive folder, Photos sync or cloud AI account is needed. The app never chooses a recipient automatically. The share sheet also exposes other destinations. See below for resumable transfers.
 5. Only kept items are packaged. Every selected video travels as the full original MOV, MP4 or M4V, including audio, metadata and material outside the marks. Previous Photos edits are bypassed so the marks refer to the original. Review the entire recording before sharing. If the local original is unavailable or unsupported the export stops. Photos remain JPEGs. A locally cached thumbnail does not guarantee full-resolution availability. If export stops, remove that item or choose a local original. Packaging needs temporary room for the copies and ZIP.
 
 ## Offline creative tools in v0.6
@@ -95,3 +95,29 @@ The thumbnail shows the vertical source crop at Start before effects. Change Sou
 With the Mac dependencies installed, double-click ResolveCheck.command. It creates a new synthetic test under Movies/AI Director and opens its checklist. No phone, personal media or live service is needed. In Resolve Free import Reel.fcpxml from that output. Expect a four-second edit from two six-second originals. Try a 12-frame dissolve, then extend each edge in a duplicate timeline. Look for the red head and blue tail bars. Keep the source folder next to the render folder. The command tests files only and does not control Resolve.
 
 For independent Mac development use a separate checkout or worktree based on the latest integration branch. Keep device findings in MAC_VALIDATION.md and append the required handoff entry. Avoid simultaneous edits to the same branch.
+
+## Physical iPhone test · free Personal Team
+
+Use a parked setup. Download the integration branch or check it out. Open Reels/ReelDirector.xcodeproj in an Xcode version supporting your phone's installed OS. The phone needs iOS 18 or later. Connect it unlocked by USB, trust the Mac and let Xcode finish pairing. Sign in under Xcode → Settings → Apple Accounts. Under the blue project → Targets → ReelDirector → Signing & Capabilities choose automatic signing and your Personal Team. If required, choose a unique bundle identifier and keep it stable for future installs. Keep signing changes local.
+
+Enable Settings → Privacy & Security → Developer Mode on iPhone after pairing, restart and confirm. Select the iPhone as run destination and press Command-R. If prompted to trust your own developer identity, check Settings → General → VPN & Device Management. Personal Team profiles last seven days. Run again with the same identity to renew. Avoid deleting the app while it holds your only drafts.
+
+Start with two locally stored photos and one 10-second video. Grant limited access to those three, set a matching date range, suggest a Reel and include all three manually if needed. Reorder, deselect and restore, then choose a video start at 2 seconds and length of 4 seconds. Play, close and reopen. Check order, marks and playback. Confirm the Mac receives the entire recording with audio and shows a four-second timeline selection.
+
+## Nearby Mac · experimental foreground transfer
+
+Run `bash Receive.command` in Reels on the Mac. Keep both devices awake on the same trusted local network and allow local network access. On iPhone select **Share full sources → Nearby Mac**. Enter the temporary key shown by the Mac, including any final equals signs. Tap your Mac and approve. Never share the key. Anyone with the key and network access could submit files while the receiver runs. Control-C stops it and a restart creates a new key. Forget key clears the phone field.
+
+Look in ~/Movies/AI Director/Inbox for a new Reel folder. Use that folder directly in Start.command, skipping ZIP extraction. If interrupted, select the Mac and approve again. The phone stages all selected sources each attempt. The Mac keeps a hidden .cache of complete and partial media and saves a separate folder for every successful send. Budget disk space on both devices. To remove cached copies, stop the receiver and remove only Inbox/.cache in Finder (Command-Shift-period reveals hidden files). Published project folders remain. No automatic background send.
+
+## Offline finishing experiments
+
+From Reels use fresh output paths. These commands leave the input untouched.
+
+```sh
+swift Portrait.swift "/path/to/photo.jpg" PortraitOutput "ROAD TRIP"
+python3 audio_tools.py "/path/to/song.wav" MusicOutput
+python3 audio_tools.py "/path/to/spoken.mov" SpeechOutput --model "/path/to/ggml-base.en.bin"
+```
+
+For a still, import Behind.png as a finished title card or use transparent Subject.png above an editable Resolve title and the original still. Inspect hair and hands. Vision may miss people. Audio requires FFmpeg and a source with audio. Beats.csv lists possible attacks in seconds from source start. The optional subtitle mode requires whisper-cli already on PATH and a local whisper.cpp model. Review Captions.srt before importing. Use a final audio mix for timeline-relative captions. The silent desktop preview cannot supply speech.

@@ -22,7 +22,7 @@ struct SendView: View {
                     Text("Keep the Mac receiver open and both devices awake. Only use the key shown on your own Mac.")
                     Button("Forget key") { key = "" }
                 }.disabled(working)
-                Section("2 · Send full originals to") {
+                Section("2 · Send project to") {
                     ForEach(results,id:\.self) { endpoint in
                         if case let .service(name,_,_,_) = endpoint {
                             Button(name) { selected = endpoint }
@@ -41,7 +41,7 @@ struct SendView: View {
             .interactiveDismissDisabled(working)
             .onAppear { browse() }
             .onDisappear { browser?.cancel(); task?.cancel() }
-            .confirmationDialog("Send \(shots.count) complete originals including audio, metadata and unused video?",isPresented:Binding(
+            .confirmationDialog("Send \(shots.count) items including JPEG photos, full videos, audio and metadata?",isPresented:Binding(
                 get:{selected != nil},set:{ if !$0 { selected = nil } }), presenting:selected) { endpoint in
                 Button("Send approved project") { task = Task { await send(endpoint) } }
             }

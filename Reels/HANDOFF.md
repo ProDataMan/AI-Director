@@ -4,7 +4,9 @@
 
 Active branch is `integration/social-studio-v0.2` in [draft PR #3](https://github.com/ProDataMan/AI-Director/pull/3). Use this branch instead of PR #1 or #2 for further work. Check Git history and open PRs first. The integration tree contains both original branch tips. Main was left unchanged. OBS is paused.
 
-**Next task** — run the v0.6 phone review checklist in SKILLS.md and R21–R25. Compare recommendations against manually chosen local shots. Verify a second project remembers posted exclusions. Confirm Directions.txt, markers and source handles in Resolve Free. Keep the free, offline path first. Avoid changes to OBS.
+**Next task** — check v0.7 CI, run the physical iPhone and nearby checklist in SKILLS.md, then verify Resolve Free.
+
+**Earlier acceptance still open** — run the v0.6 phone review checklist in SKILLS.md and R21–R25. Compare recommendations against manually chosen local shots. Verify a second project remembers posted exclusions. Confirm Directions.txt, markers and source handles in Resolve Free. Keep the free, offline path first. Avoid changes to OBS.
 
 ## Decisions and history
 
@@ -85,3 +87,9 @@ Append date and revision, goal and decision, affected files, test commands and r
 - Scope limits include 100 recent eligible items in the chosen dates, coarse topic matches, up to three video frames, approximate visual similarity and manual posting notes. There is no person recognition, place resolution, remote posting, scheduling service or automatic Fusion rendering. Effects remain suggestions.
 - c144149 and a22fba4 launched the simulator editor but the direct Photos scan stalled before the first item. The alternate SDK exposed an unavailable screen recording subtype. 0705af1 gated it by SDK and runtime. Real PhotoKit permission behavior remains an explicit acceptance test.
 - 716418c injected synthetic color stills at the planning boundary in simulator-only code. [Reels CI](https://github.com/ProDataMan/AI-Director/actions/runs/50576581069) and [Swift CI](https://github.com/ProDataMan/AI-Director/actions/runs/50576581054) both passed. Logs confirmed three options saved, selected option restored and preview requested. The simulator did not test Photos discovery, physical playback, semantic accuracy, AirDrop or Resolve. No personal media or API keys were used.
+
+### 2026-12-19 · v0.7 partial checkpoint
+
+- integration/social-studio-v0.2 from 24a104a. Nearby.swift, Receiver.swift, Receive.command, SendView.swift, Transfer.swift, ReelPicker.swift, plist and project settings add approved foreground transfer alongside AirDrop. Portrait.swift exports two still layers. audio_tools.py adds onset CSV and optional local subtitle generation.
+- Local python3 -m unittest passed 10 tests including a stub subtitle CLI. bash test.sh decoded six edits. Hosted macOS at 89596ab generated both PNGs and reached the third transfer after waiting for a nonzero port. The identical resend check failed. Canonicalize JSON key order on both fixtures and phone to keep hashes stable. Recheck CI including Xcode before device testing.
+- No real phone, Wi-Fi, physical playback, Resolve, person-edge quality or Whisper model validation. No paid features or OBS changes. See README and R26–R28. Next verify hosted tests and run the device checklist.
