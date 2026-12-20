@@ -149,3 +149,8 @@ Append date and revision, goal and decision, affected files, test commands and r
 
 - From 472b774 on integration/social-studio-v0.2. Owner prioritizes intermittent laptop sessions at home and on the road. studio.py laptop adds one-project receive and render, offline queue recovery and later return. No startup service. Existing advanced commands remain available. LINUX.md, R47 and SKILLS.md cover use.
 - Python 3.13 unittest test_linux passed four baseline and five revised tests. Recovery uses a mocked renderer and checks no peer calls. Existing queue test renders synthetic footage. Real network changes, sleep and physical phone tests are outstanding. No changes to the HTTP contract.
+
+### 2026-12-20 · Preserve server and serverless options
+
+- Base 77a1104 on integration/social-studio-v0.2. Owner clarified that intermittent laptop use is the current priority and Linux servers remain a long-term target. SPEC R48–R53, LINUX and SKILLS record temporary clusters and serverless container jobs as alternatives. No provider chosen, infrastructure created, media uploaded or runtime changed.
+- Keep the current physical laptop acceptance task. First future distributed step is a portable job manifest and local two-worker simulation with synthetic assets. The existing local file lock serializes jobs and cannot provide distributed scheduling.

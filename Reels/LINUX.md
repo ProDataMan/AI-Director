@@ -61,3 +61,7 @@ docker compose run --rm worker
 ```
 
 The root contains private media. Never commit it. The worker needs write access to that folder. The browser editor, direct transfer, Docker and Ansible are independent installation choices.
+
+## Server deployment remains supported
+
+The laptop is the current default. A Linux server can also run the existing single-worker queue. The Compose worker drains a local queue and exits. Do not scale replicas against the same local lock. Temporary clusters and serverless container jobs are planned alternatives under [SPEC.md R48–R53](SPEC.md#linux-server-and-elastic-rendering-roadmap). Neither is enabled.

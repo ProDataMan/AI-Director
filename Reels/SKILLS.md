@@ -88,3 +88,7 @@ When parked, run ResolveCheck.command and compare the two cameras at 30/60 fps. 
 Read LINUX.md. Run /usr/bin/python3.13 -m unittest and bash test.sh in Reels. Confirm no TLS tests skipped. The hosted Mac job builds CheckLinux.swift and runs check_peer.py using loopback, without a physical radio. Inspect CI before claiming interoperability. Verify both discovery modes independently on real devices, deny Bluetooth and retry Avahi, interrupt and resume both directions. Compare a full-length SDR intermediate against source audio and handles. Validate install-linux.sh, linux.yml and compose.yaml on a disposable Debian 13 host before production deployment.
 
 Run /usr/bin/python3.13 -m unittest test_linux.Laptop for offline recovery. Test studio.py laptop across two network locations with different addresses, disconnect after receipt and reconnect only for return. Verify sleep and interruption behavior on hardware.
+
+## Distributed rendering acceptance plan
+
+Before selecting a cloud provider, simulate two workers locally with separate scratch directories, a shared job coordinator and synthetic footage. Submit duplicate jobs, stop one worker mid-render, cancel another and verify one committed result per successful job, bounded retries, no leaked capacity and retrieval after the submitting client disconnects. Compare frame counts, audio alignment, transition boundaries, wall time and projected full cost against one laptop. No cloud deployment is authorized by this checklist.
