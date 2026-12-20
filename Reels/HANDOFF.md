@@ -4,7 +4,7 @@
 
 Active branch is `integration/social-studio-v0.2` in [draft PR #3](https://github.com/ProDataMan/AI-Director/pull/3). Use this branch instead of PR #1 or #2 for further work. Check Git history and open PRs first. The integration tree contains both original branch tips. Main was left unchanged. OBS is paused.
 
-**Next task** — test Surface title on real signage. Add target selection and a review overlay for ambiguous rectangles, then improve tracking under occlusion. Keep reference analysis, physical device acceptance and OBS priorities as recorded below.
+**Next task** — validate Pick a surface on real signs and crossing people. Next add surface lettering treatments for graffiti and road credits. Preserve phone, laptop and Resolve acceptance tasks. OBS paused.
 
 **Earlier acceptance still open** — run the v0.6 phone review checklist in SKILLS.md and R21–R25. Compare recommendations against manually chosen local shots. Verify a second project remembers posted exclusions. Confirm Directions.txt, markers and source handles in Resolve Free. Keep the free, offline path first. Avoid changes to OBS.
 
@@ -196,3 +196,5 @@ Portrait.swift now samples masks across the selected segment, scores four fixed 
 ### 2026-12-20 · Surface review checkpoint
 
 - From ad29ca7 on integration/social-studio-v0.2. Finish.command and finish.py expose the local visual picker in surface_picker.py and surface_picker.html. surfaces.py follows an explicit initial target, checks motion consistency and bridges up to five missing frames with stable motion. Nine local finishing, plane and surface tests passed including a competing rectangle and loopback approval. Check Chrome workflow for the new UI. Real sign identity and occlusion quality remain pending.
+
+- ee832ee passed [Reels CI](https://github.com/ProDataMan/AI-Director/actions/runs/50606659394) and [Swift CI](https://github.com/ProDataMan/AI-Director/actions/runs/50606659410), including Chrome selection and scrubbing, synthetic moving sign, Xcode and simulator. See R57. Desktop-only picker. No real-world tracking or visual quality claims.

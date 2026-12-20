@@ -204,4 +204,16 @@ python3 finish.py portrait clip.mov SignAuto --auto-surface --title "SEATTLE" --
 
 Review Behind.mp4. Tracking.json reports surface or stationary mode. If Vision finds a consistent rectangle, Placement.json contains the detected corners. Edit the corners and rerun with --track in a fresh folder to correct a drift. The largest clear rectangle might be a window or screen instead of the intended billboard. The effect adds lettering over the existing surface and masks people in front. It does not erase existing text.
 
-If detection fails, two consecutive missing frames can be bridged when the same surface returns. Longer gaps, ambiguous matches or large brightness jumps cause a stationary behind-person title for the entire clip. Split footage at cuts. Use --quad or --track for unbounded walls, roads or a specific target.
+If detection fails, up to two missing frames can be bridged, or up to five after stable movement. Longer gaps, ambiguous matches or large brightness jumps cause a stationary behind-person title for the entire clip. Split footage at cuts. Use --quad or --track for unbounded walls, roads or a specific target.
+
+## Pick and review a specific surface
+
+On the Mac choose **Finish.command → Pick a surface**. Or run this in Reels with a new output folder.
+
+```sh
+python3 finish.py portrait clip.mov SignReview --title "SEATTLE" --seconds 3 --pick-surface
+```
+
+The local browser shows the first frame. Click inside a detected rectangle or select a numbered button for overlapping shapes. Scrub to check the outline against the sign. Green indicates a detection and amber indicates an estimated position. The preview shows geometry only. Select **Render selected surface** to create the title, then check Behind.mp4. Tracking.json records the one-based selection. Placement.json can be adjusted and reused with --track.
+
+If the selected surface cannot be followed, rendering stays disabled for that surface. Try another target, shorten the clip, change its start or use manual corners. Choose **Cancel** to release the preview immediately. Closing the browser alone leaves the session open for up to ten minutes. The preview runs only on the desktop loopback interface. Do not share its temporary address.

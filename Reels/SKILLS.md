@@ -98,3 +98,5 @@ Run python3 -m unittest test_portable for local worker acceptance. Compare ident
 Run python3 -m unittest test_planes test_finish test_portable. Run the README billboard example on Mac. Check top-left orientation, foreground occlusion, frame 45 and final hold. CI only checks synthetic file creation for the Swift warp. Real sign alignment requires footage.
 
 Run python3 -m unittest test_planes test_surfaces test_finish and bash -n Finish.command. On Mac run python3 check_surface.py from Reels. This checks Vision coordinates and a four-frame synthetic compositor output. Inspect a moving sign, crossing person, blank wall and cut on real clips. Check Tracking.json before accepting alignment. Preserve originals and choose a new output path for every trial.
+
+For R57 run python3 -m unittest test_surfaces test_planes test_finish and bash -n Finish.command. browser_check.py adds local Chrome checks of numbered selection, scrub and approval. On Mac test overlapping candidates, a real crossing pedestrian, a shot cut, and Cancel. Check that a lost selection cannot render and inspect amber estimates for drift. Do not record private preview links.
