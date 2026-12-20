@@ -1,12 +1,14 @@
 openapi: 3.1.0
 info:
   title: AI Director Reels
-  version: 1.5.0
+  version: 1.6.0
 servers:
   - url: http://127.0.0.1:8765
 paths:
   /v1/handoff:
     post:
+      parameters:
+        - $ref: "#/components/parameters/Project"
       operationId: loadPhoneSequence
       requestBody:
         required: true
@@ -30,6 +32,8 @@ paths:
         '400': {$ref: '#/components/responses/Invalid'}
   /v1/stories:
     post:
+      parameters:
+        - $ref: "#/components/parameters/Project"
       operationId: stories
       requestBody:
         required: true
@@ -112,6 +116,8 @@ paths:
         '404': {description: Missing cover or expired render}
   /v1/recommend:
     post:
+      parameters:
+        - $ref: "#/components/parameters/Project"
       operationId: recommend
       requestBody:
         required: true
@@ -137,6 +143,8 @@ paths:
         '400': {$ref: '#/components/responses/Invalid'}
   /v1/render:
     post:
+      parameters:
+        - $ref: "#/components/parameters/Project"
       operationId: render
       requestBody:
         required: true
@@ -166,6 +174,8 @@ paths:
         '400': {$ref: '#/components/responses/Invalid'}
   /v1/restore:
     post:
+      parameters:
+        - $ref: "#/components/parameters/Project"
       operationId: restore
       requestBody:
         required: true
@@ -192,6 +202,8 @@ paths:
         '400': {$ref: '#/components/responses/Invalid'}
   /v1/thumbnail:
     post:
+      parameters:
+        - $ref: "#/components/parameters/Project"
       operationId: thumbnail
       requestBody:
         required: true
@@ -210,7 +222,74 @@ paths:
             image/jpeg:
               schema: {type: string, format: binary}
         '400': {$ref: '#/components/responses/Invalid'}
+  /desk/projects:
+    get:
+      operationId: listDesktopProjects
+      responses:
+        '200':
+          description: Registered local projects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: {type: string, pattern: '^[a-f0-9]{20}$'}
+                    name: {type: string}
+                    shots: {type: integer}
+                    duration: {type: number}
+  /desk/poster/{project}:
+    get:
+      operationId: projectPoster
+      parameters:
+        - {in: path, name: project, required: true, schema: {type: string}}
+      responses:
+        '200': {description: JPEG of first approved frame}
+        '404': {description: Frame unavailable}
+  /desk/status:
+    get:
+      operationId: desktopStatus
+      responses:
+        '200': {description: 'JSON with busy flag, note, system checks and jobs including optional completed shot count, eta in seconds and media token'}
+  /desk/report:
+    get:
+      operationId: desktopDiagnostics
+      responses:
+        '200': {description: Local JSON capability and job summary without identifiers}
+  /desk/action:
+    post:
+      operationId: desktopAction
+      description: Requires matching loopback Origin. Render needs project and looks. Cancel and retry need job id. Resume drains pending jobs.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action: {enum: [render, resume, cancel, retry]}
+                project: {type: string}
+                id: {type: string}
+                looks:
+                  type: array
+                  minItems: 1
+                  maxItems: 4
+                  items: {enum: [travel, food, adventure, cinematic]}
+                workers: {type: integer, enum: [1, 2], default: 1}
+                audio: {type: boolean, default: false}
+      responses:
+        '200': {description: Accepted. Poll status for asynchronous results}
+        '400': {description: Invalid input or job state}
+        '403': {description: Origin or content type rejected}
 components:
+  parameters:
+    Project:
+      in: header
+      name: X-Project
+      description: Required in dashboard mode for v1 POST operations. Omit on single-folder server.
+      schema: {type: string, pattern: '^[a-f0-9]{20}$'}
   responses:
     Invalid:
       description: Bad input or processing failure

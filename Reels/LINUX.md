@@ -82,3 +82,9 @@ For a folder already on disk use the CLI from Reels.
 Omit --audio for silent copies. Submit prints IDs and exits. Run cancel from a second terminal using a full ID. Status shows output paths and failures. Workers stop when no pending work remains. Run one coordinator invocation at a time on a local filesystem. The default store is ~/Videos/AI Director/Portable. Use --root before the command to override it.
 
 Staging retains a full private copy of each distinct source. Allow additional disk for simultaneous renders. The job JSON omits local paths but media can contain personal metadata. No automatic cleanup. Keep your original project for Resolve. This mode saves social videos, covers, manifests and checksums only. Normal laptop editing remains available for editable timelines. Identical submissions reuse an existing record including failed or cancelled ones. To retry a terminal failure use a fresh root after resolving the cause.
+
+## Ubuntu first run
+
+For editing alone install python3 and ffmpeg from Ubuntu packages. Run `bash Dashboard.command --doctor` and confirm ffmpeg, ffprobe and libx264. See [dashboard controls](README.md#ubuntu-and-mac-editing-dashboard). Use `bash Dashboard.command --project "/path/to/project"` for an extracted project, or run the receive command above and then `bash Dashboard.command`. This shows the Portable queue. The older single-look queue stays in the laptop menu.
+
+The optional install-linux.sh also installs LAN and Bluetooth dependencies and enables Avahi on systemd hosts. If /usr/bin/python3 lacks TLS PSK, local editing still works. Use a PSK-capable Python 3.13+ for studio.py transfers and run its test_linux.Peer checks first. Do not replace system Python or disable encryption. Use the same interpreter for diagnostics. Discovery and delivery require separate pairing steps.

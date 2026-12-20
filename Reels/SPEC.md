@@ -143,3 +143,9 @@ The --pick-surface mode exposes only the extracted segment and precomputed geome
 ## R58 · Environmental lettering and Seattle test
 
 Keep plain text as the default. Road credits move downward through a fixed road trapezoid unless a placement is supplied. Graffiti uses slanted outlined lettering and a colored shadow. Both paint styles combine deterministic wear with scene luminance. Billboard replaces the selected plane with opaque alternating cards and requires user-chosen geometry. Separate cards or credit lines with a vertical bar. Preserve foreground occlusion, originals, Lettering.json settings and Placement.json geometry where applicable. No background reconstruction or automatic road recognition. New launcher shortcuts also expose stationary placement and depth montage. No HTTP changes.
+
+## R59 · Local editing dashboard
+
+Offer a loopback-only Ubuntu and Mac interface over registered project IDs, the existing v1 editor and the persistent Portable queue. Preserve the single-folder service. Read the approved cuts without modifying originals. Batch one to four looks with one or two workers. Report per-shot progress separately from final encoding. Compare up to three completed exports. Retry explicitly after cancellation or failure. Keep pairing, delivery, Apple-only effects and Resolve separate. No persistent server or cloud deployment.
+
+Report capabilities independently for local editing and Linux transport. Export a diagnostic summary without project identifiers, paths, credentials or footage. On iPhone show upload coverage including cached bytes and wait for the receiver acknowledgement before reporting success. Preserve transfer outcomes during discovery updates.

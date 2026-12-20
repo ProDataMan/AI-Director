@@ -102,3 +102,7 @@ Run python3 -m unittest test_planes test_surfaces test_finish and bash -n Finish
 For R57 run python3 -m unittest test_surfaces test_planes test_finish and bash -n Finish.command. browser_check.py adds local Chrome checks of numbered selection, scrub and approval. On Mac test overlapping candidates, a real crossing pedestrian, a shot cut, and Cancel. Check that a lost selection cannot render and inspect amber estimates for drift. Do not record private preview links.
 
 On Mac follow SEATTLE.md first. Run bash SeattleCheck.command to check installed tools, synthetic geometry, alpha/audio packaging and local Swift loopback. The launcher opens Xcode after success. Test Stationary title on the shortest practical clip before adding more controls. Check real hair, hands, SDR color, audio, title legibility, road alignment and billboard boundaries. The synthetic style checks verify file differences only. Record setup and render times separately.
+
+## Dashboard regression
+
+Stop other loopback editors on port 8765. From Reels run `bash Dashboard.command --doctor`, `python3 -m unittest test_dashboard test_portable` and `python3 browser_check.py` with Playwright and Chrome. The fixture tests cancel/retry, two looks, original bytes, media range reads, audio, cover and report privacy. Separately run test_linux.Peer with TLS PSK. A passing browser test does not verify LAN permissions, GPU capabilities, physical signing or Resolve. For device tests record only sanitized outcomes in HANDOFF.md.

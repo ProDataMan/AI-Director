@@ -4,6 +4,25 @@
 
 [Linux installation, Bluetooth discovery, wireless return and queue](LINUX.md)
 
+## Ubuntu and Mac editing dashboard
+
+Run these commands from Reels on the editing laptop. On Ubuntu install local editing tools with `sudo apt install python3 ffmpeg`. For wireless setup see [Linux](LINUX.md). On Mac use the existing Install.command instructions below.
+
+```bash
+bash Dashboard.command --doctor
+bash Dashboard.command
+```
+
+Open http://127.0.0.1:8765 if your browser does not launch. Stop any previous editor on that port first. Keep the terminal open and laptop awake. Use Control-C after jobs finish. No account or permanent service is required.
+
+1. Receive with the separate receiver and click **Refresh projects**. The dashboard scans Inbox/Reel-* under ~/Videos/AI Director on Linux or ~/Movies/AI Director on Mac. For an unpacked project or local folder run `bash Dashboard.command --project "/path/to/folder"`. Use trusted folders only. The optional `--root` changes the entire workspace.
+2. Select a project. **Open editor** loads the phone sequence for manual changes and timeline creation. Save your edits before navigating back. Manual outputs go under Edits. Without shots.json use the editor first.
+3. Batch rendering always uses the saved phone cuts. Choose Travel, Food, Adventure or Cinematic and enable camera audio if wanted. Start with one worker. Two workers need more RAM. Rendering also drains pending jobs across projects. Identical jobs reuse prior results.
+4. Choose **Compare** for up to three exports. **Play together** starts muted playback. Save the preferred MP4 and use the existing return tool. Batch outputs live under Portable. For Resolve use the original project in the editor.
+5. Cancel stops a queued or running job. **Retry** requeues failed or cancelled work. **Run pending jobs** restarts waiting jobs including interrupted renders once their 60-second leases expire. Shot estimates exclude final encoding. Keep space for full sources, cached copies and outputs.
+6. Check **System checks & troubleshooting** and download **Save report** for a local JSON summary. Review it before sharing. It includes system capabilities, load, space, looks, attempt counts and states. It excludes paths, media, identifiers and keys. Terminal logs can contain private data.
+
+
 ## Start on the iPhone
 
 1. For a development installation, open ReelDirector.xcodeproj in Xcode 16 or newer on a Mac with the iOS 18 SDK or later. Choose your signing team, use a unique bundle ID if required and run the ReelDirector target on your iPhone. This is source code for a development build. There is no TestFlight distribution yet.

@@ -22,3 +22,7 @@ Use the integration branch on a parked Mac and iPhone. Budget 30–60 minutes if
 - For graffiti or billboard cards choose a clear rectangular sign visible throughout. Select its outline and scrub before approving. Billboard uses a solid replacement panel. Enter `SEATTLE|NEXT STOP` for two cards. These effects do not reconstruct hidden background detail.
 - For Resolve run `bash ResolveCheck.command` first. Verify the four-second timeline, tones and extra frames before importing your project. See README for the full workflow.
 - Record the first failed step, OS versions and exact error. Exclude pairing keys, personal paths and footage from issue reports.
+
+## Optional dashboard check on Ubuntu or Mac
+
+After receipt run `bash Dashboard.command` from Reels. Check the thumbnail, duration and order in Open editor. Return to Dashboard and choose Travel and Food with camera audio. Compare both exports and download one. Use that MP4 with the return step. Capture the local report if rendering fails. Record platform, seconds to render, audio sync and whether the received video plays on the phone. Keep any personal paths or pairing secrets out of Git.

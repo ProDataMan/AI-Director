@@ -4,7 +4,7 @@
 
 Active branch is `integration/social-studio-v0.2` in [draft PR #3](https://github.com/ProDataMan/AI-Director/pull/3). Use this branch instead of PR #1 or #2 for further work. Check Git history and open PRs first. The integration tree contains both original branch tips. Main was left unchanged. OBS is paused.
 
-**Next task** — follow SEATTLE.md for a physical iPhone and Mac round trip, starting with Stationary title. Record actual setup and render time. Check real occlusion, audio and Resolve import separately. Keep OBS paused.
+**Next task** — run the physical short round trip in SEATTLE.md and the R59 Ubuntu dashboard check in README. Verify PSK availability before Linux pairing. Record device build, timing, camera audio, resume, real occlusion and Resolve import independently. Keep OBS paused.
 
 **Earlier acceptance still open** — run the v0.6 phone review checklist in SKILLS.md and R21–R25. Compare recommendations against manually chosen local shots. Verify a second project remembers posted exclusions. Confirm Directions.txt, markers and source handles in Resolve Free. Keep the free, offline path first. Avoid changes to OBS.
 
@@ -206,3 +206,8 @@ Portrait.swift now samples masks across the selected segment, scores four fixed 
 - Seattle test package adds SeattleCheck.command and SEATTLE.md. Finish.command now exposes Stationary title and Depth montage. Launcher syntax checked with bash -n. The combined preflight, dialogs, physical signing, local permissions, wireless pairing and Resolve remain unverified on the target hardware. No cloud resources.
 
 - 609575d passed [Reels CI](https://github.com/ProDataMan/AI-Director/actions/runs/50607527587) and [Swift](https://github.com/ProDataMan/AI-Director/actions/runs/50607527604). Local Python 3.13 passed 34 tests and bash test.sh decoded six effects. Seven Python checks used by SeattleCheck passed separately. Hosted Mac rendered all three styles on synthetic frames. See R58.
+
+- 2026-12-20 · R59 on integration/social-studio-v0.2, base 0597e21, implementation 18ea949. Ubuntu first with a shared Mac browser UI. Dashboard.command, dashboard.py/html, director.py and index.html connect registered projects to manual editing and Portable batch comparison. portable.py and reel.py expose shot progress. install-linux.sh separates editing from TLS requirements. Nearby.swift and SendView.swift show upload coverage including cached data and preserve status. README, LINUX, SEATTLE, SKILLS, SPEC and OpenAPI 1.6 describe controls and constraints.
+- Reels local Python 3.13 ran 35 tests twice including test_dashboard.py. bash test.sh passed with six edits and a decoded preview. SQLite ResourceWarnings appeared during tests. Launcher syntax, doctor, missing tools, invalid projects, empty Inbox, OpenAPI YAML and local references checked. Hosted Chrome passed browser_check.py including editor handoff, render, comparison and narrow-screen diagnostics. Linux peer and [Swift](https://github.com/ProDataMan/AI-Director/actions/runs/50610552357) passed.
+- No target hardware access. Validate physical LAN, Bluetooth discovery, phone progress, real footage and Resolve separately. The dashboard only handles local editing. Use existing receiver and return tools. No cloud deployment or merge.
+- [Reels checks](https://github.com/ProDataMan/AI-Director/actions/runs/50610552405) also passed the hosted Xcode build, Swift peer interoperability and simulator scan steps. The simulator scan does not exercise the transfer progress UI.
