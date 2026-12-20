@@ -9,7 +9,7 @@ import json
 import math
 import subprocess
 import uuid
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, HTTPServer, ThreadingHTTPServer
 from pathlib import Path
 from planner import recommend
 from reel import build, effects
@@ -85,7 +85,7 @@ def vision_labels(folder, candidates):
         return {}, "Vision unavailable. Using manual tags or filename order."
 
 
-def execute(folder, output, action, body):
+def execute(folder, output, action, body, progress=None):
     files = media(folder)
     if not isinstance(body, dict):
         raise ValueError("Expected JSON object")
@@ -138,7 +138,7 @@ def execute(folder, output, action, body):
         return dict(shots=normalized, files=list(files), skipped=[], effects=list(effects))
     settings = social.options(body["social"]) if "social" in body else None
     target = output / uuid.uuid4().hex
-    build(folder, target, shots)
+    build(folder, target, shots,progress=progress)
     response = dict(id=target.name, preview="preview.mp4", timeline="Reel.fcpxml")
     if settings:
         report = social.export(folder,target,shots,settings)
@@ -146,7 +146,7 @@ def execute(folder, output, action, body):
     return response
 
 
-def serve(folder, output, launch=False):
+def serve(folder, output, launch=False, hub=None):
     ready = set()
     class API(BaseHTTPRequestHandler):
         def reply(self, status, data, mime="application/json"):
@@ -161,10 +161,29 @@ def serve(folder, output, launch=False):
         def do_GET(self):
             if self.headers.get("Host") != address or self.headers.get("Sec-Fetch-Site") == "cross-site":
                 return self.send_error(403)
+            if hub:
+                if self.path=='/':
+                    return self.reply(200,Path(__file__).with_name('dashboard.html').read_bytes(),'text/html; charset=utf-8')
+                if self.path in ('/desk/status','/desk/report','/desk/projects'):
+                    data = hub.projects() if self.path=='/desk/projects' else hub.snapshot(self.path=='/desk/report')
+                    return self.reply(200,json.dumps(data).encode())
+                poster = re.fullmatch('/desk/poster/([a-f0-9]{20})',self.path)
+                if poster:
+                    try:
+                        return self.reply(200,hub.poster(poster[1]),'image/jpeg')
+                    except (ValueError,OSError,subprocess.SubprocessError):
+                        return self.send_error(404)
+                if re.fullmatch('/edit/[a-f0-9]{20}',self.path):
+                    return self.reply(200,Path(__file__).with_name('index.html').read_bytes(),'text/html; charset=utf-8')
             match = re.fullmatch(r"/v1/(preview|social|cover)/([0-9a-f]{32})", self.path)
+            directory = None
             if match and match[2] in ready:
+                directory = output/match[2]
+            elif hub and match and match[1]!='preview':
+                directory = hub.output(match[2])
+            if directory:
                 name = {"social":"Social.mp4","cover":"Cover.jpg","preview":"preview.mp4"}[match[1]]
-                video = output / match[2] / name
+                video = directory / name
                 if not video.is_file() or video.is_symlink() or video.parent.is_symlink():
                     return self.send_error(404)
                 if name == "Cover.jpg":
@@ -205,16 +224,22 @@ def serve(folder, output, launch=False):
             if (self.headers.get("Host") != address or
                     self.headers.get("Origin") not in (None,"http://"+address) or
                     self.headers.get_content_type() != "application/json" or
-                    self.path not in ("/v1/recommend","/v1/handoff","/v1/stories","/v1/render","/v1/thumbnail","/v1/restore")):
+                    not (hub and self.path=="/desk/action") and self.path not in ("/v1/recommend","/v1/handoff","/v1/stories","/v1/render","/v1/thumbnail","/v1/restore")):
                 return self.send_error(403)
             try:
                 size = int(self.headers.get("Content-Length","0"))
                 if not 0 < size <= 65536:
                     raise ValueError("Invalid request size")
                 body = json.loads(self.rfile.read(size))
+                if hub and self.path=='/desk/action':
+                    if self.headers.get('Origin')!='http://'+address:
+                        return self.send_error(403)
+                    hub.action(body)
+                    return self.reply(200,b'{}')
+                project = hub.folder(self.headers.get('X-Project')) if hub else folder
                 if self.path == "/v1/thumbnail":
-                    return self.reply(200, thumbnail(folder, body), "image/jpeg")
-                result = execute(folder,output,self.path.split("/")[-1],body)
+                    return self.reply(200, thumbnail(project, body), "image/jpeg")
+                result = execute(project,output,self.path.split("/")[-1],body)
                 if "id" in result:
                     ready.add(result["id"])
                 self.reply(200,json.dumps(result).encode())
@@ -222,7 +247,7 @@ def serve(folder, output, launch=False):
                 self.reply(400,json.dumps({"error":str(error) if isinstance(error,ValueError)
                                            else "Media processing failed. Check terminal."}).encode())
     address = "127.0.0.1:8765"
-    with HTTPServer(("127.0.0.1",8765),API) as server:
+    with (ThreadingHTTPServer if hub else HTTPServer)(("127.0.0.1",8765),API) as server:
         print("Open http://"+address,flush=True)
         if launch:
             webbrowser.open("http://"+address)

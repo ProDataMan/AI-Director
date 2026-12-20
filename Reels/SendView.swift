@@ -14,6 +14,7 @@ struct SendView: View {
     @StateObject private var radio = RadioFinder()
     @State private var scanning = false
     @State private var working = false
+    @State private var attempted = false
     @State private var selected:NWEndpoint?
     @State private var task:Task<Void,Never>?
 
@@ -50,7 +51,12 @@ struct SendView: View {
                     if !working { Button("Search again") { browse() } }
                 }.disabled(working)
                 Section {
-                    if working { if receiving { ProgressView(value:fraction) } else { ProgressView() } }
+                    if working {
+                        if fraction > 0 {
+                            ProgressView(value:fraction) { Text(receiving ? "Receiving video" : "Project including cached files") }
+                            Text(fraction,format:.percent).monospacedDigit()
+                        } else { ProgressView() }
+                    }
                     Text(message)
                     if working { Button("Cancel transfer") { task?.cancel() } }
                 }
@@ -77,6 +83,7 @@ struct SendView: View {
     }
 
     private func browse() {
+        attempted = false
         browser?.cancel()
         results = []
         let parameters = NWParameters()
@@ -85,12 +92,12 @@ struct SendView: View {
         next.browseResultsChangedHandler = { found,_ in
             DispatchQueue.main.async {
                 results = found.map { $0.endpoint }
-                if !working { message = found.isEmpty ? "No receiver found. Check Local Network access." : "Select your computer above." }
+                if !working && !attempted { message = found.isEmpty ? "No receiver found. Check Local Network access." : "Select your computer above." }
             }
         }
         next.stateUpdateHandler = { state in
             if case .failed(let error) = state {
-                DispatchQueue.main.async { message = error.localizedDescription }
+                DispatchQueue.main.async { if !working && !attempted { message = error.localizedDescription } }
             }
         }
         browser = next
@@ -99,6 +106,8 @@ struct SendView: View {
 
     @MainActor private func send(_ endpoint:NWEndpoint) async {
         working = true
+        attempted = true
+        fraction = 0
         defer { working = false }
         do {
             let code = key.trimmingCharacters(in:.whitespacesAndNewlines)
@@ -124,7 +133,9 @@ struct SendView: View {
             message = "Checking the desktop cache and transferring missing data…"
             let wire = Wire(NWConnection(to:endpoint,using:parameters))
             let count = try await withTaskCancellationHandler {
-                try await wire.upload(folder,key:code)
+                try await wire.upload(folder,key:code) { count,total in
+                    Task { @MainActor in fraction = Double(count)/Double(max(total,1)) }
+                }
             } onCancel: { wire.connection.cancel() }
             message = "Saved in the desktop inbox. Sent " + ByteCountFormatter.string(fromByteCount:Int64(count),countStyle:.file) + " of project data."
         } catch {

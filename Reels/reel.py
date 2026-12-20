@@ -92,7 +92,7 @@ def annotate(root, folder, shots, out):
         (out/"Directions.txt").write_text("\n".join(lines)+"\n",encoding="utf-8")
 
 
-def build(folder, out, shots=None):
+def build(folder, out, shots=None, progress=None):
     plan = folder / "shots.json"
     if shots is None:
         shots = json.loads(plan.read_text()) if plan.exists() else [
@@ -138,6 +138,8 @@ def build(folder, out, shots=None):
         add(spine,"asset-clip",ref=ref,name=src.name,offset=f"{offset}/30s",start="0s",duration=duration)
         sources.append((src,start,effect,count))
         offset += count
+        if progress:
+            progress(len(sources),len(shots))
         concat.append(f"file '{dst.name}'")
     seq.set("duration",f"{offset}/30s")
     (out/"shots.json").write_text(json.dumps(shots,indent=2))

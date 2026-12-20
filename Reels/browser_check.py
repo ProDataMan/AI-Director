@@ -88,3 +88,28 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as playwright:
             browser.close()
         finally:
             server.terminate()
+
+from test_dashboard import fixture, launch, URL
+with tempfile.TemporaryDirectory() as tmp, sync_playwright() as playwright:
+    fixture(Path(tmp))
+    with launch(Path(tmp)) as server:
+        try:
+            assert b'Open' in server.stdout.readline()
+            browser = playwright.chromium.launch(channel='chrome')
+            page = browser.new_page()
+            errors = []
+            page.on('pageerror',lambda e: errors.append(str(e)))
+            page.goto(URL)
+            page.click('#edit')
+            expect(page.locator('section select').first).to_have_value('001.mov')
+            page.get_by_text('← Dashboard',exact=True).click()
+            page.click('#render')
+            page.get_by_role('button',name='Compare',exact=True).click(timeout=90000)
+            expect(page.locator('#results video')).to_have_count(1)
+            page.set_viewport_size({'width':375,'height':812})
+            page.click('summary')
+            expect(page.locator('#tools')).to_contain_text('libx264')
+            assert not errors,errors
+            browser.close()
+        finally:
+            server.terminate()

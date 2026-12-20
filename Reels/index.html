@@ -57,6 +57,10 @@ button:disabled{opacity:.55;cursor:default}
 <footer><button id="render" class="primary">Render for Resolve</button> <button id="save">Save plan</button></footer></fieldset>
 <p id="status" role="status">Scan your selected folder to begin. Rescanning replaces your edits.</p>
 <div id="movies"></div><script>
+const projectHeader=location.pathname.startsWith('/edit/')?{'X-Project':location.pathname.split('/')[2]}:{}
+if(projectHeader['X-Project']){
+ const back=document.createElement('a');back.href='/';back.textContent='← Dashboard';back.style.cssText='display:block;color:#96ebcd;margin-bottom:16px';document.body.prepend(back)
+}
 const el=id=>document.getElementById(id)
 let plan={shots:[],files:[],effects:[]}
 const frames=new WeakMap()
@@ -72,7 +76,7 @@ function preview(shot){
  const controller=box.controller=new AbortController()
  box.timer=setTimeout(async()=>{
   try{
-   const response=await fetch('/v1/thumbnail',{method:'POST',headers:{'Content-Type':'application/json'},
+   const response=await fetch('/v1/thumbnail',{method:'POST',headers:{'Content-Type':'application/json',...projectHeader},
     body:JSON.stringify({file:shot.file,start:shot.start}),signal:controller.signal})
    if(!response.ok)throw Error()
    const blob=await response.blob()
@@ -130,7 +134,7 @@ function showStories(data){
  if(alternatives.length)selectStory(0)
 }
 async function renderCut(shots,title,social){
- const response=await fetch('/v1/render',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({shots,social})})
+ const response=await fetch('/v1/render',{method:'POST',headers:{'Content-Type':'application/json',...projectHeader},body:JSON.stringify({shots,social})})
  const result=await response.json()
  if(!response.ok)throw Error(result.error)
  const card=document.createElement('article'), video=document.createElement('video')
@@ -167,7 +171,7 @@ el('batch').onclick=()=>renderCuts(alternatives)
 async function call(action,shots=plan.shots){
  el('controls').disabled=true;el('status').textContent='Processing locally…'
  try{
-  const response=await fetch('/v1/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(action==='restore'?{shots}:action==='stories'?{vision:el('vision').checked}:{})})
+  const response=await fetch('/v1/'+action,{method:'POST',headers:{'Content-Type':'application/json',...projectHeader},body:JSON.stringify(action==='restore'?{shots}:action==='stories'?{vision:el('vision').checked}:{})})
   const data=await response.json()
   if(!response.ok)throw Error(data.error)
   if(action==='handoff'&&!data.available){

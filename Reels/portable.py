@@ -1,5 +1,6 @@
 """Local coordinator prototype. Run from Reels with python3 portable.py --help."""
 import argparse
+from contextlib import closing
 import concurrent.futures
 import hashlib
 import json
@@ -58,7 +59,7 @@ def submit(root,folder,looks,audio=False):
         shots.append(dict(asset=known[src],ext=src.suffix.lower(),start=shot['start'],
                           seconds=shot['seconds']))
     ids = []
-    with connect(root) as db:
+    with closing(connect(root)) as db, db:
         for look in looks:
             manifest = json.dumps(dict(version=1,engine='social-1',shots=shots,look=look,
                 audio=audio,output='h264-1080x1920-30'),sort_keys=True,separators=(',',':'))
@@ -97,7 +98,7 @@ def renew(db,key,token,now=None):
 
 
 def render(root,key,tmp):
-    with connect(root) as db:
+    with closing(connect(root)) as db, db:
         raw = db.execute('SELECT manifest FROM jobs WHERE id=?',(key,)).fetchone()[0]
     spec = json.loads(raw)
     if hashlib.sha256(raw.encode()).hexdigest()!=key or spec['engine']!='social-1' or spec['version']!=1:
@@ -110,7 +111,17 @@ def render(root,key,tmp):
             raise ValueError('Changed asset')
         os.link(src,dest)
         shots.append(dict(file=dest.name,start=item['start'],seconds=item['seconds'],effect='cut'))
-    job = execute(tmp,tmp,'render',dict(shots=shots,social=dict(look=spec['look'],audio=spec['audio'])))
+    started = time.monotonic()
+    def progress(done,total):
+        token = os.environ.get('REEL_PROGRESS')
+        if token and len(token)==32 and token.isalnum():
+            path = root/(token+'.progress')
+            elapsed = time.monotonic()-started
+            stats = dict(completed=done,elapsed=round(elapsed,1),
+                         eta=round(elapsed*(total-done)/done) if done and done<total else None)
+            path.write_text(json.dumps(stats))
+    progress(0,len(shots))
+    job = execute(tmp,tmp,'render',dict(shots=shots,social=dict(look=spec['look'],audio=spec['audio'])),progress=progress)
     out = tmp/job['id']
     movie = out/'Social.mp4'
     streams = json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-of','json',str(movie)]))['streams']
@@ -136,7 +147,7 @@ def worker(root,timeout=3600):
             proc = None
             try:
                 proc = subprocess.Popen([sys.executable,__file__,'--root',str(root),'_render',key,tmp],
-                                        start_new_session=True)
+                                        start_new_session=True,env=dict(os.environ,REEL_PROGRESS=token))
                 started = time.monotonic()
                 while proc.poll() is None:
                     if time.monotonic()-started>timeout:
@@ -163,6 +174,7 @@ def worker(root,timeout=3600):
                     except ProcessLookupError:
                         pass
                     proc.wait()
+                (root/(token+".progress")).unlink(missing_ok=True)
     db.close()
 
 
@@ -197,7 +209,7 @@ def main():
     elif args.action=='_render':
         render(root,args.id,args.tmp)
     else:
-        with connect(root) as db:
+        with closing(connect(root)) as db, db:
             if args.action=='cancel':
                 print('Cancelled' if cancel(db,args.id) else 'No active job')
             for row in db.execute('SELECT * FROM jobs'):

@@ -1,0 +1,107 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Director · Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:28px 4%;max-width:1360px;background:#101317;color:#f4f6fa;font:15px/1.5 system-ui}header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{padding-bottom:18px;border-bottom:1px solid #32383c}b{letter-spacing:.07em}small,.muted{color:#b4c1cc}em{color:#93edc5;font-style:normal}h1{font-size:clamp(28px,4vw,44px);letter-spacing:-.045em;line-height:1.1;margin:0 0 14px}h2{font-size:20px;margin:0 0 15px}h3{margin:4px 0}button,a,select{font:inherit;border-radius:8px;background:#303942;color:#f5f8fc;padding:9px 15px;border:0;text-decoration:none;cursor:pointer}button:hover,a:hover{outline:1px solid #93edc5}button:disabled{opacity:.48;cursor:default}.primary{background:#93edc5;color:#10251e;font-weight:700}main{display:grid;grid-template-columns:minmax(235px,1fr) minmax(0,2.35fr);gap:22px;margin-top:18px}article,aside,details{background:#191f26;border:1px solid #303843;border-radius:16px;padding:19px;min-width:0}article{margin-bottom:18px}aside{align-self:start}.project{display:flex;text-align:left;align-items:center;gap:12px;width:100%;margin-top:10px;padding:10px;background:#242c33}.project[aria-pressed=true]{outline:2px solid #93edc5;background:#213937}img{width:52px;height:82px;object-fit:cover;border-radius:6px;background:#121518}span{overflow-wrap:anywhere}label{cursor:pointer}input,progress{accent-color:#83e6bd}progress{width:100%}.looks{display:flex;gap:15px;flex-wrap:wrap;margin:20px 0}.job{padding:13px 0;border-top:1px solid #323a43}.videos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(195px,100%),1fr));gap:14px}video{width:100%;height:340px;background:#101317;border-radius:10px}summary{cursor:pointer}#metrics{font-size:14px;color:#adc2cd;margin-top:17px}#note{min-height:24px;color:#ffcf99}#jobs{max-height:420px;overflow:auto}.job button{padding:5px 10px}#results div{min-width:0}#results a{display:inline-block;margin-top:7px}#tools{white-space:pre-line}#pick{margin-top:8px}
+@media(max-width:750px){main{grid-template-columns:1fr}aside{max-height:320px;overflow:auto}body{padding:18px 3%}nav{gap:6px}button,a{padding:8px 11px}}
+</style>
+<header><b><em>◩</em>　AI DIRECTOR</b><nav><small>LOCAL STUDIO</small><button id="refresh">Refresh projects</button><a href="/desk/report" download="studio-report.json">Save report</a></nav></header>
+<div id="metrics"></div>
+<main><aside><h2>Projects</h2><div id="projects"></div></aside>
+<div><article><small id="pick">APPROVED SEQUENCE</small><h1 id="title">Choose a project</h1>
+<div id="info" class="muted"></div>
+<div class="looks" id="looks"></div>
+<div class="row"><label><input id="audio" type="checkbox"> Camera audio</label><select id="workers" aria-label="Workers"><option value="1">1 worker</option><option value="2">2 workers</option></select>
+<a id="edit" hidden>Open editor ↗</a><button class="primary" id="render" disabled>Render selected looks</button></div>
+<small>Batch uses the saved phone cuts. Use Open editor for manual edits and Resolve timelines.</small>
+<div role="status" id="note"></div></article>
+<article><div class="row"><h2>Render queue</h2><button id="resume">Run pending jobs</button></div><div id="jobs"></div></article>
+<article><div class="row"><h2>Compare exports</h2><button id="sync">Play together</button></div><p class="muted">Select up to three completed jobs in the queue. Comparison playback is muted.</p><div class="videos" id="results"></div></article>
+<details><summary>System checks & troubleshooting</summary><p id="tools"></p><p>Restore missing input files and check free disk space before retrying. A retry resets the attempt limit. Run pending jobs to restart interrupted work after its lease expires.</p></details></div></main>
+<script>
+const $=id=>document.getElementById(id), make=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n}
+let chosen, busy=false, error='', compared=[], last=''
+const label=x=>x[0].toUpperCase()+x.slice(1)
+for(const name of ['travel','food','adventure','cinematic']){
+ const l=make('label'),i=make('input');i.type='checkbox';i.value=name;i.checked=name==='travel';l.append(i,' '+label(name));$('looks').append(l)
+}
+async function request(path,body){
+ const r=await fetch('/desk/'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})
+ if(!r.ok)throw Error((await r.json().catch(()=>({}))).error||'Studio unavailable. Restart the launcher.')
+ return r.json()
+}
+function controls(){
+ $('render').disabled=busy||!chosen?.shots
+ $('resume').disabled=busy
+}
+async function projects(){
+ const rows=await request('projects')
+ $('projects').replaceChildren();chosen=null;$('edit').hidden=true
+ $('title').textContent='Choose a project';$('info').textContent=''
+ if(!rows.length)$('projects').textContent='Receive a project or restart the dashboard with --project and a local media folder.'
+ for(const p of rows){
+  const button=make('button'),img=make('img'),text=make('span',p.name)
+  text.append(make('br'),make('small',p.shots?p.shots+' shots · '+p.duration+' s':'Open folder in editor'))
+  button.className='project';img.alt='';img.loading='lazy'
+  if(p.shots)img.src='/desk/poster/'+p.id
+  button.append(img,text);$('projects').append(button)
+  button.onclick=()=>{
+   chosen=p;for(const b of document.querySelectorAll('.project'))b.setAttribute('aria-pressed',b===button)
+   $('title').textContent=p.shots?'Create your cuts':'Review media'
+   $('info').textContent=p.shots?p.shots+' shots · '+p.duration+' seconds · 1080 × 1920':'Open the editor to build a shot list.'
+   $('edit').href='/edit/'+p.id;$('edit').hidden=false;controls()
+  }
+ }
+ $('projects').firstElementChild?.click();controls()
+}
+async function action(action,id){
+ try{
+  error='';busy=true;controls()
+  await request('action',{action,id,project:chosen?.id,workers:Number($('workers').value),audio:$('audio').checked,looks:Array.from(document.querySelectorAll('#looks input:checked'),x=>x.value)})
+ }catch(e){error=e.message}
+ await refresh()
+}
+function compare(j){
+ const exists=compared.some(x=>x.id===j.id)
+ compared=exists?compared.filter(x=>x.id!==j.id):[...compared.slice(-2),j]
+ $('results').replaceChildren()
+ for(const item of compared){
+  const card=make('div'),v=make('video'),a=make('a','Save MP4')
+  v.src='/v1/social/'+item.media;v.poster='/v1/cover/'+item.media;v.controls=true;v.muted=true;v.preload='metadata'
+  a.href=v.src;a.download=item.look+'.mp4'
+  card.append(make('h3',label(item.look)+' · '+item.id.slice(0,7)),v,a);$('results').append(card)
+ }
+ last='';refresh()
+}
+async function refresh(){
+ try{
+  const data=await request('status')
+  busy=data.busy;controls()
+  $('metrics').textContent=data.system+'  /  '+data.cpus+' logical CPUs  ·  1 min load '+data.load+'  ·  '+data.freeGiB+' GiB free'
+  $('tools').textContent='Python '+data.python+'\n'+Object.entries(data.tools).map(([k,v])=>k+'  '+(v?'✓':'unavailable')).join('\n')+'\nLinux wireless TLS PSK  '+(data.tlsPSK?'✓':'unavailable')+'\nEditing needs FFmpeg, ffprobe and libx264. Other tools depend on the workflow.'
+  $('note').textContent=error||data.note
+  const key=JSON.stringify(data.jobs);if(last===key)return;last=key
+  $('jobs').replaceChildren()
+  if(!data.jobs.length)$('jobs').textContent='No jobs yet.'
+  for(const j of data.jobs){
+   const row=make('div');row.className='job'
+   const line=make('div');line.className='row'
+   line.append(make('span',label(j.look)+' · '+j.id.slice(0,7)),make('em',j.state+' · '+j.shots+' shots'))
+   const b=make('button')
+   if(j.media){b.textContent=compared.some(x=>x.id===j.id)?'Remove':'Compare';b.onclick=()=>compare(j)}
+   else{const op=['failed','cancelled'].includes(j.state)?'retry':'cancel';b.textContent=label(op);b.onclick=()=>action(op,j.id)}
+   line.append(b);row.append(line)
+   if(j.issue)row.append(make("small",({deadline:"Exceeded one hour. Try one worker or a shorter sequence.",storage:"Free disk space before retrying.",renderer:"Check the FFmpeg terminal output and source media."})[j.issue]+" Retry requeues this job. Then run pending jobs."))
+   if(j.state==='running'){
+    const bar=make('progress');bar.max=j.shots
+    if(j.completed!==undefined)bar.value=j.completed
+    row.append(bar,make('small',j.completed===j.shots?'Final encoding and verification':(j.completed||0)+' rendered'+(j.eta!=null?' · about '+j.eta+'s left for shots':'')))
+   }
+   $('jobs').append(row)
+  }
+ }catch(e){$('note').textContent=e.message}
+}
+$('sync').onclick=()=>document.querySelectorAll('video').forEach(v=>{v.currentTime=0;v.muted=true;v.play()})
+$('render').onclick=()=>action('render');$('resume').onclick=()=>action('resume')
+$('refresh').onclick=()=>projects().catch(e=>$('note').textContent=e.message)
+$('refresh').click();refresh();setInterval(refresh,1800)
+</script></html>

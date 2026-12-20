@@ -143,13 +143,15 @@ final class Wire: @unchecked Sendable {
         guard HMAC<SHA256>.isValidAuthenticationCode(proof,authenticating:remote,using:key)
             else { throw LinkError.invalid }
     }
-    func upload(_ folder:URL,key:String) async throws -> Int {
+    func upload(_ folder:URL,key:String,progress:@Sendable (Int,Int)->Void = { _,_ in }) async throws -> Int {
         defer { connection.cancel() }
         let items = try Nearby.inventory(folder)
         start()
         try await authenticate(key,receiver:false)
         try await send(items)
         var bytes = 0
+        let total = items.reduce(0) { $0 + $1.size }
+        var covered = 0
         for item in items {
             let offset = try await receive(Int.self)
             guard (0...item.size).contains(offset) else { throw LinkError.invalid }
@@ -157,12 +159,16 @@ final class Wire: @unchecked Sendable {
             defer { try? stream.close() }
             try stream.seek(toOffset:UInt64(offset))
             var left = item.size-offset
+            covered += offset
+            progress(covered,total)
             while left > 0 {
                 try Task.checkCancellation()
                 guard let data = try stream.read(upToCount:min(left,Nearby.chunk)), !data.isEmpty
                     else { throw LinkError.interrupted }
                 try await write(data)
                 bytes += data.count
+                covered += data.count
+                progress(covered,total)
                 left -= data.count
             }
         }
