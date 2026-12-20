@@ -105,7 +105,7 @@ def montage(folder, out, music=None, tiles=False):
             '-frames:v','90',*ENCODE,str(out/'Collage.mp4'))
 
 
-def portrait(source, out, title, start, seconds):
+def portrait(source, out, title, start, seconds, stationary=False):
     if not 0 < seconds <= 15 or start < 0:
         raise ValueError('Choose up to 15 seconds')
     with tempfile.TemporaryDirectory() as tmp:
@@ -114,7 +114,7 @@ def portrait(source, out, title, start, seconds):
         run('-ss',str(start),'-i',str(source),'-t',str(seconds),'-vf',
             "fps=30,scale='min(1920,iw)':'min(1920,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2",
             str(frames/'%06d.png'))
-        subprocess.run(['swift',str(Path(__file__).with_name('Portrait.swift')),str(frames),str(layers),title],check=True)
+        subprocess.run(['swift',str(Path(__file__).with_name('Portrait.swift')),str(frames),str(layers),title]+(['stationary'] if stationary else []),check=True)
         for kind in ['Subject','Behind','Vertical']:
             alpha = kind == 'Subject'
             codec = ['-c:v','prores_ks','-profile:v','4','-pix_fmt','yuva444p10le'] if alpha else ENCODE
@@ -184,6 +184,7 @@ def main():
             cmd.add_argument("--video",type=Path)
         if mode == 'portrait':
             cmd.add_argument('--title',default='ROAD TRIP')
+            cmd.add_argument('--stationary',action='store_true',help='Keep the title fixed while people occlude it')
             cmd.add_argument('--start',type=float,default=0)
             cmd.add_argument('--seconds',type=float,default=3)
     args = parser.parse_args()
@@ -191,7 +192,7 @@ def main():
     dest = args.output.resolve()
     dest.mkdir()
     if args.mode == 'portrait':
-        portrait(src,dest,args.title,args.start,args.seconds)
+        portrait(src,dest,args.title,args.start,args.seconds,args.stationary)
     elif args.mode == 'captions':
         captions(src,dest)
         if args.video:
