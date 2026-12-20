@@ -4,7 +4,7 @@
 
 Active branch is `integration/social-studio-v0.2` in [draft PR #3](https://github.com/ProDataMan/AI-Director/pull/3). Use this branch instead of PR #1 or #2 for further work. Check Git history and open PRs first. The integration tree contains both original branch tips. Main was left unchanged. OBS is paused.
 
-**Next task** — check v0.7 CI, run the physical iPhone and nearby checklist in SKILLS.md, then verify Resolve Free.
+**Next task** — run the physical iPhone and nearby checklist in SKILLS.md, then verify Resolve Free.
 
 **Earlier acceptance still open** — run the v0.6 phone review checklist in SKILLS.md and R21–R25. Compare recommendations against manually chosen local shots. Verify a second project remembers posted exclusions. Confirm Directions.txt, markers and source handles in Resolve Free. Keep the free, offline path first. Avoid changes to OBS.
 
@@ -95,3 +95,9 @@ Append date and revision, goal and decision, affected files, test commands and r
 - No real phone, Wi-Fi, physical playback, Resolve, person-edge quality or Whisper model validation. No paid features or OBS changes. See README and R26–R28. Next verify hosted tests and run the device checklist.
 
 - 65b6705 passed identical resend but unexpectedly accepted the wrong key on hosted macOS. Disable session resumption and tickets, require mutual proof before sharing any project details, and repeat the negative test. Prefer AirDrop pending verification.
+
+### 2026-12-19 · v0.7 verified code checkpoint
+
+- On integration/social-studio-v0.2, 55ed93c passed [Reels](https://github.com/ProDataMan/AI-Director/actions/runs/50590855666) and [Swift](https://github.com/ProDataMan/AI-Director/actions/runs/50590855651). The previous wrong-key failure was fixed in the tested flow. The cause was not independently isolated. Both sides now require fresh session proofs and disable TLS resumption. Keep both ends on the same revision.
+- Verified hosted macOS receiver resume from seeded partial bytes, changed timing, identical resend and wrong-key rejection. Synthetic image produced both PNGs. Xcode simulator build, injected planner smoke, archive importer, Python, effect renders and browser checks passed. No changes to HTTP v1.
+- Next run the README physical iPhone test with non-sensitive local assets. Verify Bonjour discovery, wrong key and actual interruption on Wi-Fi with both devices awake. AirDrop remains the fallback. Check full audio and handles in Resolve Free. Still outstanding are real speech accuracy, real subject edges and video subject tracking. No unattended background transfers.
