@@ -109,11 +109,15 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as playwright:
             expect(page.locator('#results video')).to_have_count(1)
             expect(page.get_by_role('button',name='Send to iPhone')).to_be_visible()
             expect(page.locator('#secret')).to_be_hidden()
+            page.click('#studioStyle summary')
+            page.fill('#words','Seattle')
+            page.click('#style')
+            expect(page.locator('#jobs')).to_contain_text('Styled',timeout=90000)
             page.click('#receive')
             expect(page.locator('#pairStatus')).to_contain_text(
                 re.compile('trusted LAN|TLS PSK'))
             page.set_viewport_size({'width':375,'height':812})
-            page.click('summary')
+            page.get_by_text('System checks & troubleshooting',exact=True).click()
             expect(page.locator('#tools')).to_contain_text('libx264')
             assert not errors,errors
             browser.close()

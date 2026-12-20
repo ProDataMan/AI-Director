@@ -107,7 +107,7 @@ def montage(folder, out, music=None, tiles=False, depth_title=None):
             '-frames:v','90',*ENCODE,str(out/'Collage.mp4'))
 
 
-def depth_montage(out, cuts, title):
+def depth_montage(out, cuts, title, surface=False):
     """Choose a person-containing shot from the rendered vertical montage."""
     source = out/'Montage.mp4'
     with tempfile.TemporaryDirectory() as tmp:
@@ -125,7 +125,7 @@ def depth_montage(out, cuts, title):
             str(Path(__file__).with_name('PersonScore.swift')),str(samples)],text=True))
         candidates = [(scores.get(f'{i:03d}.png',0),i) for i in range(len(eligible))]
         score,i = max(candidates)
-        if score < 0.02:
+        if score < 0.02 and not surface:
             (out/'Depth.json').write_text(json.dumps({'status':'no detected person'}))
             return
         c = eligible[i]
@@ -134,7 +134,10 @@ def depth_montage(out, cuts, title):
         count = min(90,c['frames']-12)
         layer = work/'portrait'
         layer.mkdir()
-        portrait(source,layer,title,start/30,count/30,True,behind_only=True)
+        portrait(source,layer,title,start/30,count/30,not surface,behind_only=True,auto_surface=surface)
+        for name in ('Placement.json','Tracking.json'):
+            if (layer/name).exists():
+                (out/name).write_bytes((layer/name).read_bytes())
         total = cuts[-1]['offset']+cuts[-1]['frames']
         graph, parts = [], []
         if start:

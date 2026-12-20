@@ -86,6 +86,23 @@ class Dashboard(unittest.TestCase):
                         self.assertIn(b'aac',codecs)
                         self.assertIn(b'h264',codecs)
                     self.assertEqual(original,(folder/'001.mov').read_bytes())
+                    refs = base/'References'
+                    (refs/'sample.mov').write_bytes(original)
+                    (refs/'ignore.mov').symlink_to(folder/'001.mov')
+                    library = request('/desk/library')
+                    self.assertEqual(list(library['References'].values()),['sample.mov'])
+                    with self.assertRaises(HTTPError):
+                        request(action,dict(action='style',project=key,reference='../sample.mov'))
+                    request(action,dict(action='style',project=key,reference=next(iter(library['References']))))
+                    for _ in range(300):
+                        state = request('/desk/status')
+                        if not state['busy']:
+                            break
+                        time.sleep(.2)
+                    styled = state['jobs'][0]
+                    self.assertEqual(styled['look'],'styled')
+                    self.assertTrue((refs/(styled['media']+'.json')).is_file())
+                    self.assertEqual(request('/v1/social/'+styled['media'],Range='bytes=4-7'),b'ftyp')
                     report = json.dumps(request('/desk/report'))
                     for sensitive in (job,key,tmp,'private',token):
                         self.assertNotIn(sensitive,report)

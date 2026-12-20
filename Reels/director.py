@@ -164,6 +164,8 @@ def serve(folder, output, launch=False, hub=None):
             if hub:
                 if self.path=='/':
                     return self.reply(200,Path(__file__).with_name('dashboard.html').read_bytes(),'text/html; charset=utf-8')
+                if self.path=='/desk/library':
+                    return self.reply(200,json.dumps(hub.library()).encode())
                 if self.path in ('/desk/status','/desk/report','/desk/projects'):
                     data = hub.projects() if self.path=='/desk/projects' else hub.snapshot(self.path=='/desk/report')
                     return self.reply(200,json.dumps(data).encode())

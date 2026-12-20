@@ -14,6 +14,8 @@ import subprocess
 import sys
 import threading
 import time
+import uuid
+import style_recipe
 
 import portable
 from pairing import Pairing
@@ -39,6 +41,11 @@ class Workspace:
     def __init__(self,base,extra=None):
         self.base = base
         self.pairing = Pairing(self)
+        self.styles = base/'Styles'
+        for name in ('References','Music','Styles'):
+            if (base/name).is_symlink():
+                raise ValueError('Use local studio folders')
+            (base/name).mkdir(exist_ok=True)
         self.root = base/'Portable'
         self.extra = extra
         self.checks = diagnostics()
@@ -114,11 +121,38 @@ class Workspace:
                       load=round(os.getloadavg()[0],2),cpus=os.cpu_count())
         if not report:
             result.update(busy=self.busy,note=self.note)
+            if not self.styles.is_symlink():
+                for marker in sorted(self.styles.glob('*/complete'),key=lambda p:p.stat().st_mtime):
+                    token = marker.parent.name
+                    if re.fullmatch('[a-f0-9]{32}',token) and not marker.parent.is_symlink() and not marker.is_symlink():
+                        jobs.insert(0,dict(id=token,media=token,state='done',look='styled',
+                                           shots=marker.read_text()[:2],attempts=1))
         return result
+
+    def library(self):
+        result = {}
+        for name,extensions in [('References',{'.mp4','.mov','.m4v','.json'}),
+                                ('Music',{'.wav','.mp3','.m4a','.aac','.flac'})]:
+            folder = self.base/name
+            result[name] = {} if folder.is_symlink() else {
+                hashlib.sha256(os.fsencode(p)).hexdigest()[:20]:p.name
+                for p in sorted(folder.iterdir()) if not p.is_symlink() and p.is_file()
+                and p.suffix.lower() in extensions}
+        return result
+
+    def style_input(self,group,key):
+        if key is None or key=='':
+            return None
+        if not isinstance(key,str) or key not in (items:=self.library()[group]):
+            raise ValueError('Refresh the style library')
+        return self.base/group/items[key]
 
     def output(self,token):
         if not re.fullmatch('[0-9a-f]{32}',token):
             return None
+        style = self.styles/token
+        if not self.styles.is_symlink() and not style.is_symlink() and (style/'complete').is_file():
+            return style
         with closing(portable.connect(self.root)) as db, db:
             if db.execute("SELECT 1 FROM jobs WHERE result=? AND state='done'",(token,)).fetchone():
                 return self.root/token
@@ -140,11 +174,20 @@ class Workspace:
                 if not changed:
                     raise ValueError('Job state changed. Refresh and try again.')
             return
-        if op not in ('render','resume'):
+        if op not in ('render','resume','style'):
             raise ValueError('Unknown action')
         workers = data.get('workers',1)
         if type(workers)!=int or workers not in (1,2):
             raise ValueError('Choose one or two workers')
+        if op=='style':
+            folder = self.folder(str(data.get('project')))
+            reference = self.style_input('References',data.get('reference'))
+            music = self.style_input('Music',data.get('music'))
+            title,mode = data.get('title',''),data.get('mode','pop')
+            if not isinstance(title,str) or len(title)>80 or mode not in ('pop','depth','surface'):
+                raise ValueError('Choose a title treatment and up to 80 characters')
+            if title and mode!='pop' and sys.platform!='darwin':
+                raise ValueError('Depth and surface titles require a Mac')
         if op=='render':
             folder = self.folder(str(data.get('project')))
             looks = data.get('looks')
@@ -165,12 +208,21 @@ class Workspace:
         self.note = 'Preparing local copies…'
         def process():
             try:
+                if op=='style':
+                    self.note = 'Analyzing and rendering a separate styled edit…'
+                    out = self.styles/uuid.uuid4().hex
+                    cuts = style_recipe.render(folder,out,reference,music,title.strip(),mode)
+                    if reference and reference.suffix.lower()!='.json':
+                        shutil.copyfile(out/'Recipe.json',self.base/'References'/(out.name+'.json'))
+                    (out/'complete').write_text(str(len(cuts)))
+                    self.note = 'Styled cut ready. Compare below. Refresh projects to reload recipes.'
+                    return
                 if op=='render':
                     portable.submit(self.root,folder,looks,data.get('audio') is True,data.get('directed') is True)
                 self.note = 'Processing pending jobs'
                 portable.work(self.root,workers)
                 self.note = 'Batch stopped. Review job status below.'
-            except (OSError,ValueError,sqlite3.Error,subprocess.SubprocessError):
+            except (OSError,ValueError,sqlite3.Error,subprocess.SubprocessError,RuntimeError):
                 self.note = 'Check free space, media availability and tools. Retry the batch.'
             finally:
                 self.busy = False

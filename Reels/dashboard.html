@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AI Director · Studio</title>
 <style>
-[hidden]{display:none!important} .sendPhone{margin:8px 0 0 5px}
+select,input[type=text],#words{max-width:100%;padding:8px;border-radius:8px}#studioStyle{margin-top:16px}#studioStyle .row{margin:12px 0}#studioStyle label{min-width:0}[hidden]{display:none!important} .sendPhone{margin:8px 0 0 5px}
 *{box-sizing:border-box}body{margin:auto;padding:28px 4%;max-width:1360px;background:#101317;color:#f4f6fa;font:15px/1.5 system-ui}header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{padding-bottom:18px;border-bottom:1px solid #32383c}b{letter-spacing:.07em}small,.muted{color:#b4c1cc}em{color:#93edc5;font-style:normal}h1{font-size:clamp(28px,4vw,44px);letter-spacing:-.045em;line-height:1.1;margin:0 0 14px}h2{font-size:20px;margin:0 0 15px}h3{margin:4px 0}button,a,select{font:inherit;border-radius:8px;background:#303942;color:#f5f8fc;padding:9px 15px;border:0;text-decoration:none;cursor:pointer}button:hover,a:hover{outline:1px solid #93edc5}button:disabled{opacity:.48;cursor:default}.primary{background:#93edc5;color:#10251e;font-weight:700}main{display:grid;grid-template-columns:minmax(235px,1fr) minmax(0,2.35fr);gap:22px;margin-top:18px}article,aside,details{background:#191f26;border:1px solid #303843;border-radius:16px;padding:19px;min-width:0}article{margin-bottom:18px}aside{align-self:start}.project{display:flex;text-align:left;align-items:center;gap:12px;width:100%;margin-top:10px;padding:10px;background:#242c33}.project[aria-pressed=true]{outline:2px solid #93edc5;background:#213937}img{width:52px;height:82px;object-fit:cover;border-radius:6px;background:#121518}span{overflow-wrap:anywhere}label{cursor:pointer}input,progress{accent-color:#83e6bd}progress{width:100%}.looks{display:flex;gap:15px;flex-wrap:wrap;margin:20px 0}.job{padding:13px 0;border-top:1px solid #323a43}.videos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(195px,100%),1fr));gap:14px}video{width:100%;height:340px;background:#101317;border-radius:10px}summary{cursor:pointer}#metrics{font-size:14px;color:#adc2cd;margin-top:17px}#note{min-height:24px;color:#ffcf99}#jobs{max-height:420px;overflow:auto}.job button{padding:5px 10px}#results div{min-width:0}#results a{display:inline-block;margin-top:7px}#tools{white-space:pre-line}#pick{margin-top:8px}
 @media(max-width:750px){main{grid-template-columns:1fr}aside{max-height:320px;overflow:auto}body{padding:18px 3%}nav{gap:6px}button,a{padding:8px 11px}}
 </style>
@@ -26,6 +26,12 @@
 <div class="row"><label><input id="audio" type="checkbox"> Camera audio</label><select id="workers" aria-label="Workers"><option value="1">1 worker</option><option value="2">2 workers</option></select>
 <a id="edit" hidden>Open editor ↗</a><button class="primary" id="render" disabled>Render selected looks</button></div>
 <small>Batch uses the saved phone cuts. Use Open editor for manual edits and Resolve timelines.</small>
+<details id="studioStyle"><summary>Style an alternate cut</summary>
+<p>Put local clips or recipes in References and soundtracks in Music under AI Director. Refresh projects after adding files.</p>
+<div class="row"><label>Reference <select id="reference"></select></label><label>Music <select id="music"></select></label></div>
+<div class="row"><input aria-label="Opening title" placeholder="Optional opening title" id="words" maxlength="80">
+<select aria-label="Title treatment" id="treatment"><option value="pop">Animated words</option><option value="depth">Behind a person · Mac</option><option value="surface">Perspective · Mac</option></select>
+<button id="style" disabled>Render styled cut</button></div><small>Retimes a copy. Music replaces camera audio. Without music the cut is silent.</small></details>
 <div role="status" id="note"></div></article>
 <article><div class="row"><h2>Render queue</h2><button id="resume">Run pending jobs</button></div><div id="jobs"></div></article>
 <article><div class="row"><h2>Compare exports</h2><button id="sync">Play together</button></div><p class="muted">Select up to three completed jobs in the queue. Comparison playback is muted.</p><div class="videos" id="results"></div></article>
@@ -79,10 +85,18 @@ window.addEventListener('pagehide',clearSecret)
 pair('status');setInterval(()=>pair('status'),1500)
 function controls(){
  $('render').disabled=busy||!chosen?.shots
+ $('style').disabled=busy||!chosen?.shots
  $('resume').disabled=busy
 }
 async function projects(){
  const rows=await request('projects')
+ const lib=await request('library')
+ for(const [id,items,label] of [['reference',lib.References,'Automatic'],['music',lib.Music,'Silent']]){
+  const select=$(id),old=select.value
+  select.replaceChildren(new Option(label,''))
+  for(const [key,name] of Object.entries(items))select.add(new Option(name,key))
+  if(old in items)select.value=old
+ }
  $('projects').replaceChildren();chosen=null;$('edit').hidden=true
  $('title').textContent='Choose a project';$('info').textContent=''
  if(!rows.length)$('projects').textContent='Receive a project or restart the dashboard with --project and a local media folder.'
@@ -104,7 +118,7 @@ async function projects(){
 async function action(action,id){
  try{
   error='';busy=true;controls()
-  await request('action',{action,id,directed:$('directed').checked,project:chosen?.id,workers:Number($('workers').value),audio:$('audio').checked,looks:Array.from(document.querySelectorAll('#looks input:checked'),x=>x.value)})
+  await request('action',{action,id,reference:$('reference').value,music:$('music').value,title:$('words').value,mode:$('treatment').value,directed:$('directed').checked,project:chosen?.id,workers:Number($('workers').value),audio:$('audio').checked,looks:Array.from(document.querySelectorAll('#looks input:checked'),x=>x.value)})
  }catch(e){error=e.message}
  await refresh()
 }
@@ -157,6 +171,7 @@ async function refresh(){
  }catch(e){$('note').textContent=e.message}
 }
 $('sync').onclick=()=>document.querySelectorAll('video').forEach(v=>{v.currentTime=0;v.muted=true;v.play()})
+$('style').onclick=()=>action('style')
 $('render').onclick=()=>action('render');$('resume').onclick=()=>action('resume')
 $('refresh').onclick=()=>projects().catch(e=>$('note').textContent=e.message)
 $('refresh').click();refresh();setInterval(refresh,1800)
