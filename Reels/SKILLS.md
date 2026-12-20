@@ -106,3 +106,7 @@ On Mac follow SEATTLE.md first. Run bash SeattleCheck.command to check installed
 ## Dashboard regression
 
 Stop other loopback editors on port 8765. From Reels run `bash Dashboard.command --doctor`, `python3 -m unittest test_dashboard test_portable` and `python3 browser_check.py` with Playwright and Chrome. The fixture tests cancel/retry, two looks, original bytes, media range reads, audio, cover and report privacy. Separately run test_linux.Peer with TLS PSK. A passing browser test does not verify LAN permissions, GPU capabilities, physical signing or Resolve. For device tests record only sanitized outcomes in HANDOFF.md.
+
+## Wireless dashboard checks
+
+From Reels run `python3.13 -m unittest test_pairing test_linux.Peer test_dashboard` with ssl.HAS_PSK and FFmpeg. test_pairing redirects the listener to loopback and substitutes service advertisement. It exercises real TLS, cancellation, new keys, upload, staging and digest-verified return. It does not test QR recognition, Avahi, Bluetooth or Apple hardware. Never capture the dashboard pairing pane in issue screenshots. Run the SEATTLE.md alternate route and test expiration separately with the laptop awake. An idle tab is not proof that the service stopped.

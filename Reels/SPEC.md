@@ -149,3 +149,11 @@ Keep plain text as the default. Road credits move downward through a fixed road 
 Offer a loopback-only Ubuntu and Mac interface over registered project IDs, the existing v1 editor and the persistent Portable queue. Preserve the single-folder service. Read the approved cuts without modifying originals. Batch one to four looks with one or two workers. Report per-shot progress separately from final encoding. Compare up to three completed exports. Retry explicitly after cancellation or failure. Keep pairing, delivery, Apple-only effects and Resolve separate. No persistent server or cloud deployment.
 
 Report capabilities independently for local editing and Linux transport. Export a diagnostic summary without project identifiers, paths, credentials or footage. On iPhone show upload coverage including cached bytes and wait for the receiver acknowledgement before reporting success. Preserve transfer outcomes during discovery updates.
+
+## R60 · Dashboard reception
+
+Supersedes R59 separation of pairing. Keep the browser service on loopback. Require explicit start through same-origin JSON, one active session, a private LAN selection on Linux, optional BLE hints, native Swift on Mac, QR with manual fallback, stop and 900-second expiry. Keep keys out of URLs, diagnostics, browser storage and terminal messages. Only a current local session can show the key. Preserve the existing authenticated protocol and use Inbox/Reel-* for full sources and approved cuts. Refresh the dashboard after success. Keep standalone CLI compatibility.
+
+## R61 · Dashboard return
+
+Resolve a single completed Portable result token server-side. Reject arbitrary paths and symlinked exports. Stage a temporary phone copy using phone_export.py. Use a fresh pairing, report success only after the phone acknowledges verification and remove the staged copy on normal exit. Preserve the master. Support stop during preparation. Keep the existing external Resolve return commands. No unattended upload or publication.

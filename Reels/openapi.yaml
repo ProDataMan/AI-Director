@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: AI Director Reels
-  version: 1.6.0
+  version: 1.7.0
 servers:
   - url: http://127.0.0.1:8765
 paths:
@@ -222,6 +222,42 @@ paths:
             image/jpeg:
               schema: {type: string, format: binary}
         '400': {$ref: '#/components/responses/Invalid'}
+  /desk/pair:
+    post:
+      operationId: desktopPairing
+      description: Requires exact loopback Origin. Choose a listed Linux address for receive or return. Return requires one completed media token. Poll status privately and never log the response.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action: {enum: [options, status, receive, return, stop]}
+                address: {type: string, format: ipv4}
+                ble: {type: boolean, default: false}
+                media: {type: string, pattern: '^[a-f0-9]{32}$'}
+              allOf:
+                - if: {properties: {action: {const: return}}}
+                  then: {required: [media]}
+      responses:
+        '200':
+          description: Options or current session state. Only ready responses contain the temporary key. PNG is base64 or empty for manual entry.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  mac: {type: boolean}
+                  addresses: {type: array, items: {type: string, format: ipv4}}
+                  direction: {enum: [receive, return]}
+                  phase: {enum: [idle, preparing, ready, received, delivered, cancelled, expired, failed]}
+                  remaining: {type: integer, minimum: 0}
+                  key: {type: string, format: password}
+                  png: {type: string, contentEncoding: base64}
+        '400': {description: Invalid selection or incompatible session}
+        '403': {description: Origin or content type rejected}
   /desk/projects:
     get:
       operationId: listDesktopProjects

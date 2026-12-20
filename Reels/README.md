@@ -15,12 +15,23 @@ bash Dashboard.command
 
 Open http://127.0.0.1:8765 if your browser does not launch. Stop any previous editor on that port first. Keep the terminal open and laptop awake. Use Control-C after jobs finish. No account or permanent service is required.
 
-1. Receive with the separate receiver and click **Refresh projects**. The dashboard scans Inbox/Reel-* under ~/Videos/AI Director on Linux or ~/Movies/AI Director on Mac. For an unpacked project or local folder run `bash Dashboard.command --project "/path/to/folder"`. Use trusted folders only. The optional `--root` changes the entire workspace.
+1. Under **iPhone transfer**, choose **Receive project** and pair as described below. The list refreshes after receipt. The dashboard scans Inbox/Reel-* under ~/Videos/AI Director on Linux or ~/Movies/AI Director on Mac. For an unpacked project or local folder run `bash Dashboard.command --project "/path/to/folder"`. Use trusted folders only. The optional `--root` changes the entire workspace.
 2. Select a project. **Open editor** loads the phone sequence for manual changes and timeline creation. Save your edits before navigating back. Manual outputs go under Edits. Without shots.json use the editor first.
 3. Batch rendering always uses the saved phone cuts. Choose Travel, Food, Adventure or Cinematic and enable camera audio if wanted. Start with one worker. Two workers need more RAM. Rendering also drains pending jobs across projects. Identical jobs reuse prior results.
-4. Choose **Compare** for up to three exports. **Play together** starts muted playback. Save the preferred MP4 and use the existing return tool. Batch outputs live under Portable. For Resolve use the original project in the editor.
+4. Choose **Compare** for up to three exports. **Play together** starts muted playback. Click **Send to iPhone** beside the preferred export. You can also save the MP4. Batch outputs live under Portable. For Resolve use the original project in the editor.
 5. Cancel stops a queued or running job. **Retry** requeues failed or cancelled work. **Run pending jobs** restarts waiting jobs including interrupted renders once their 60-second leases expire. Shot estimates exclude final encoding. Keep space for full sources, cached copies and outputs.
 6. Check **System checks & troubleshooting** and download **Save report** for a local JSON summary. Review it before sharing. It includes system capabilities, load, space, looks, attempt counts and states. It excludes paths, media, identifiers and keys. Terminal logs can contain private data.
+
+### Pair inside the dashboard
+
+Use your own computer on a trusted private network. Keep both devices awake. On Linux, install the wireless tools described in LINUX.md, check TLS PSK in diagnostics and select the laptop’s LAN address. Bluetooth discovery is optional. On Mac, install Swift with Xcode and allow local networking. The first pairing may pause while the receiver compiles.
+
+1. Click **Receive project**. On iPhone, open the approved project and choose **Share full sources → Nearby computer**. Scan the QR or manually enter the temporary key, check the computer and approve. After receipt, confirm the duration and sequence before rendering.
+2. Under **Compare exports**, choose **Send to iPhone** on a completed batch render. Wait for the temporary phone copy. On the iPhone choose **Finished videos → Receive from computer**, pair with the new key and approve. Check for **Verified on iPhone** and play the video. The desktop master stays intact. Use Return.command or studio.py return for external Resolve exports.
+3. **Stop pairing** ends a session. Closing the browser tab alone leaves the local server running. The dashboard stops a session after one success or 15 minutes, including transfer time. If interrupted, pair again with the same media to use available cached data. Keep the key private and avoid screen sharing. The local dashboard is shared across browsers on this computer. It has no separate user login.
+
+If Linux discovery fails, check Avahi and confirm you selected the correct private interface. If there is no QR, use the manual key. If delivery preparation fails, check free storage, FFmpeg and the 4 GiB phone-copy limit. The command-line receiver and delivery tools remain available as alternatives. Do not start a second listener for the same operation.
+
 
 
 ## Start on the iPhone
