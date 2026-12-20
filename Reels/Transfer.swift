@@ -18,14 +18,15 @@ struct SharePackage: UIViewControllerRepresentable {
 }
 
 enum Transfer {
-    static func make(_ shots: [Shot], directions: [Cue]) async throws -> PackageFile {
+    static func stage(_ shots: [Shot], directions: [Cue]) async throws -> URL {
         let fm = FileManager.default
         let folder = fm.temporaryDirectory.appendingPathComponent("Reel-" + UUID().uuidString,isDirectory:true)
-        let zip = fm.temporaryDirectory.appendingPathComponent(folder.lastPathComponent + ".zip",isDirectory:false)
+        var complete = false
         try fm.createDirectory(at:folder,withIntermediateDirectories:false)
-        defer { try? fm.removeItem(at:folder) }
+        defer { if !complete { try? fm.removeItem(at:folder) } }
         var entries: [PackageWriter.Entry] = []
         for (i,shot) in shots.enumerated() {
+            try Task.checkCancellation()
             guard let asset = shot.asset else { throw CocoaError(.fileReadUnknown) }
             let stem = String(format:"%03d",i+1)
             let name: String
@@ -52,6 +53,15 @@ enum Transfer {
         }
         try JSONEncoder().encode(entries).write(to:folder.appendingPathComponent("shots.json"))
         try JSONEncoder().encode(directions).write(to:folder.appendingPathComponent("directions.json"))
+        complete = true
+        return folder
+    }
+
+    static func make(_ shots: [Shot], directions: [Cue]) async throws -> PackageFile {
+        let folder = try await stage(shots,directions:directions)
+        let fm = FileManager.default
+        let zip = fm.temporaryDirectory.appendingPathComponent(folder.lastPathComponent + ".zip",isDirectory:false)
+        defer { try? fm.removeItem(at:folder) }
         do { try PackageWriter.archive(folder,to:zip) }
         catch { try? fm.removeItem(at:zip); throw error }
         return PackageFile(id:zip)

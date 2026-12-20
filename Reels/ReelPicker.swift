@@ -136,6 +136,8 @@ struct ReelPicker: View {
     @State private var busy = false
     @State private var status = "Choose dates to search up to 100 recent items stored on this iPhone."
     @State private var saveError = ""
+    @State private var nearby = false
+    @State private var pairingKey = ""
     @State private var package: PackageFile?
     @State private var editing: Shot?
     @State private var preview = false
@@ -254,7 +256,10 @@ struct ReelPicker: View {
                     Text(String(format:"%d shots · %.1f s",draft.timeline.count,draft.timeline.last?.end ?? 0))
                     HStack {
                         Button("Play Reel") { preview = true }.buttonStyle(.borderedProminent)
-                        Button("Share full sources") { Task { await prepare() } }.buttonStyle(.bordered)
+                        Menu("Share full sources") {
+                            Button("Nearby Mac") { nearby = true }
+                            Button("AirDrop / Share Sheet") { Task { await prepare() } }
+                        }.buttonStyle(.bordered)
                     }.disabled(!playable)
                     if kept.count != draft.timeline.count {
                         Text("Restore or deselect missing items first.").font(.caption)
@@ -266,6 +271,7 @@ struct ReelPicker: View {
                 Button("Rescan and replace edits",role:.destructive) { Task { await scan() } }
             }
             .sheet(item:$editing) { shot in TrimView(shot:shot,apply:apply) }
+            .sheet(isPresented:$nearby) { SendView(shots:kept,directions:draft.directions,key:$pairingKey) }
             .sheet(item:$package) { file in SharePackage(file:file) }
             .fullScreenCover(isPresented:$preview) { ReelPlayback(project:draft,sources:sources) }
             .task {

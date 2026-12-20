@@ -17,7 +17,10 @@ actor Inbox {
             link.connection.cancel()
         }
         defer { timeout.cancel() }
+        let handshake = Task { try await Task.sleep(nanoseconds:30_000_000_000); link.connection.cancel() }
+        defer { handshake.cancel() }
         let items = try await link.receive([Nearby.Item].self)
+        handshake.cancel()
         let names = Set(items.map { $0.name })
         guard (2...27).contains(items.count), names.count == items.count, names.contains("shots.json")
             else { throw LinkError.invalid }
@@ -87,7 +90,7 @@ struct Receiver {
         listener.newConnectionHandler = { c in
             Task {
                 do { try await inbox.accept(Wire(c)) }
-                catch { print("Transfer stopped:",error.localizedDescription) }
+                catch { NSLog("Transfer stopped %@",String(describing:error)) }
             }
         }
         listener.start(queue:.global())
@@ -116,6 +119,8 @@ struct Receiver {
         let digest = try Nearby.digest(file)
         try media.prefix(Nearby.chunk).write(to:cache.appendingPathComponent(digest))
         for i in 0...2 {
+            try await Task.sleep(nanoseconds:150_000_000)
+            NSLog("Checking upload %d",i)
             let plan = [PackageWriter.Entry(file:"001.mov",seconds:2,start:i == 0 ? 1 : 3,effect:"cut")]
             let data = try JSONEncoder().encode(plan)
             try data.write(to:folder.appendingPathComponent("shots.json"))
@@ -123,6 +128,10 @@ struct Receiver {
             let sent = try await wire.upload(folder)
             precondition(sent == [media.count-Nearby.chunk+data.count,data.count,0][i])
         }
+        try await Task.sleep(nanoseconds:150_000_000)
+        let wrong = Wire(NWConnection(host:"127.0.0.1",port:port,using:try Nearby.parameters(Nearby.newKey())))
+        do { _ = try await wrong.upload(folder); fatalError("Wrong key accepted") }
+        catch { print("Different session key rejected") }
         print("Resume, changed timing and identical resend passed")
     }
 }

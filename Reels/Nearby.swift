@@ -74,6 +74,8 @@ final class Wire: @unchecked Sendable {
     init(_ c:NWConnection) { connection = c }
     func start() {
         connection.stateUpdateHandler = { [weak self] state in
+            if case .failed(let error) = state { NSLog("Connection failed %@",error.localizedDescription); self?.connection.cancel() }
+            if case .waiting(let error) = state { NSLog("Connection waiting %@",error.localizedDescription) }
             if case .waiting = state { self?.connection.cancel() }
         }
         connection.start(queue:DispatchQueue.global(qos:.utility))
