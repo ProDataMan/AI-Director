@@ -126,3 +126,5 @@ Append date and revision, goal and decision, affected files, test commands and r
 ### 2026-12-19 · v0.10 in progress
 
 - Base 2206cd0 on integration/social-studio-v0.2. Baseline 16 tests and six effects passed. Return.command, phone_export.py and the Swift clients add one-file foreground Mac return with local playback, sharing and optional Photos save. Verify hosted loopback and Xcode, add export tests, complete Resolve handoff and check real hardware later.
+
+- b8bda15 passed hosted authenticated return and Xcode compilation. Local test_return passed the MOV, silent ProRes and transition boundary checks. Resolve.command and resolve_edit.py add Sources, Dissolves, Cuts.csv, SRT export and a ProRes 4444 titles track. Tested actual alpha before and during the cue. phone_export.py preserves compatible H.264 video when possible. Recheck full CI and Resolve Free compatibility on a real Mac.

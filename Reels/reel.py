@@ -148,6 +148,8 @@ def build(folder, out, shots=None):
     original_timeline(root,sources)
     annotate(root,folder,shots,out)
     (out/"Reel.fcpxml").write_bytes(header+ET.tostring(root,encoding="utf-8"))
+    from resolve_edit import prepare
+    prepare(root,sources,out)
 
 if __name__ == "__main__":
     build(Path(sys.argv[1]),Path(sys.argv[2]))

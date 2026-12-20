@@ -228,13 +228,25 @@ extension Receiver {
         let digest = try Nearby.digest(file)
         let partial = folder.appendingPathComponent(digest+".partial")
         let bytes = try Data(contentsOf:file)
+        let wrong = Nearby.newKey()
+        let rejected = Wire(NWConnection(host:"::1",port:port,using:try Nearby.parameters(wrong,loopback:true)))
+        do {
+            _ = try await rejected.download(to:folder,key:wrong) { _,_ in }
+            fatalError("Return accepted wrong key")
+        } catch {
+            precondition(!FileManager.default.fileExists(atPath:partial.path))
+        }
         for attempt in 0..<4 {
             try await Task.sleep(nanoseconds:150_000_000)
             if attempt == 0 { try Data([0,1,2]).write(to:partial) }
             if attempt == 1 { try bytes.prefix(Nearby.chunk).write(to:partial) }
             let link = Wire(NWConnection(host:"::1",port:port,using:try Nearby.parameters(key,loopback:true)))
             do {
-                let result = try await link.download(to:folder,key:key) { _,_ in }
+                let result = try await link.download(to:folder,key:key) { count,total in
+                    precondition(total == bytes.count)
+                    if attempt == 1 { precondition(count >= Nearby.chunk) }
+                    if attempt == 2 { fatalError("Duplicate download sent data") }
+                }
                 let copy = try Data(contentsOf:result)
                 precondition(attempt > 0 && copy == bytes)
                 if attempt == 2 { try FileManager.default.removeItem(at:result) }

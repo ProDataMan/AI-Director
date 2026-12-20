@@ -9,3 +9,5 @@ class ResolveFixture(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             output = make_fixture(Path(directory))
             self.assertTrue((output/"CHECK.txt").is_file())
+            self.assertTrue((output/"Dissolves.fcpxml").is_file())
+            self.assertTrue((output/"Cuts.csv").is_file())

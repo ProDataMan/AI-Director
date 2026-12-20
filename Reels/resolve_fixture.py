@@ -40,6 +40,7 @@ def make_fixture(parent):
         "Import Reel.fcpxml in Resolve Free. Keep this folder and its parent together.\n"
         "Expect a four-second vertical timeline with two cuts of two seconds each.\n"
         "Source 1 has one second before and three after. Source 2 has two seconds on either side.\n"
+        "Also compare Sources.fcpxml and Dissolves.fcpxml. Expect one dissolve at the two-second cut.\n"
         "Try a centered 12-frame dissolve. Extend the shots in a duplicate timeline.\n"
         "The extra head frames have a red top bar. Tail frames have a blue bottom bar.\n"
         "The original clips include different tones. The rendered preview is silent.\n")
