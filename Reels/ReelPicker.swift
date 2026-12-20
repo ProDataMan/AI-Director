@@ -93,69 +93,180 @@ enum LocalMedia {
 }
 
 struct ReelPicker: View {
-    @State private var from = Calendar.current.date(byAdding:.day,value:-7,to:Date())!
-    @State private var through = Date()
-    @State private var shots: [Shot] = []
+    @State private var draft: ReelDraft
+    @State private var history = RevisionStack()
+    @State private var sources: [String:Shot] = [:]
     @State private var busy = false
     @State private var status = "Choose dates to search up to 100 recent items stored on this iPhone."
+    @State private var saveError = ""
     @State private var package: PackageFile?
-    @State private var editing: String?
+    @State private var editing: Shot?
+    @State private var preview = false
     @State private var confirm = false
-    private var kept: [Shot] { shots.filter { $0.keep } }
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var phase
+
+    init(project: ReelDraft) { _draft = State(initialValue:project) }
+
+    private var kept: [Shot] { draft.timeline.compactMap { resolve($0.mark) } }
+    private var playable: Bool { !kept.isEmpty && kept.count == draft.timeline.count }
+
+    private func resolve(_ mark: Mark) -> Shot? {
+        guard var shot = sources[mark.id] else { return nil }
+        shot.keep = mark.keep
+        shot.start = mark.start
+        shot.seconds = mark.seconds
+        return shot
+    }
+
+    private func persist() {
+        do { try DraftStore.local.save(draft); saveError = "" }
+        catch { saveError = "Changes unsaved. " + error.localizedDescription }
+    }
+
+    private func commit(_ value: ReelDraft, record: Bool = true) {
+        guard draft != value else { return }
+        if record { history.record(draft) }
+        draft = value
+        draft.modified = Date()
+        persist()
+    }
+
+    private func field<T>(_ key: WritableKeyPath<ReelDraft,T>) -> Binding<T> {
+        Binding(get:{ draft[keyPath:key] },set:{ newValue in
+            var updated = draft
+            updated[keyPath:key] = newValue
+            commit(updated)
+        })
+    }
+
+    private func apply(_ shot: Shot) {
+        guard let i = draft.marks.firstIndex(where:{$0.id == shot.id}) else { return }
+        var updated = draft
+        updated.marks[i].start = shot.start
+        updated.marks[i].seconds = shot.seconds
+        commit(updated)
+    }
 
     var body: some View {
         NavigationStack {
             List {
+                Section("Project") {
+                    TextField("Project name",text:field(\.name))
+                    if !saveError.isEmpty { Text(saveError).foregroundStyle(.red) }
+                    HStack {
+                        Button("Undo") {
+                            if let old = history.undo(draft) { commit(old,record:false) }
+                        }.disabled(history.past.isEmpty)
+                        Spacer()
+                        Button("Redo") {
+                            if let next = history.redo(draft) { commit(next,record:false) }
+                        }.disabled(history.future.isEmpty)
+                    }.buttonStyle(.borderless)
+                }
                 Section("Find moments") {
-                    DatePicker("From",selection:$from,displayedComponents:.date)
-                    DatePicker("Through",selection:$through,displayedComponents:.date)
+                    DatePicker("From",selection:field(\.from),displayedComponents:.date)
+                    DatePicker("Through",selection:field(\.through),displayedComponents:.date)
                     Button("Suggest a Reel") {
-                        if shots.isEmpty { Task { await scan() } } else { confirm = true }
-                    }.disabled(Calendar.current.startOfDay(for:from) > through)
+                        if draft.marks.isEmpty { Task { await scan() } } else { confirm = true }
+                    }.disabled(Calendar.current.startOfDay(for:draft.from) > draft.through)
                     if busy { ProgressView() }
                     Text(status).font(.footnote)
-                    Text("AirDrop sends full original videos, including audio, metadata and footage outside your marks. Photos edits are bypassed.").font(.footnote).foregroundStyle(.secondary)
+                    if draft.marks.contains(where:{sources[$0.id] == nil}) {
+                        Button("Retry missing items") { Task { await reload() } }
+                    }
+                }
+                Section("Preview only") {
+                    Toggle("Mute original audio",isOn:field(\.muted))
+                    Toggle("Fade through black",isOn:field(\.fades))
+                    Text("AirDrop sends full original videos including audio, metadata and footage outside your marks. Photos edits are bypassed.").font(.footnote)
                 }
                 Section("Playback order · tap a thumbnail to edit") {
-                    ForEach(shots) { shot in
-                        HStack {
-                            Button {
-                                editing = shot.id
-                            } label: {
-                                Image(uiImage:shot.thumbnail).resizable().scaledToFill()
-                                    .frame(width:62,height:84).clipped().cornerRadius(7)
-                            }.buttonStyle(.borderless).accessibilityLabel("Edit shot")
-                            VStack(alignment:.leading) {
-                                Text(shot.video ? "Video" : "Photo").bold()
-                                Text(String(format:"%.2f s",shot.seconds))
-                                if shot.video { Text(String(format:"From %.2f s",shot.start)).font(.caption) }
-                            }
-                            Spacer()
-                            Toggle("Keep",isOn:Binding(get:{ shot.keep },set:{ value in
-                                if let i = shots.firstIndex(where:{$0.id == shot.id}) { shots[i].keep = value }
-                            })).labelsHidden().disabled(!shot.keep && kept.count >= 25)
+                    ForEach(draft.marks) { mark in row(mark) }
+                        .onMove { offsets,destination in
+                            var updated = draft
+                            updated.marks.move(fromOffsets:offsets,toOffset:destination)
+                            commit(updated)
                         }
-                    }.onMove { shots.move(fromOffsets:$0,toOffset:$1) }
                 }
             }
             .navigationTitle("Reel director")
-            .toolbar { EditButton() }
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement:.topBarLeading) {
+                    Button("Projects") { persist(); if saveError.isEmpty { dismiss() } }
+                }
+                ToolbarItem(placement:.topBarTrailing) { EditButton() }
+            }
             .safeAreaInset(edge:.bottom) {
-                Button(String(format:"Share full sources · %d shots · %.1f s",kept.count,kept.reduce(0){$0+$1.seconds})) {
-                    Task { await prepare() }
-                }.buttonStyle(.borderedProminent).disabled(kept.isEmpty).padding().background(.regularMaterial)
+                VStack {
+                    Text(String(format:"%d shots · %.1f s",draft.timeline.count,draft.timeline.last?.end ?? 0))
+                    HStack {
+                        Button("Play Reel") { preview = true }.buttonStyle(.borderedProminent)
+                        Button("Share full sources") { Task { await prepare() } }.buttonStyle(.bordered)
+                    }.disabled(!playable)
+                    if kept.count != draft.timeline.count {
+                        Text("Restore or deselect missing items first.").font(.caption)
+                    }
+                }.frame(maxWidth:.infinity).padding(.vertical,8).background(.regularMaterial)
             }
             .disabled(busy)
             .confirmationDialog("Replace this sequence?",isPresented:$confirm) {
                 Button("Rescan and replace edits",role:.destructive) { Task { await scan() } }
             }
-            .sheet(isPresented:Binding(get:{editing != nil},set:{if !$0 { editing = nil }})) {
-                if let i = shots.firstIndex(where:{$0.id == editing}) { TrimView(shot:$shots[i]) }
-            }
+            .sheet(item:$editing) { shot in TrimView(shot:shot,apply:apply) }
             .sheet(item:$package) { file in SharePackage(file:file) }
+            .fullScreenCover(isPresented:$preview) { ReelPlayback(project:draft,sources:sources) }
+            .task { if !draft.marks.isEmpty && sources.isEmpty { await reload() } }
+            .onChange(of:phase) { _,state in if state != .active { persist() } }
         }
     }
 
+    private func row(_ mark: Mark) -> some View {
+        HStack {
+            if let shot = resolve(mark) {
+                Button { editing = shot } label: {
+                    Image(uiImage:shot.thumbnail).resizable().scaledToFill()
+                        .frame(width:62,height:84).clipped().cornerRadius(7)
+                }.buttonStyle(.borderless).accessibilityLabel("Edit shot")
+                VStack(alignment:.leading) {
+                    Text(shot.video ? "Video" : "Photo").bold()
+                    Text(String(format:"%.2f s",shot.seconds))
+                    if shot.video { Text(String(format:"From %.2f s",shot.start)).font(.caption) }
+                }
+            } else { Text("Unavailable · \(mark.seconds, specifier: "%.2f") s") }
+            Spacer()
+            Toggle("Keep",isOn:Binding(get:{ mark.keep },set:{ value in
+                guard let i = draft.marks.firstIndex(where:{$0.id == mark.id}) else { return }
+                var updated = draft
+                updated.marks[i].keep = value
+                commit(updated)
+            })).labelsHidden().disabled(!mark.keep && draft.timeline.count >= 25)
+        }
+    }
+
+    @MainActor private func reload() async {
+        busy = true
+        defer { busy = false }
+        let assets = PHAsset.fetchAssets(withLocalIdentifiers:draft.marks.map(\.id),options:nil)
+        var loaded: [String:Shot] = [:]
+        for i in 0..<assets.count {
+            status = "Restoring \(i+1) of \(assets.count)"
+            let asset = assets.object(at:i)
+            guard let mark = draft.marks.first(where:{$0.id == asset.localIdentifier}),
+                  let image = await LocalMedia.photo(asset) else { continue }
+            var length = 0.0
+            if asset.mediaType == .video {
+                guard let source = await LocalMedia.video(asset),
+                      let duration = try? await source.load(.duration),
+                      duration.seconds + 0.001 >= mark.start + mark.seconds else { continue }
+                length = duration.seconds
+            }
+            loaded[mark.id] = Shot(asset:asset,thumbnail:image,score:0,sourceLength:length)
+        }
+        for mark in draft.marks { sources[mark.id] = loaded[mark.id] }
+        status = "Restored \(loaded.count) of \(draft.marks.count). Changes save on this iPhone."
+    }
     @MainActor private func scan() async {
         busy = true
         defer { busy = false }
@@ -164,7 +275,7 @@ struct ReelPicker: View {
             status = "Allow Photos access in Settings to find moments."
             return
         }
-        let assets = LocalMedia.candidates(from:from,through:through)
+        let assets = LocalMedia.candidates(from:draft.from,through:draft.through)
         var ranked: [Shot] = []
         for (index,asset) in assets.enumerated() {
             status = "Reviewing \(index+1) of \(assets.count)"
@@ -178,7 +289,11 @@ struct ReelPicker: View {
             selected.insert(opener,at:0)
         }
         for i in selected.indices { selected[i].keep = true }
-        shots = selected + ranked.dropFirst(15)
+        let shots = selected + ranked.dropFirst(15)
+        for shot in shots { sources[shot.id] = shot }
+        var updated = draft
+        updated.marks = shots.map { Mark(id:$0.id,keep:$0.keep,start:$0.start,seconds:$0.seconds) }
+        commit(updated)
         status = "\(selected.count) suggested. \(assets.count-ranked.count) unavailable. Use Edit to reorder, switches to keep or drop. Up to 25 shots."
     }
 
@@ -194,7 +309,8 @@ struct ReelPicker: View {
 }
 
 struct TrimView: View {
-    @Binding var shot: Shot
+    @State var shot: Shot
+    let apply: (Shot) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var player: AVPlayer?
     var body: some View {
@@ -219,7 +335,7 @@ struct TrimView: View {
                 Slider(value:$shot.seconds,in:0.1...max(0.101,shot.video ? min(60,shot.sourceLength-shot.start) : 10))
                     .onChange(of:shot.seconds) { _, _ in seek() }
             }
-            .toolbar { Button("Done") { dismiss() } }
+            .toolbar { Button("Done") { apply(shot); dismiss() } }
             .task {
                 if shot.video, let asset = await LocalMedia.video(shot.asset) {
                     player = AVPlayer(playerItem:AVPlayerItem(asset:asset))

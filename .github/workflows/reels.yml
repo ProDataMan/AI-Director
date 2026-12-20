@@ -33,6 +33,7 @@ jobs:
           output = subprocess.check_output(["swift","Reels/VisionLabels.swift"],input=json.dumps(payload).encode())
           assert isinstance(json.loads(output)["test.jpg"],list)
           PYTHON
+      - run: swiftc Reels/Draft.swift Reels/CheckDraft.swift -o /tmp/check-draft && /tmp/check-draft
       - run: xcodebuild -project Reels/ReelDirector.xcodeproj -target ReelDirector -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO build
       - name: Verify the phone archive with the Mac importer
         working-directory: Reels
