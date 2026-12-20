@@ -2,7 +2,17 @@ import SwiftUI
 
 @main
 struct DirectorApp: App {
-    var body: some Scene { WindowGroup { Projects() } }
+    var body: some Scene {
+        WindowGroup {
+            #if targetEnvironment(simulator)
+            if ProcessInfo.processInfo.arguments.contains("--test-reel-scan") {
+                ReelPicker(project:ReelDraft(name:"CI test",from:Date(timeIntervalSince1970:0),through:Date().addingTimeInterval(86400)))
+            } else { Projects() }
+            #else
+            Projects()
+            #endif
+        }
+    }
 }
 
 struct Projects: View {

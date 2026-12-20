@@ -263,7 +263,14 @@ struct ReelPicker: View {
             .sheet(item:$editing) { shot in TrimView(shot:shot,apply:apply) }
             .sheet(item:$package) { file in SharePackage(file:file) }
             .fullScreenCover(isPresented:$preview) { ReelPlayback(project:draft,sources:sources) }
-            .task { if !draft.marks.isEmpty && sources.isEmpty { await reload() } }
+            .task {
+                if !draft.marks.isEmpty && sources.isEmpty { await reload() }
+                #if targetEnvironment(simulator)
+                if ProcessInfo.processInfo.arguments.contains("--test-reel-scan") && draft.marks.isEmpty {
+                    await runSmokeTest()
+                }
+                #endif
+            }
             .onChange(of:phase) { _,state in if state != .active { persist() } }
         }
     }
@@ -298,6 +305,26 @@ struct ReelPicker: View {
             }
         }
     }
+
+    #if targetEnvironment(simulator)
+    @MainActor private func runSmokeTest() async {
+        await scan()
+        var report = "FAIL " + status
+        if playable && sources.count >= 3 && draft.stories?.others.count == 2 {
+            var copy = draft
+            copy.select(.energy)
+            commit(copy)
+            if let restored = try? DraftStore.local.read().drafts.first(where: { $0.id == draft.id }),
+               restored.stories?.active == .energy, restored.timeline.count == draft.timeline.count {
+                preview = true
+                try? await Task.sleep(for:.seconds(2))
+                report = "PASS simulator scanned media, saved three options, restored selected option and requested preview"
+            }
+        }
+        let path = URL.documentsDirectory.appendingPathComponent("scan-check.txt")
+        try? report.write(to:path,atomically:true,encoding:.utf8)
+    }
+    #endif
 
     private func row(_ mark: Mark) -> some View {
         HStack {

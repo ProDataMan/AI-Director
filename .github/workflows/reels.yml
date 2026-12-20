@@ -34,7 +34,7 @@ jobs:
           assert isinstance(json.loads(output)["test.jpg"],list)
           PYTHON
       - run: swiftc Reels/Creative.swift Reels/Draft.swift Reels/CheckDraft.swift -o /tmp/check-draft && /tmp/check-draft
-      - run: xcodebuild -project Reels/ReelDirector.xcodeproj -target ReelDirector -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO build
+      - run: xcodebuild -project Reels/ReelDirector.xcodeproj -target ReelDirector -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO SYMROOT="$PWD/Reels/build" build
       - name: Verify the phone archive with the Mac importer
         working-directory: Reels
         run: |
@@ -51,3 +51,4 @@ jobs:
           plan = execute(manifest.parent,root,'handoff',{})
           assert [(s['file'],s['start'],s['seconds']) for s in plan['shots']] == [('001.jpg',0,3.5),('002.mov',1.5,1.25)]
           PYTHON
+      - run: bash Reels/simulator_check.sh
