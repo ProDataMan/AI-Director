@@ -50,9 +50,9 @@ def main():
     cli = argparse.ArgumentParser()
     cli.add_argument('--root',type=Path,default=Path.home()/'Videos'/'AI Director')
     commands = cli.add_subparsers(dest='action',required=True)
-    for mode in ('edit','queue','work','receive','return'):
+    for mode in ('edit','queue','work','receive','return','resolve'):
         sub = commands.add_parser(mode)
-        if mode in ('edit','queue','return'):
+        if mode in ('edit','queue','return','resolve'):
             sub.add_argument('path',type=Path)
         if mode in ('receive','return'):
             sub.add_argument('--address',required=True)
@@ -68,6 +68,12 @@ def main():
     base.mkdir(parents=True,exist_ok=True)
     if args.action=='edit':
         serve(args.path.resolve(strict=True),base/'Edits',not args.headless)
+    elif args.action=='resolve':
+        from linux_resolve import convert
+        source = convert(args.path,base)
+        plan = execute(source,base,'handoff',{})
+        result = execute(source,base/'Edits','render',plan)
+        print(base/'Edits'/result['id']/'Sources.fcpxml')
     elif args.action=='queue':
         print(enqueue(base,args.path,args.look))
     elif args.action=='work':

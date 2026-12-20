@@ -137,3 +137,5 @@ Append date and revision, goal and decision, affected files, test commands and r
 ### 2026-12-19 · Linux core checkpoint
 
 - From 0eb6604 on integration/social-studio-v0.2. Baseline 20 tests and six edits passed. Linux transport, queue and optional BlueZ discovery with iOS scan added. Python 3.13 local TLS round trip, wrong key and queue tests passed. Await hosted builds. Physical Bluetooth and phone interoperability untested.
+
+- Added Debian setup, Ansible host dependencies, isolated Docker Compose worker and full-length DNxHR/PCM intermediate generation. Four Linux-specific tests passed on Python 3.13. Added hosted Swift-to-Python protocol check, pending CI.

@@ -72,4 +72,8 @@ jobs:
           plan = execute(manifest.parent,root,'handoff',{})
           assert [(s['file'],s['start'],s['seconds']) for s in plan['shots']] == [('001.jpg',0,3.5),('002.mov',1.5,1.25)]
           PYTHON
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: cd Reels && swiftc Nearby.swift CheckLinux.swift -o /tmp/check-linux && python check_peer.py
       - run: bash Reels/simulator_check.sh

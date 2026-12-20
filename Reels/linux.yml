@@ -1,0 +1,19 @@
+- name: Prepare a Debian 13 editing host
+  hosts: editors
+  become: true
+  tasks:
+    - name: Install free local dependencies
+      ansible.builtin.apt:
+        name: [python3, ffmpeg, fonts-dejavu-core, avahi-daemon, avahi-utils, qrencode, bluez, python3-dbus, python3-gi]
+        state: present
+        update_cache: true
+        cache_valid_time: 86400
+    - name: Start discovery service
+      ansible.builtin.service:
+        name: avahi-daemon
+        enabled: true
+        state: started
+    - name: Check Python transfer support
+      ansible.builtin.command:
+        argv: [/usr/bin/python3, -c, "import ssl; assert getattr(ssl,'HAS_PSK',False)"]
+      changed_when: false

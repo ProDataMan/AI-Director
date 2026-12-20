@@ -31,7 +31,7 @@ struct SendView: View {
                     }
                     SecureField("Temporary pairing key",text:$key)
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
-                    Text("Keep the desktop service open and both devices awake. Only use the key shown on your own Mac.")
+                    Text("Keep the desktop service open and both devices awake. Only use the key shown on your own computer.")
                     Button("Forget key") { key = "" }
                 }.disabled(working)
                 Section(receiving ? "2 · Receive video from" : "2 · Send project to") {
@@ -69,7 +69,7 @@ struct SendView: View {
             }
             .onAppear { browse() }
             .onDisappear { radio.stop(); browser?.cancel(); task?.cancel() }
-            .confirmationDialog(receiving ? "Download the selected Mac video into this app?" : "Send \(shots.count) items including JPEG photos, full videos, audio and metadata?",isPresented:Binding(
+            .confirmationDialog(receiving ? "Download the selected desktop video into this app?" : "Send \(shots.count) items including JPEG photos, full videos, audio and metadata?",isPresented:Binding(
                 get:{selected != nil},set:{ if !$0 { selected = nil } }), presenting:selected) { endpoint in
                 Button(receiving ? "Receive video" : "Send approved project") { task = Task { await send(endpoint) } }
             }

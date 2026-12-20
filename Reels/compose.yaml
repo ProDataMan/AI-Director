@@ -1,0 +1,13 @@
+services:
+  worker:
+    build: .
+    user: "${STUDIO_UID:?export STUDIO_UID}:${STUDIO_GID:?export STUDIO_GID}"
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - type: bind
+        source: ${STUDIO_ROOT:?export STUDIO_ROOT}
+        target: ${STUDIO_ROOT}
+    command: ["--root", "${STUDIO_ROOT}", "work"]

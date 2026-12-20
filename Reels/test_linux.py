@@ -79,3 +79,23 @@ class Peer(unittest.TestCase):
             items[0]['name']='../001.mov'
             with self.assertRaises(ValueError):
                 self.exchange(lambda s:peer.accept(s,root),lambda s:peer.send(s,items))
+
+
+class Intermediates(unittest.TestCase):
+    def test_full_handles(self):
+        from linux_resolve import convert
+        from phone_export import probe
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            movie = base/'camera.mov'
+            run('-f','lavfi','-i','testsrc2=s=640x360:r=30:d=2','-f','lavfi','-i','sine=duration=2',
+                '-c:v','libx264','-c:a','aac',str(movie))
+            before = movie.read_bytes()
+            (base/'shots.json').write_text('[{"file":"camera.mov","start":0.5,"seconds":1}]')
+            result = convert(base,base)
+            video,sound = probe(result/'001.mov')
+            self.assertTrue(sound)
+            self.assertEqual(video['codec_name'],'dnxhd')
+            self.assertAlmostEqual(float(video['duration']),2,places=2)
+            self.assertEqual(json.loads((result/'shots.json').read_text())[0]['start'],.5)
+            self.assertEqual(movie.read_bytes(),before)
