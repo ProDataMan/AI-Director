@@ -11,6 +11,8 @@ enum CheckDraft {
                          Mark(id:"hidden",keep:false,start:1,seconds:45),
                          Mark(id:"movie",keep:true,start:8,seconds:7)]
         project.fades = true
+        project.referenceID = "test-recording"
+        project.editBrief = "Slow motion opening"
         try store.save(project)
         let loaded = try store.read()
         precondition(loaded.drafts == [project])

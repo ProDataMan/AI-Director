@@ -67,7 +67,8 @@ struct Nearby {
             guard size > 0, size <= 64 * 1024 * 1024 * 1024,
                   digest.utf8.count == 64, digest.utf8.allSatisfy({ (48...57).contains($0) || (97...102).contains($0) }),
                   name.range(of:#"^(00[1-9]|01[0-9]|02[0-5])\.(jpg|mov|mp4|m4v)\z"#,options:.regularExpression) != nil
-                    || (["shots.json","directions.json"].contains(name) && size <= 65536)
+                    || name == "reference.bin"
+                    || (["shots.json","directions.json","brief.json"].contains(name) && size <= 65536)
             else { throw LinkError.invalid }
         }
     }

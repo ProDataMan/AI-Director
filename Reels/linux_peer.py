@@ -83,17 +83,17 @@ def digest(path):
 def accept(s,root):
     from director import execute
     items = receive(s)
-    require(isinstance(items,list) and 2<=len(items)<=27)
+    require(isinstance(items,list) and 2<=len(items)<=29)
     names = set()
     for item in items:
         require(isinstance(item,dict))
         name,size,sha = (item.get(k) for k in ('name','size','digest'))
         require(isinstance(name,str) and name not in names and type(size) is int and size>0)
         require(isinstance(sha,str) and re.fullmatch('[0-9a-f]{64}',sha))
-        if name in ('shots.json','directions.json'):
+        if name in ('shots.json','directions.json','brief.json'):
             require(size<=65536)
         else:
-            require(re.fullmatch(r'(00[1-9]|01[0-9]|02[0-5])\.(jpg|mov|mp4|m4v)',name) and size<=64*1024**3)
+            require((name=='reference.bin' or re.fullmatch(r'(00[1-9]|01[0-9]|02[0-5])\.(jpg|mov|mp4|m4v)',name)) and size<=64*1024**3)
         names.add(name)
     require('shots.json' in names)
     cache = root/'.cache'
@@ -120,7 +120,7 @@ def accept(s,root):
                 raise ValueError('Checksum mismatch')
             shutil.copyfile(path,stage/item['name'])
         plan = execute(stage,root,'handoff',{})
-        require({x['file'] for x in plan['shots']} == names-{'shots.json','directions.json'})
+        require({x['file'] for x in plan['shots']} == names-{'shots.json','directions.json','reference.bin','brief.json'})
         require(all(x['effect']=='cut' for x in plan['shots']))
         stage.rename(target)
     send(s,'saved')

@@ -27,10 +27,13 @@ select,input[type=text],#words{max-width:100%;padding:8px;border-radius:8px}#stu
 <a id="edit" hidden>Open editor ↗</a><button class="primary" id="render" disabled>Render selected looks</button></div>
 <small>Batch uses the saved phone cuts. Use Open editor for manual edits and Resolve timelines.</small>
 <details id="studioStyle"><summary>Style an alternate cut</summary>
+<label>Creative direction<textarea id="brief" maxlength="500" rows="3" style="width:100%;margin:8px 0" placeholder="Slow motion intro, put SEATTLE behind me, fade, end with @myhandle"></textarea></label>
+<button id="interpret">Preview instructions</button><p id="reading" role="status"></p>
+<small>Only recognized instructions apply. Select music for beat sync. Mac-only title effects use animated text on Linux in automatic mode.</small>
 <p>Put local clips or recipes in References and soundtracks in Music under AI Director. Refresh projects after adding files.</p>
 <div class="row"><label>Reference <select id="reference"></select></label><label>Music <select id="music"></select></label></div>
 <div class="row"><input aria-label="Opening title" placeholder="Optional opening title" id="words" maxlength="80">
-<select aria-label="Title treatment" id="treatment"><option value="pop">Animated words</option><option value="depth">Behind a person · Mac</option><option value="surface">Perspective · Mac</option></select>
+<select aria-label="Title treatment" id="treatment"><option value="auto">From brief</option><option value="pop">Animated words</option><option value="depth">Behind a person · Mac</option><option value="surface">Perspective · Mac</option></select>
 <button id="style" disabled>Render styled cut</button></div><small>Retimes a copy. Music replaces camera audio. Without music the cut is silent.</small></details>
 <div role="status" id="note"></div></article>
 <article><div class="row"><h2>Render queue</h2><button id="resume">Run pending jobs</button></div><div id="jobs"></div></article>
@@ -107,6 +110,12 @@ async function projects(){
   if(p.shots)img.src='/desk/poster/'+p.id
   button.append(img,text);$('projects').append(button)
   button.onclick=()=>{
+   $('brief').value=p.brief||'';$('reading').textContent=''
+   $('reference').querySelector('option[value="attached"]')?.remove()
+   if(p.attached)$('reference').add(new Option('Attached phone recording','attached'))
+   $('reference').value=p.attached?'attached':''
+   $('words').value='';$('treatment').value='auto'
+   if(p.brief||p.attached)$('studioStyle').open=true
    chosen=p;for(const b of document.querySelectorAll('.project'))b.setAttribute('aria-pressed',b===button)
    $('title').textContent=p.shots?'Create your cuts':'Review media'
    $('info').textContent=p.shots?p.shots+' shots · '+p.duration+' seconds · 1080 × 1920':'Open the editor to build a shot list.'
@@ -118,7 +127,7 @@ async function projects(){
 async function action(action,id){
  try{
   error='';busy=true;controls()
-  await request('action',{action,id,reference:$('reference').value,music:$('music').value,title:$('words').value,mode:$('treatment').value,directed:$('directed').checked,project:chosen?.id,workers:Number($('workers').value),audio:$('audio').checked,looks:Array.from(document.querySelectorAll('#looks input:checked'),x=>x.value)})
+  await request('action',{action,id,brief:$('brief').value,reference:$('reference').value,music:$('music').value,title:$('words').value,mode:$('treatment').value,directed:$('directed').checked,project:chosen?.id,workers:Number($('workers').value),audio:$('audio').checked,looks:Array.from(document.querySelectorAll('#looks input:checked'),x=>x.value)})
  }catch(e){error=e.message}
  await refresh()
 }
@@ -171,6 +180,15 @@ async function refresh(){
  }catch(e){$('note').textContent=e.message}
 }
 $('sync').onclick=()=>document.querySelectorAll('video').forEach(v=>{v.currentTime=0;v.muted=true;v.play()})
+$('brief').oninput=()=>$('reading').textContent=''
+$('interpret').onclick=async()=>{
+ const value=$('brief').value
+ try{
+  const p=await request('interpret',{brief:value})
+  const cues=[p.grade,p.motion&&(p.motion+(p.openingOnly?' opening':'')),p.effect,p.title&&(p.mode+' title · '+p.title),p.ending&&('End · '+p.ending),p.mute?'Silent':p.sync?'Beat sync · choose music':''].filter(Boolean)
+  if(value===$('brief').value)$('reading').textContent=cues.join(' / ')||'No recognized cues. Automatic styling applies.'
+ }catch(e){$('reading').textContent=e.message}
+}
 $('style').onclick=()=>action('style')
 $('render').onclick=()=>action('render');$('resume').onclick=()=>action('resume')
 $('refresh').onclick=()=>projects().catch(e=>$('note').textContent=e.message)

@@ -22,6 +22,8 @@ with tempfile.TemporaryDirectory() as tmp, socket.create_server(('::1',0),family
                 peer.authenticate(stream,key)
                 if i==0:
                     folder = peer.accept(stream,Path(tmp))
+                    assert (folder/"reference.bin").read_bytes()==b"reference"
+                    assert (folder/"brief.json").is_file()
                 elif i==1:
                     peer.offer(stream,folder/'001.mov')
                 else:

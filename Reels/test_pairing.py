@@ -70,6 +70,8 @@ class Transfers(unittest.TestCase):
                 key = start('receive')
                 self.assertNotEqual(first,key)
                 files = {f.name:f.read_bytes() for f in src.iterdir()}
+                files["reference.bin"] = files["001.mov"]
+                files["brief.json"] = b'{"text":"pixelate"}'
                 with connect(key) as s:
                     peer.send(s,[dict(name=k,size=len(v),digest=hashlib.sha256(v).hexdigest())
                                  for k,v in files.items()])

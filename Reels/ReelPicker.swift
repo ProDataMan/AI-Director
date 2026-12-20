@@ -1,3 +1,4 @@
+import PhotosUI
 import SwiftUI
 import Photos
 import Vision
@@ -207,6 +208,7 @@ struct ReelPicker: View {
                         }.disabled(history.future.isEmpty)
                     }.buttonStyle(.borderless)
                 }
+                StyleShelf(reference:field(\.referenceID),brief:field(\.editBrief))
                 Section("Find moments") {
                     TextField("Try: 30-second energetic sushi reel",text:Binding(
                         get:{draft.prompt ?? ""},set:{field(\.prompt).wrappedValue = $0}),axis:.vertical)
@@ -271,7 +273,7 @@ struct ReelPicker: View {
                 Button("Rescan and replace edits",role:.destructive) { Task { await scan() } }
             }
             .sheet(item:$editing) { shot in TrimView(shot:shot,apply:apply) }
-            .sheet(isPresented:$nearby) { SendView(shots:kept,directions:draft.directions,key:$pairingKey) }
+            .sheet(isPresented:$nearby) { SendView(shots:kept,directions:draft.directions,key:$pairingKey,referenceID:draft.referenceID,editBrief:draft.editBrief) }
             .sheet(item:$package) { file in SharePackage(file:file) }
             .fullScreenCover(isPresented:$preview) { ReelPlayback(project:draft,sources:sources) }
             .task {
@@ -424,7 +426,10 @@ struct ReelPicker: View {
             status = "Allow Photos access in Settings to find moments."
             return
         }
-        let assets = LocalMedia.candidates(from:draft.from,through:draft.through)
+        let saved = StyleShelf.names()
+        let assets = LocalMedia.candidates(from:draft.from,through:draft.through).filter {
+            $0.localIdentifier != draft.referenceID && saved[$0.localIdentifier] == nil
+        }
         let brief = Brief(draft.prompt ?? "",choice:draft.profileChoice ?? .auto)
         var ranked: [Shot] = []
         for (index,asset) in assets.enumerated() {
@@ -467,7 +472,7 @@ struct ReelPicker: View {
         defer { busy = false }
         status = "Copying full sources and recording your edit points…"
         do {
-            package = try await Transfer.make(kept,directions:draft.directions)
+            package = try await Transfer.make(kept,directions:draft.directions,referenceID:draft.referenceID,editBrief:draft.editBrief)
             status = "Choose AirDrop and your nearby Mac in the share sheet."
         } catch { status = "Export stopped. Check local availability and free space. " + error.localizedDescription }
     }
@@ -514,5 +519,72 @@ struct TrimView: View {
         player?.pause()
         player?.currentItem?.forwardPlaybackEndTime = CMTime(seconds:shot.start+shot.seconds,preferredTimescale:600)
         player?.seek(to:CMTime(seconds:shot.start,preferredTimescale:600),toleranceBefore:.zero,toleranceAfter:.zero)
+    }
+}
+
+private struct StyleShelf: View {
+    @Binding var reference:String?
+    @Binding var brief:String?
+    @State private var selection:PhotosPickerItem?
+    @State private var label = ""
+    @State private var notice = ""
+    @State private var library = StyleShelf.names()
+    static func names() -> [String:String] {
+        UserDefaults.standard.dictionary(forKey:"studio.referenceNames") as? [String:String] ?? [:]
+    }
+    private func save() {
+        UserDefaults.standard.set(library,forKey:"studio.referenceNames")
+    }
+    var body:some View {
+        Section("Creative direction") {
+            TextField("Slow motion intro, title Seattle, end with @handle",text:Binding(
+                get:{brief ?? ""},set:{brief = String($0.prefix(500))}),axis:.vertical)
+            DisclosureGroup("Reference library") {
+                TextField("Name this style",text:$label)
+                PhotosPicker("Choose video from Photos",selection:$selection,matching:.videos,photoLibrary:.shared())
+                    .onChange(of:selection) { _,item in
+                        guard let item else { return }
+                        selection = nil
+                        Task { await attach(item) }
+                    }
+                ForEach(library.keys.sorted(),id:\.self) { id in
+                    HStack {
+                        Button {
+                            reference = id
+                        } label: {
+                            Label(library[id] ?? "Style",systemImage:reference == id ? "checkmark.circle.fill" : "film")
+                        }
+                        Spacer()
+                        Button("Forget",role:.destructive) {
+                            if reference == id { reference = nil }
+                            library.removeValue(forKey:id)
+                            save()
+                        }
+                    }.buttonStyle(.borderless)
+                }
+                if !notice.isEmpty { Text(notice).font(.caption) }
+            }
+            if let id = reference {
+                Text("Attached · " + (library[id] ?? "Saved project reference"))
+                Text("Sharing sends this entire original recording, including sound and metadata, separately from your shots. Keep it on this phone and outside the sequence.").font(.caption)
+                Button("Detach reference") { reference = nil }
+            }
+            Text("Use Style an alternate cut on the desktop to apply these choices.").font(.caption)
+        }
+    }
+    @MainActor private func attach(_ item:PhotosPickerItem) async {
+        let auth = await PHPhotoLibrary.requestAuthorization(for:.readWrite)
+        guard auth == .authorized || auth == .limited, let id = item.itemIdentifier,
+              let asset = PHAsset.fetchAssets(withLocalIdentifiers:[id],options:nil).firstObject,
+              asset.mediaType == .video else {
+            notice = "Allow Photos access to this recording and select it again."
+            return
+        }
+        let name = label.trimmingCharacters(in:.whitespacesAndNewlines)
+        library[id] = name.isEmpty ? "Style \(library.count+1)" : String(name.prefix(60))
+        save()
+        reference = id
+        label = ""
+        notice = ""
     }
 }

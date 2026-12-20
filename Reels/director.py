@@ -226,16 +226,20 @@ def serve(folder, output, launch=False, hub=None):
             if (self.headers.get("Host") != address or
                     self.headers.get("Origin") not in (None,"http://"+address) or
                     self.headers.get_content_type() != "application/json" or
-                    not (hub and self.path in ("/desk/action","/desk/pair")) and self.path not in ("/v1/recommend","/v1/handoff","/v1/stories","/v1/render","/v1/thumbnail","/v1/restore")):
+                    not (hub and self.path in ("/desk/action","/desk/pair","/desk/interpret")) and self.path not in ("/v1/recommend","/v1/handoff","/v1/stories","/v1/render","/v1/thumbnail","/v1/restore")):
                 return self.send_error(403)
             try:
                 size = int(self.headers.get("Content-Length","0"))
                 if not 0 < size <= 65536:
                     raise ValueError("Invalid request size")
                 body = json.loads(self.rfile.read(size))
-                if hub and self.path in ('/desk/action','/desk/pair'):
+                if hub and self.path in ('/desk/action','/desk/pair','/desk/interpret'):
                     if self.headers.get('Origin')!='http://'+address:
                         return self.send_error(403)
+                    if self.path=='/desk/interpret':
+                        from brief import parse
+                        plan = parse(body.get('brief') if isinstance(body,dict) else None)
+                        return self.reply(200,json.dumps(plan).encode())
                     if self.path=='/desk/pair':
                         return self.reply(200,json.dumps(hub.pairing.handle(body)).encode())
                     hub.action(body)

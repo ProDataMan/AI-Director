@@ -8,6 +8,7 @@ import subprocess
 import tempfile
 
 import audio_tools
+import brief
 import finish
 from creative_plan import analyze
 from director import execute
@@ -100,7 +101,13 @@ def schedule(shots,cues,recipe,beats):
     return cuts
 
 
-def render(folder,out,reference=None,music=None,title='',mode='pop'):
+def render(folder,out,reference=None,music=None,title='',mode='pop',instructions=''):
+    plan = brief.parse(instructions)
+    title = title or plan['title']
+    if plan['mute']:
+        music = None
+    if plan['sync'] and not music and not plan['mute']:
+        raise ValueError('Select a soundtrack to synchronize beats')
     if mode not in ('pop','depth','surface') or len(title)>80:
         raise ValueError('Check title and placement')
     shots = execute(folder,out,'handoff',{}).get('shots',[])
@@ -123,6 +130,9 @@ def render(folder,out,reference=None,music=None,title='',mode='pop'):
             beats = [round(float(r['seconds'])*30) for r in csv.DictReader(f)]
     cues = [analyze(folder/s['file'],s['start'],s['seconds']) for s in shots]
     cuts = schedule(shots,cues,recipe,beats)
+    if instructions:
+        brief.apply(cuts,cues,plan,beats)
+        (out/'Direction.json').write_text(json.dumps(dict(plan,mode=mode,title=title),indent=2))
     total = sum(c['frames'] for c in cuts)
     (out/'StyleEdit.json').write_text(json.dumps(dict(fps=30,cuts=cuts,beats=beats),indent=2))
     with tempfile.TemporaryDirectory(dir=out) as tmp:
@@ -136,6 +146,10 @@ def render(folder,out,reference=None,music=None,title='',mode='pop'):
             vf = (f"fps=30,trim=end_frame={n},settb=AVTB,setpts='({curve})*{m}/{n}/(30*TB)',"
                   f"tpad=stop_mode=clone:stop_duration=1,fps=30,trim=end_frame={m},{finish.FIT},"
                   +effects[c['effect']])
+            if plan['grade']=='cinematic':
+                vf += ',eq=contrast=1.08:saturation=0.87'
+            elif plan['grade']=='vivid':
+                vf += ',eq=contrast=1.04:saturation=1.18'
             run('-filter_complex_threads','1','-filter_threads','1',*args,'-i',str(src),'-an',
                 '-vf',vf,'-frames:v',str(m),*finish.ENCODE,'-bf','0',str(work/f'{i}.mp4'))
             parts.append(f"file '{i}.mp4'")
@@ -157,6 +171,18 @@ def render(folder,out,reference=None,music=None,title='',mode='pop'):
         ass = out/'Pop.ass'
         y = {'upper':405,'middle':925,'lower':1380}[cuts[0]['titleBand']]
         ass.write_text(ass.read_text().replace(r'{\fad',r'{\an5\pos(540,'+str(y)+r')\fad'))
+        finish.burn(result,out)
+        result = out/'Captioned.mp4'
+    if plan['ending']:
+        sub = out/'Ending.srt'
+        def stamp(ms):
+            return f'00:{ms//60000:02}:{ms//1000%60:02},{ms%1000:03}'
+        end = total*1000//30
+        sub.write_text(f"1\n{stamp(max(end//2,end-1800))} --> {stamp(end)}\n{plan['ending']}\n")
+        if result.name=='Captioned.mp4':
+            result = result.rename(out/'Opening.mp4')
+            (out/'Pop.ass').rename(out/'Opening.ass')
+        finish.captions(sub,out)
         finish.burn(result,out)
         result = out/'Captioned.mp4'
     count = int(subprocess.check_output(['ffprobe','-v','error','-select_streams','v:0',

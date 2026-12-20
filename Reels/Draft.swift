@@ -11,6 +11,8 @@ struct ReelDraft: Codable, Identifiable, Equatable {
     var id = UUID()
     var name: String
     var prompt: String?
+    var referenceID: String?
+    var editBrief: String?
     var profileChoice: Profile?
     var stories: StorySet?
     var feedback: [String:Double]?

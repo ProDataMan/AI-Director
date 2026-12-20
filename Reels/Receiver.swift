@@ -48,7 +48,7 @@ actor Inbox {
         let items = try await link.receive([Nearby.Item].self)
         handshake.cancel()
         let names = Set(items.map { $0.name })
-        guard (2...27).contains(items.count), names.count == items.count, names.contains("shots.json")
+        guard (2...29).contains(items.count), names.count == items.count, names.contains("shots.json")
             else { throw LinkError.invalid }
         for item in items { try item.check() }
         let fm = FileManager.default
@@ -86,7 +86,7 @@ actor Inbox {
         }
         let entries = try JSONDecoder().decode([PackageWriter.Entry].self,
             from:Data(contentsOf:stage.appendingPathComponent("shots.json")))
-        guard (1...25).contains(entries.count), Set(entries.map { $0.file }) == names.subtracting(["shots.json","directions.json"]),
+        guard (1...25).contains(entries.count), Set(entries.map { $0.file }) == names.subtracting(["shots.json","directions.json","brief.json","reference.bin"]),
               entries.allSatisfy({ $0.start >= 0 && $0.seconds > 0 && $0.seconds <= 60 && $0.effect == "cut" })
         else { throw LinkError.invalid }
         let destination = root.appendingPathComponent("Reel-"+id)

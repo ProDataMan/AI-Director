@@ -16,6 +16,7 @@ import threading
 import time
 import uuid
 import style_recipe
+import brief
 
 import portable
 from pairing import Pairing
@@ -77,7 +78,7 @@ class Workspace:
                 folder = self.folder(key)
                 plan = execute(folder,self.base,'handoff',{})
                 shots = plan.get('shots',[])
-                rows.append(dict(id=key,name=folder.name,shots=len(shots),
+                rows.append(dict(id=key,name=folder.name,shots=len(shots),**brief.attachment(folder),
                                  duration=round(sum(s['seconds'] for s in shots),2)))
             except (OSError,ValueError):
                 rows.append(dict(id=key,name='Check missing media or shots.json',shots=0,duration=0))
@@ -181,9 +182,20 @@ class Workspace:
             raise ValueError('Choose one or two workers')
         if op=='style':
             folder = self.folder(str(data.get('project')))
-            reference = self.style_input('References',data.get('reference'))
+            if data.get('reference')=='attached':
+                if not brief.attachment(folder)['attached']:
+                    raise ValueError('Missing phone reference')
+                reference = folder/'reference.bin'
+            else:
+                reference = self.style_input('References',data.get('reference'))
+            instructions = data.get('brief','')
+            plan = brief.parse(instructions)
             music = self.style_input('Music',data.get('music'))
             title,mode = data.get('title',''),data.get('mode','pop')
+            if mode=='auto':
+                mode = plan['mode'] if sys.platform=='darwin' else 'pop'
+            if plan['sync'] and not music and not plan['mute']:
+                raise ValueError('Select music for beat sync or edit the brief.')
             if not isinstance(title,str) or len(title)>80 or mode not in ('pop','depth','surface'):
                 raise ValueError('Choose a title treatment and up to 80 characters')
             if title and mode!='pop' and sys.platform!='darwin':
@@ -211,7 +223,7 @@ class Workspace:
                 if op=='style':
                     self.note = 'Analyzing and rendering a separate styled edit…'
                     out = self.styles/uuid.uuid4().hex
-                    cuts = style_recipe.render(folder,out,reference,music,title.strip(),mode)
+                    cuts = style_recipe.render(folder,out,reference,music,title.strip(),mode,instructions)
                     if reference and reference.suffix.lower()!='.json':
                         shutil.copyfile(out/'Recipe.json',self.base/'References'/(out.name+'.json'))
                     (out/'complete').write_text(str(len(cuts)))

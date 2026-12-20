@@ -51,6 +51,7 @@ class Dashboard(unittest.TestCase):
                 try:
                     self.assertIn(b'Open',server.stdout.readline())
                     self.assertIn(b'Render queue',request('/'))
+                    self.assertEqual(request("/desk/interpret",dict(brief="vivid, fade"))["grade"],"vivid")
                     project, = request('/desk/projects')
                     key = project['id']
                     self.assertTrue(request('/desk/poster/'+key).startswith(b'\xff\xd8'))

@@ -5,6 +5,8 @@ struct SendView: View {
     let shots:[Shot]
     let directions:[Cue]
     @Binding var key:String
+    var referenceID:String? = nil
+    var editBrief:String? = nil
     var receiving = false
     @State private var reviewBatch = false
     @State private var fraction = 0.0
@@ -135,7 +137,7 @@ struct SendView: View {
                 return
             }
             message = "Preparing local copies…"
-            let folder = try await Transfer.stage(shots,directions:directions)
+            let folder = try await Transfer.stage(shots,directions:directions,referenceID:referenceID,editBrief:editBrief)
             defer { try? FileManager.default.removeItem(at:folder) }
             try Task.checkCancellation()
             message = "Checking the desktop cache and transferring missing data…"

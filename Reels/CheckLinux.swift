@@ -17,6 +17,8 @@ struct CheckLinux {
         func connect() throws -> Wire {
             Wire(NWConnection(host:"::1",port:port,using:try Nearby.parameters(key,loopback:true)))
         }
+        try Data("reference".utf8).write(to:root.appendingPathComponent("reference.bin"))
+        try Data(#"{"text":"fade"}"#.utf8).write(to:root.appendingPathComponent("brief.json"))
         let upload = try await connect().upload(root,key:key)
         precondition(upload > bytes.count)
         let received = try await connect().download(to:root,key:key) { _,_ in }
