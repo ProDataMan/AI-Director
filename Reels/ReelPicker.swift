@@ -119,7 +119,10 @@ enum LocalMedia {
         options.fetchLimit = 100
         let result = PHAsset.fetchAssets(with: options)
         return result.objects(at:IndexSet(integersIn:0..<result.count)).filter {
-            !$0.mediaSubtypes.contains(.photoScreenshot) && !$0.mediaSubtypes.contains(.videoScreenRecording)
+            #if compiler(>=6.2)
+            if #available(iOS 26, *), $0.mediaSubtypes.contains(.videoScreenRecording) { return false }
+            #endif
+            return !$0.mediaSubtypes.contains(.photoScreenshot)
         }
     }
 }
