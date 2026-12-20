@@ -4,7 +4,7 @@
 
 Active branch is `integration/social-studio-v0.2` in [draft PR #3](https://github.com/ProDataMan/AI-Director/pull/3). Use this branch instead of PR #1 or #2 for further work. Check Git history and open PRs first. The integration tree contains both original branch tips. Main was left unchanged. OBS is paused.
 
-**Next task** — verify the latest hosted Swift portrait test and the README billboard example on Mac. Prioritize automatic surface detection and tracking with confidence fallback before reference analysis. Keep physical phone and laptop acceptance pending. OBS remains paused.
+**Next task** — verify the README billboard example on Mac. Prioritize automatic surface detection and tracking with confidence fallback before reference analysis. Keep physical phone and laptop acceptance pending. OBS remains paused.
 
 **Earlier acceptance still open** — run the v0.6 phone review checklist in SKILLS.md and R21–R25. Compare recommendations against manually chosen local shots. Verify a second project remembers posted exclusions. Confirm Directions.txt, markers and source handles in Resolve Free. Keep the free, offline path first. Avoid changes to OBS.
 
@@ -184,3 +184,5 @@ Portrait.swift now samples masks across the selected segment, scores four fixed 
 
 - integration/social-studio-v0.2 at bcd55fe supersedes 4dcec93. Reviewed lease regression, depth montage, reference design and fixed quad work. The earlier Resume here entry had fallen behind the appended creative priorities.
 - Added planes.py, test_planes.py, billboard.json, finish.py --track, Portrait.swift per-frame warping and a hosted two-frame smoke check. Local test_portable and test_finish baseline passed seven cases. Geometry covers interpolation, hold, collapsed intermediate shapes and malformed input. Manual corner motion only. No physical Mac or iPhone testing. No HTTP changes. Verify hosted workflow and real mask quality before declaring visual acceptance.
+
+- 04c41d0 passed [Reels CI](https://github.com/ProDataMan/AI-Director/actions/runs/50603987233) including synthetic two-frame Swift warp, Xcode and simulator, plus [Swift](https://github.com/ProDataMan/AI-Director/actions/runs/50603987318). Five local placement and finishing tests passed. Inspect alignment and occlusion on real footage next.
