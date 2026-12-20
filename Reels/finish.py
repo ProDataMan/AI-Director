@@ -53,7 +53,7 @@ def inputs(path, start=0):
     return opts+['-threads','2','-i',str(path)]
 
 
-def montage(folder, out, music=None, tiles=False):
+def montage(folder, out, music=None, tiles=False, depth_title=None):
     shots = json.loads((folder/'shots.json').read_text())
     if not 1 <= len(shots) <= 25:
         raise ValueError('Expected 1–25 shots')
@@ -90,6 +90,8 @@ def montage(folder, out, music=None, tiles=False):
         audio = ['-map',f'{len(paths)}:a:0','-af','apad','-c:a','aac']
     run('-filter_complex_threads','1',*args,'-filter_complex',';'.join(graph),
         '-map',prev,*audio,'-t',str(total/30),*ENCODE,str(out/'Montage.mp4'))
+    if depth_title:
+        depth_montage(out, cuts, depth_title)
     if tiles:
         stills = [p for p in paths if p.suffix.lower() in STILLS][:4]
         if len(stills) < 2:
@@ -105,7 +107,53 @@ def montage(folder, out, music=None, tiles=False):
             '-frames:v','90',*ENCODE,str(out/'Collage.mp4'))
 
 
-def portrait(source, out, title, start, seconds, stationary=False):
+def depth_montage(out, cuts, title):
+    """Choose a person-containing shot from the rendered vertical montage."""
+    source = out/'Montage.mp4'
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp)
+        samples = work/'samples'
+        samples.mkdir()
+        eligible = [c for c in cuts if c['frames'] >= 30]
+        for i,c in enumerate(eligible):
+            run('-ss',str((c['offset']+c['frames']//2)/30),'-i',str(source),
+                '-frames:v','1','-vf','scale=270:480',str(samples/f'{i:03d}.png'))
+        if not eligible:
+            (out/'Depth.json').write_text(json.dumps({'status':'no eligible shots'}))
+            return
+        scores = json.loads(subprocess.check_output(['swift',
+            str(Path(__file__).with_name('PersonScore.swift')),str(samples)],text=True))
+        candidates = [(scores.get(f'{i:03d}.png',0),i) for i in range(len(eligible))]
+        score,i = max(candidates)
+        if score < 0.02:
+            (out/'Depth.json').write_text(json.dumps({'status':'no detected person'}))
+            return
+        c = eligible[i]
+        # Avoid the transition edges; retain original timeline length.
+        start = c['offset']+6
+        count = min(90,c['frames']-12)
+        layer = work/'portrait'
+        layer.mkdir()
+        portrait(source,layer,title,start/30,count/30,True,behind_only=True)
+        total = cuts[-1]['offset']+cuts[-1]['frames']
+        graph, parts = [], []
+        if start:
+            graph.append(f'[0:v]trim=end_frame={start},setpts=PTS-STARTPTS[a]')
+            parts.append('[a]')
+        graph.append(f'[1:v]fps=30,{FIT},trim=end_frame={count},setpts=PTS-STARTPTS[b]')
+        parts.append('[b]')
+        if start+count < total:
+            graph.append(f'[0:v]trim=start_frame={start+count},setpts=PTS-STARTPTS[c]')
+            parts.append('[c]')
+        graph.append(''.join(parts)+f'concat=n={len(parts)}:v=1:a=0[v]')
+        run('-i',str(source),'-i',str(layer/'Behind.mp4'),'-filter_complex_threads','1',
+            '-filter_complex',';'.join(graph),'-map','[v]','-map','0:a:0?',
+            '-c:a','copy',*ENCODE,str(out/'DepthMontage.mp4'))
+        (out/'Depth.json').write_text(json.dumps(dict(status='rendered',title=title,
+            start_frame=start,frames=count,person_fraction=score),indent=2))
+
+
+def portrait(source, out, title, start, seconds, stationary=False, behind_only=False):
     if not 0 < seconds <= 15 or start < 0:
         raise ValueError('Choose up to 15 seconds')
     with tempfile.TemporaryDirectory() as tmp:
@@ -115,7 +163,7 @@ def portrait(source, out, title, start, seconds, stationary=False):
             "fps=30,scale='min(1920,iw)':'min(1920,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2",
             str(frames/'%06d.png'))
         subprocess.run(['swift',str(Path(__file__).with_name('Portrait.swift')),str(frames),str(layers),title]+(['stationary'] if stationary else []),check=True)
-        for kind in ['Subject','Behind','Vertical']:
+        for kind in (['Behind'] if behind_only else ['Subject','Behind','Vertical']):
             alpha = kind == 'Subject'
             codec = ['-c:v','prores_ks','-profile:v','4','-pix_fmt','yuva444p10le'] if alpha else ENCODE
             name = kind+('.mov' if alpha else '.mp4')
@@ -180,6 +228,7 @@ def main():
         if mode == 'montage':
             cmd.add_argument('--music',type=Path)
             cmd.add_argument('--tiles',action='store_true')
+            cmd.add_argument('--depth-title',help='Automatically place a stationary title behind a detected person (Mac)')
         if mode == "captions":
             cmd.add_argument("--video",type=Path)
         if mode == 'portrait':
@@ -198,7 +247,7 @@ def main():
         if args.video:
             burn(args.video,dest)
     else:
-        montage(src,dest,args.music,args.tiles)
+        montage(src,dest,args.music,args.tiles,args.depth_title)
 
 
 if __name__ == '__main__':
