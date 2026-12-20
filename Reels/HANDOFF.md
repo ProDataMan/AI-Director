@@ -186,3 +186,7 @@ Portrait.swift now samples masks across the selected segment, scores four fixed 
 - Added planes.py, test_planes.py, billboard.json, finish.py --track, Portrait.swift per-frame warping and a hosted two-frame smoke check. Local test_portable and test_finish baseline passed seven cases. Geometry covers interpolation, hold, collapsed intermediate shapes and malformed input. Manual corner motion only. No physical Mac or iPhone testing. No HTTP changes. Verify hosted workflow and real mask quality before declaring visual acceptance.
 
 - 04c41d0 passed [Reels CI](https://github.com/ProDataMan/AI-Director/actions/runs/50603987233) including synthetic two-frame Swift warp, Xcode and simulator, plus [Swift](https://github.com/ProDataMan/AI-Director/actions/runs/50603987318). Five local placement and finishing tests passed. Inspect alignment and occlusion on real footage next.
+
+### 2026-12-20 · Automatic surface placement checkpoint
+
+- Base 71402f9 on integration/social-studio-v0.2. Five baseline geometry and finishing tests passed. New Surfaces.swift and surfaces.py detect and associate Vision rectangles. Finish.command and finish.py expose optional automatic placement. Test the hosted moving sign in check_surface.py and verify real footage separately.

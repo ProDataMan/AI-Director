@@ -44,6 +44,7 @@ jobs:
           assert isinstance(json.loads(output)["test.jpg"],list)
           open("/tmp/title.jpg","wb").write(base64.b64decode(payload["test.jpg"]))
           PYTHON
+      - run: cd Reels && python3 check_surface.py
       - run: swift Reels/Portrait.swift /tmp/title.jpg /tmp/portrait TRAVEL && test -s /tmp/portrait/Subject.png && test -s /tmp/portrait/Behind.png
       - run: |
           mkdir /tmp/frames
