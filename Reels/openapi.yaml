@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: AI Director Reels
-  version: 1.8.0
+  version: 1.9.0
 servers:
   - url: http://127.0.0.1:8765
 paths:
@@ -295,10 +295,23 @@ paths:
       operationId: desktopDiagnostics
       responses:
         '200': {description: Local JSON capability and job summary without identifiers}
+  /desk/library:
+    get:
+      operationId: desktopStyleLibrary
+      responses:
+        '200':
+          description: Local display names indexed by opaque identifiers
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  References: {type: object, additionalProperties: {type: string}}
+                  Music: {type: object, additionalProperties: {type: string}}
   /desk/action:
     post:
       operationId: desktopAction
-      description: Requires matching loopback Origin. Render needs project and looks. Cancel and retry need job id. Resume drains pending jobs.
+      description: Requires matching loopback Origin. Render needs project and looks. Cancel and retry need job id. Resume drains pending jobs. Style needs a project and accepts optional library IDs and title settings.
       requestBody:
         required: true
         content:
@@ -307,7 +320,11 @@ paths:
               type: object
               required: [action]
               properties:
-                action: {enum: [render, resume, cancel, retry]}
+                action: {enum: [render, resume, cancel, retry, style]}
+                reference: {type: string, description: Registered reference ID or empty for automatic}
+                music: {type: string, description: Registered soundtrack ID or empty for silent}
+                title: {type: string, maxLength: 80}
+                mode: {type: string, enum: [pop, depth, surface], default: pop}
                 project: {type: string}
                 id: {type: string}
                 looks:

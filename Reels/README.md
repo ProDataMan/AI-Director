@@ -22,6 +22,26 @@ Open http://127.0.0.1:8765 if your browser does not launch. Stop any previous ed
 5. Cancel stops a queued or running job. **Retry** requeues failed or cancelled work. **Run pending jobs** restarts waiting jobs including interrupted renders once their 60-second leases expire. Shot estimates exclude final encoding. Keep space for full sources, cached copies and outputs.
 6. Check **System checks & troubleshooting** and download **Save report** for a local JSON summary. Review it before sharing. It includes system capabilities, load, space, looks, attempt counts and states. It excludes paths, media, identifiers and keys. Terminal logs can contain private data.
 
+### Style an alternate cut
+
+Start the dashboard once to create **References**, **Music** and **Styles** under your AI Director workspace. On Ubuntu the default is ~/Videos/AI Director. On Mac it is ~/Movies/AI Director.
+
+1. Copy a local screen recording (MOV, MP4 or M4V) into References. Use a clip you have permission to analyze. Optionally add your own soundtrack to Music. Supported extensions are WAV, MP3, M4A, AAC and FLAC.
+2. Click **Refresh projects**, select the received project and expand **Style an alternate cut**. Choose a clip, a saved JSON recipe or **Automatic**. Select music if desired. Styled exports are silent without music. They do not include camera or reference audio.
+3. Enter an optional title. Animated words use FFmpeg with libass. On Mac, Behind a person and Perspective use Swift and Vision. Use a shot lasting at least one output second. Review the result for placement and occlusion. If detection fails, look for a stationary or animated fallback.
+4. Click **Render styled cut**. Use Compare, Save MP4 or Send to iPhone on the Styled result. This is a single return. Leave the iPhone batch toggle off.
+5. Refresh projects to use the extracted recipe with another sequence. Each render has a separate Styles folder with Social.mp4 and StyleEdit.json. A recording also produces Recipe.json and a reusable JSON copy under References. Rename that copy for easier selection.
+
+The analyzer samples the first two minutes. It estimates cut rhythm, dips to black, repeated quadrants and motion changes. Camera movement can look like a speed effect. It does not identify exact editing settings, download social posts or reuse reference imagery. Timing changes affect the derivative only. A nearby music attack can move a cut by up to six frames. The original marks and files stay intact.
+
+For scripted use, run from Reels with an unused output directory. All flags are optional.
+
+```bash
+python3 style_recipe.py "/path/to/project" "/path/to/new-output" \
+  --reference "/path/to/recording.mov" --music "/path/to/song.wav" \
+  --title "Seattle" --mode pop
+```
+
 ### Automatic Director review
 
 Update both the iPhone app and desktop checkout. Before receiving a project choose **Auto-render three versions for iPhone review**. Turn on **Camera audio** below the projects list if you want sound. Leave it off for silent edits. Choose **Receive project** and send the full approved sequence as usual.

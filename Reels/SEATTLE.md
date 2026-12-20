@@ -30,3 +30,7 @@ As an alternative to steps 3–5, run `bash Dashboard.command` from Reels. On Li
 ## Automatic three-look test
 
 Use the updated phone build. Before receiving, check Auto-render three versions and Camera audio. Upload a short approved project. Wait for the fresh return QR without clicking the desktop. In Finished videos → Receive from computer enable Receive all Director versions and scan it. Check Travel, Adventure and Cinematic, audio, shot order, title suggestions on the desktop and playback. Save only your preferred version. For single returns turn the batch toggle off. Record any wrong label, stale key, missing frame or audio drift.
+
+## Styled cut check
+
+Use a reference recording with two obvious cuts. Follow README → Style an alternate cut. Try an animated title, then replay the generated JSON on another project. Verify the output duration, music attacks, title position and that no reference images or audio appear. Check single return to iPhone. On Mac compare Behind a person and Perspective using a clear subject and a rectangular sign. Record detection failures and fallback type without committing media.

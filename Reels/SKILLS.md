@@ -114,3 +114,7 @@ From Reels run `python3.13 -m unittest test_pairing test_linux.Peer test_dashboa
 ## Director and batch delivery regression
 
 Run `python3.13 -m unittest test_creative_plan test_pairing test_portable` with FFmpeg and TLS PSK. Confirm receipt selects the helper-reported folder, return uses a different key, and the three hashes verify. On Mac compile Nearby.swift and CheckLinux.swift to /tmp/check-linux and run check_peer.py under a PSK-capable Python. This tests Swift against Python including cached and new batch items. Keep manual single returns in the suite. Inspect title bands and speed suggestions on representative footage before tuning thresholds.
+
+## Styled export regression
+
+Run `python3.13 -m unittest test_style_recipe test_finish test_dashboard` with FFmpeg, libass and port 8765 free. Verify repeatability by applying Recipe.json with the same soundtrack to the same sources. Compare StyleEdit.json and decoded frame counts. Check the References listing rejects symlinks and action requests reject arbitrary paths. Run browser_check.py in hosted Chrome. On Mac test both title modes and inspect Depth.json, Placement.json and Tracking.json when present. A fallback is not evidence of successful plane tracking. Test camera pans and static shots before tuning motion thresholds.
