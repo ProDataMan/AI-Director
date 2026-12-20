@@ -31,6 +31,33 @@ enum CheckDraft {
         let reopened = try store.read()
         precondition(reopened.unreadable == 1 && reopened.drafts.count == 2)
         precondition(reopened.drafts.contains(project) && reopened.drafts.contains(copy))
+        let brief = Brief("Make a 15-second cinematic sushi Reel",choice:.auto)
+        precondition(brief.target == 15 && brief.profile == .food)
+        let assets = (0..<18).map { i in
+            Moment(id:String(i),date:Date(timeIntervalSince1970:Double(i)),quality:0,
+                   start:2,length:6,labels:i == 2 ? ["sushi"] : ["train"],
+                   signature:[UInt8(i == 3 ? 20 : i*10)],change:Double(i)/100)
+        }
+        let (stories,marks) = Planner.generate(assets,brief:brief,used:["1"])
+        precondition(stories.active == .cinema && marks[0].id == "2")
+        precondition(!marks.contains { $0.keep && ["1","3"].contains($0.id) })
+        var test = ReelDraft(name:"Three cuts")
+        test.marks = marks
+        test.stories = stories
+        precondition(test.timeline.last?.end == 15)
+        test.marks[0].seconds = 1.75
+        test.select(.energy)
+        precondition(test.marks[0].seconds == 1.25)
+        test.select(.story)
+        precondition(test.timeline.first?.id == "0")
+        test.select(.cinema)
+        precondition(test.marks[0].seconds == 1.75)
+        precondition(test.directions.first?.suggestion == "Slow detail")
+        let encoded = try JSONEncoder().encode(test.directions)
+        precondition(!String(decoding:encoded,as:UTF8.self).contains("id"))
+        try store.save(test)
+        let restored = try store.read()
+        precondition(restored.drafts.contains(test))
         print("Independent copies, restore, undo, redo, skipped shot, timing and corruption checks passed")
     }
 }

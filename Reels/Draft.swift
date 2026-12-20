@@ -10,6 +10,13 @@ struct Mark: Identifiable, Codable, Equatable {
 struct ReelDraft: Codable, Identifiable, Equatable {
     var id = UUID()
     var name: String
+    var prompt: String?
+    var profileChoice: Profile?
+    var stories: StorySet?
+    var feedback: [String:Double]?
+    var published: [String]?
+    var scheduled: Date?
+    var skipPublished: Bool?
     var from = Calendar.current.date(byAdding: .day, value: -7, to: Date())!
     var through = Date()
     var marks: [Mark] = []
@@ -21,6 +28,8 @@ struct ReelDraft: Codable, Identifiable, Equatable {
         var copy = self
         copy.id = UUID()
         copy.name += " copy"
+        copy.published = nil
+        copy.scheduled = nil
         copy.modified = Date()
         return copy
     }
