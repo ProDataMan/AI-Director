@@ -31,6 +31,8 @@ struct Nearby {
         let tls = NWProtocolTLS.Options()
         let options = tls.securityProtocolOptions
         let identity = Data("ReelDirector-v1".utf8)
+        sec_protocol_options_set_tls_resumption_enabled(options,false)
+        sec_protocol_options_set_tls_tickets_enabled(options,false)
         sec_protocol_options_add_pre_shared_key(options,
             data.withUnsafeBytes { DispatchData(bytes:$0) as __DispatchData },
             identity.withUnsafeBytes { DispatchData(bytes:$0) as __DispatchData })
@@ -119,10 +121,27 @@ final class Wire: @unchecked Sendable {
         guard (1...65536).contains(n) else { throw LinkError.invalid }
         return try JSONDecoder().decode(type,from:try await read(n))
     }
-    func upload(_ folder:URL) async throws -> Int {
+    // Authenticate both endpoints before disclosing filenames or cache state.
+    func authenticate(_ code:String, receiver:Bool) async throws {
+        guard let bytes = Data(base64Encoded:code), bytes.count == 16 else { throw LinkError.invalid }
+        let key = HKDF<SHA256>.deriveKey(inputKeyMaterial:SymmetricKey(data:bytes),
+            info:Data("ReelDirector-v1-session".utf8),outputByteCount:32)
+        let nonce = SymmetricKey(size:.bits256).withUnsafeBytes { Data($0) }
+        try await write(nonce)
+        let peer = try await read(32)
+        let transcript = receiver ? peer + nonce : nonce + peer
+        let local = Data([UInt8(receiver ? 1 : 0)]) + transcript
+        let remote = Data([UInt8(receiver ? 0 : 1)]) + transcript
+        try await write(Data(HMAC<SHA256>.authenticationCode(for:local,using:key)))
+        let proof = try await read(32)
+        guard HMAC<SHA256>.isValidAuthenticationCode(proof,authenticating:remote,using:key)
+            else { throw LinkError.invalid }
+    }
+    func upload(_ folder:URL,key:String) async throws -> Int {
         defer { connection.cancel() }
         let items = try Nearby.inventory(folder)
         start()
+        try await authenticate(key,receiver:false)
         try await send(items)
         var bytes = 0
         for item in items {

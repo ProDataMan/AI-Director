@@ -6,7 +6,7 @@ actor Inbox {
     let root:URL
     init(_ root:URL) { self.root = root }
 
-    func accept(_ link:Wire) async throws {
+    func accept(_ link:Wire,key:String) async throws {
         defer { link.connection.cancel() }
         guard !busy else { throw LinkError.busy }
         busy = true
@@ -19,6 +19,7 @@ actor Inbox {
         defer { timeout.cancel() }
         let handshake = Task { try await Task.sleep(nanoseconds:30_000_000_000); link.connection.cancel() }
         defer { handshake.cancel() }
+        try await link.authenticate(key,receiver:true)
         let items = try await link.receive([Nearby.Item].self)
         handshake.cancel()
         let names = Set(items.map { $0.name })
@@ -89,7 +90,7 @@ struct Receiver {
         }
         listener.newConnectionHandler = { c in
             Task {
-                do { try await inbox.accept(Wire(c)) }
+                do { try await inbox.accept(Wire(c),key:key) }
                 catch { NSLog("Transfer stopped %@",String(describing:error)) }
             }
         }
@@ -126,12 +127,13 @@ struct Receiver {
             let data = try Nearby.metadata(plan)
             try data.write(to:folder.appendingPathComponent("shots.json"))
             let wire = Wire(NWConnection(host:"::1",port:port,using:try Nearby.parameters(key,loopback:true)))
-            let sent = try await wire.upload(folder)
+            let sent = try await wire.upload(folder,key:key)
             precondition(sent == [media.count-Nearby.chunk+data.count,data.count,0][i])
         }
         try await Task.sleep(nanoseconds:150_000_000)
-        let wrong = Wire(NWConnection(host:"::1",port:port,using:try Nearby.parameters(Nearby.newKey(),loopback:true)))
-        do { _ = try await wrong.upload(folder); fatalError("Wrong key accepted") }
+        let other = Nearby.newKey()
+        let wrong = Wire(NWConnection(host:"::1",port:port,using:try Nearby.parameters(other,loopback:true)))
+        do { _ = try await wrong.upload(folder,key:other); fatalError("Wrong key accepted") }
         catch { print("Different session key rejected") }
         print("Resume, changed timing and identical resend passed")
     }

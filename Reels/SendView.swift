@@ -73,7 +73,8 @@ struct SendView: View {
         working = true
         defer { working = false }
         do {
-            let parameters = try Nearby.parameters(key.trimmingCharacters(in:.whitespacesAndNewlines))
+            let code = key.trimmingCharacters(in:.whitespacesAndNewlines)
+            let parameters = try Nearby.parameters(code)
             message = "Preparing local copies…"
             let folder = try await Transfer.stage(shots,directions:directions)
             defer { try? FileManager.default.removeItem(at:folder) }
@@ -81,7 +82,7 @@ struct SendView: View {
             message = "Checking the Mac cache and transferring missing data…"
             let wire = Wire(NWConnection(to:endpoint,using:parameters))
             let count = try await withTaskCancellationHandler {
-                try await wire.upload(folder)
+                try await wire.upload(folder,key:code)
             } onCancel: { wire.connection.cancel() }
             message = "Saved in the Mac inbox. Sent " + ByteCountFormatter.string(fromByteCount:Int64(count),countStyle:.file) + " of project data."
         } catch {
