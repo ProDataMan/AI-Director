@@ -308,7 +308,11 @@ struct ReelPicker: View {
 
     #if targetEnvironment(simulator)
     @MainActor private func runSmokeTest() async {
+        let progress = URL.documentsDirectory.appendingPathComponent("progress.txt")
+        try? FileManager.default.createDirectory(at:URL.documentsDirectory,withIntermediateDirectories:true)
+        try? "Started simulator editor".write(to:progress,atomically:true,encoding:.utf8)
         await scan()
+        try? "Scan returned".write(to:progress,atomically:true,encoding:.utf8)
         var report = "FAIL " + status
         if playable && sources.count >= 3 && draft.stories?.others.count == 2 {
             var copy = draft
@@ -403,6 +407,11 @@ struct ReelPicker: View {
         var ranked: [Shot] = []
         for (index,asset) in assets.enumerated() {
             status = "Reviewing \(index+1) of \(assets.count)"
+            #if targetEnvironment(simulator)
+            if ProcessInfo.processInfo.arguments.contains("--test-reel-scan") {
+                try? status.write(to:URL.documentsDirectory.appendingPathComponent("progress.txt"),atomically:true,encoding:.utf8)
+            }
+            #endif
             if let shot = await LocalMedia.rank(asset,brief:brief) { ranked.append(shot) }
         }
         guard !ranked.isEmpty else {

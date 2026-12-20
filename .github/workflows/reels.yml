@@ -20,8 +20,8 @@ jobs:
       - run: python3 -m pip install playwright==1.55.0
       - run: python3 browser_check.py
   apple:
-    runs-on: macos-latest
-    timeout-minutes: 12
+    runs-on: macos-15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - run: bash -n Reels/Start.command && bash -n Reels/Install.command && test -x Reels/Start.command && test -x Reels/Install.command
