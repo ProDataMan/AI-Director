@@ -34,7 +34,7 @@ struct Nearby {
         guard let suite = tls_ciphersuite_t(rawValue:0x00A8) else { throw LinkError.invalid }
         sec_protocol_options_append_tls_ciphersuite(options,suite)
         let config = NWParameters(tls:tls,tcp:NWProtocolTCP.Options())
-        if loopback { config.requiredInterfaceType = .loopback; return config }
+        if loopback { return config }
         config.includePeerToPeer = true
         config.prohibitedInterfaceTypes = [.cellular]
         return config

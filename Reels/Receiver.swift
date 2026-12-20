@@ -95,11 +95,12 @@ struct Receiver {
         }
         listener.start(queue:.global())
         for _ in 0..<100 {
-            if listener.port != nil { break }
+            if (listener.port?.rawValue ?? 0) > 0 { break }
             try await Task.sleep(nanoseconds:100_000_000)
         }
-        guard let port = listener.port else { throw LinkError.interrupted }
+        guard let port = listener.port, port.rawValue > 0 else { throw LinkError.interrupted }
         if test {
+            NSLog("Listening on port %d",Int(port.rawValue))
             try await check(root,port,key)
             listener.cancel()
         } else {
@@ -124,12 +125,12 @@ struct Receiver {
             let plan = [PackageWriter.Entry(file:"001.mov",seconds:2,start:i == 0 ? 1 : 3,effect:"cut")]
             let data = try JSONEncoder().encode(plan)
             try data.write(to:folder.appendingPathComponent("shots.json"))
-            let wire = Wire(NWConnection(host:"127.0.0.1",port:port,using:try Nearby.parameters(key,loopback:true)))
+            let wire = Wire(NWConnection(host:"::1",port:port,using:try Nearby.parameters(key,loopback:true)))
             let sent = try await wire.upload(folder)
             precondition(sent == [media.count-Nearby.chunk+data.count,data.count,0][i])
         }
         try await Task.sleep(nanoseconds:150_000_000)
-        let wrong = Wire(NWConnection(host:"127.0.0.1",port:port,using:try Nearby.parameters(Nearby.newKey(),loopback:true)))
+        let wrong = Wire(NWConnection(host:"::1",port:port,using:try Nearby.parameters(Nearby.newKey(),loopback:true)))
         do { _ = try await wrong.upload(folder); fatalError("Wrong key accepted") }
         catch { print("Different session key rejected") }
         print("Resume, changed timing and identical resend passed")
