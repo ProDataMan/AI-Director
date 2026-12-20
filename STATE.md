@@ -1,0 +1,33 @@
+# AI Director · current state
+
+Replaced at every checkpoint, on main only. History is in [devlog/](devlog/). Workflow and claims rules: [AGENTS.md](AGENTS.md).
+
+**Updated:** 2026-12-20 by Claude (Opus 5.5, phone/cloud session)
+
+## Where things stand
+
+- **main** contains all work: PRs #1 (Swift and OBS foundation), #2 (Reels planner and handoff), #3 (Social Media Studio v0.2 integration) and #7 (R66 creative briefs, OpenAPI 1.10) merged at 9392bdc. Reels and Swift CI passed on that commit (runs 50626687476, 50626687511).
+- **Open PRs:** none. Start new work on a new branch with a draft PR.
+- **OBS:** paused. Don't change live camera switching or zoom.
+
+## Verified vs not
+
+- Verified in CI: Python tests, `test.sh` renders, Apple build and simulator scan, Linux peer, browser checks, brief-parsing regressions.
+- Not yet verified on hardware: Swift phone UI on a real iPhone, Photos reference staging and transfer, real Wi-Fi/AirDrop, HDR, Mac depth and surface modes, Resolve import and relinking, creative quality on real footage.
+
+## Next action
+
+Run [Reels/SEATTLE.md](Reels/SEATTLE.md) with an updated iPhone and Mac: the automatic three-look test, a styled single return, a real screen recording, and a creative brief with a named reference attached (confirm `brief.json` and `reference.bin` arrive and use **Preview instructions** before rendering). Then test Resolve import.
+**Success:** a received project whose dashboard preview matches the typed brief, and a styled render with the expected title and ending handle.
+
+Still open from earlier: the v0.6 phone review checklist in [skills/reels/SKILL.md](skills/reels/SKILL.md) and R21–R25 in [Reels/SPEC.md](Reels/SPEC.md).
+
+## Blockers
+
+Physical iPhone, Mac and Resolve testing need the owner's hardware.
+
+## Claims
+
+| Task | Branch | Who | Claimed (UTC) | Expires (UTC) |
+|---|---|---|---|---|
+| | | | | |
