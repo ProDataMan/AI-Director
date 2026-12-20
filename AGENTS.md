@@ -14,7 +14,7 @@ Suggested restart prompt
 
 ## Primary workflow
 
-The iPhone discovers, recommends and sequences local Photos assets. The user reviews, reorders, deselects and trims on the iPhone. Preserve the approved edit through nearby wireless transfer without iCloud. The Mac finishes the approved plan. Do not move primary selection back to the desktop.
+The iPhone discovers, recommends and sequences local Photos assets. The user reviews, reorders, deselects and sets non-destructive in/out points on the iPhone. Always transfer the entire original of every selected video. Preserve edit timing separately and link Reel.fcpxml to the full sources so Resolve can access both handles. Preserve the approved edit through nearby wireless transfer without iCloud. The Mac finishes the approved plan. Do not move primary selection back to the desktop.
 
 ## Required checkpoint for every development cycle
 

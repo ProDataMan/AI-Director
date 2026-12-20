@@ -1,5 +1,6 @@
 """Build a silent vertical rough cut from an ordered folder or JSON shot list."""
 import json
+from fractions import Fraction
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
@@ -16,6 +17,46 @@ effects = {
 
 def run(*args):
     subprocess.run(["ffmpeg","-loglevel","error","-nostdin",*args],check=True)
+
+def fcptime(value):
+    time = Fraction(value)
+    return f"{time.numerator}/{time.denominator}s"
+
+
+def original_timeline(root, sources):
+    # Preserve the preview timeline separately. Only video references change.
+    resources = root.find("resources")
+    for asset, clip, (path, start, effect, frames) in zip(
+            resources.findall("asset"), root.findall(".//asset-clip"), sources):
+        if path.suffix.lower() in (".jpg", ".jpeg", ".png"):
+            continue
+        info = json.loads(subprocess.check_output([
+            "ffprobe","-v","error","-show_streams","-show_format","-of","json",str(path)]))
+        video = next(s for s in info["streams"] if s["codec_type"] == "video")
+        full = Fraction(video.get("duration") or info["format"]["duration"])
+        rate = video.get("r_frame_rate","0/0")
+        fps = Fraction(rate) if rate not in ("0/0","0/1") else Fraction(30)
+        # Sequence boundaries use 30 fps. Keep the precise source selection in shots.json.
+        point = Fraction(round(Fraction(str(start))*fps),1)/fps
+        speed = {"slow":Fraction(1,2), "fast":Fraction(4)}.get(effect,Fraction(1))
+        used = Fraction(frames,30)*speed
+        point = max(Fraction(0), min(point,full-used))
+        fmt = "fmt"+asset.get("id")
+        ET.SubElement(resources,"format",id=fmt,frameDuration=fcptime(1/fps),
+                      width=str(video["width"]),height=str(video["height"]))
+        asset.attrib.update(name=path.name,format=fmt,duration=fcptime(full))
+        audio = [s for s in info["streams"] if s["codec_type"] == "audio"]
+        if audio:
+            asset.attrib.update(hasAudio="1",audioSources=str(len(audio)),
+                                audioChannels=str(sum(s.get("channels",1) for s in audio)))
+        asset.find("media-rep").set("src",path.as_uri())
+        clip.set("start",fcptime(point))
+        if speed != 1:
+            mapping = ET.SubElement(clip,"timeMap")
+            for local,source in [(point,point),(point+Fraction(frames,30),point+used)]:
+                ET.SubElement(mapping,"timept",time=fcptime(local),value=fcptime(source),interp="linear")
+        ET.SubElement(clip,"adjust-conform",type="fill")
+
 
 def build(folder, out, shots=None):
     plan = folder / "shots.json"
@@ -36,6 +77,7 @@ def build(folder, out, shots=None):
     spine = add(seq,"spine")
     offset = 0
     concat = []
+    sources = []
     for i,shot in enumerate(shots,2):
         src = (folder / shot["file"]).resolve()
         if src.parent != folder.resolve() or not src.is_file():
@@ -60,13 +102,17 @@ def build(folder, out, shots=None):
                     hasVideo="1",format="r1")
         add(asset,"media-rep",kind="original-media",src=dst.resolve().as_uri())
         add(spine,"asset-clip",ref=ref,name=src.name,offset=f"{offset}/30s",start="0s",duration=duration)
+        sources.append((src,start,effect,count))
         offset += count
         concat.append(f"file '{dst.name}'")
     seq.set("duration",f"{offset}/30s")
     (out/"shots.json").write_text(json.dumps(shots,indent=2))
     (out/"list.txt").write_text("\n".join(concat)+"\n")
     run("-f","concat","-safe","1","-i",str(out/"list.txt"),"-c","copy",str(out/"preview.mp4"))
-    (out/"Reel.fcpxml").write_bytes(b'<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE fcpxml>\n'+ET.tostring(root,encoding="utf-8"))
+    header = b'<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE fcpxml>\n'
+    (out/"Preview.fcpxml").write_bytes(header+ET.tostring(root,encoding="utf-8"))
+    original_timeline(root,sources)
+    (out/"Reel.fcpxml").write_bytes(header+ET.tostring(root,encoding="utf-8"))
 
 if __name__ == "__main__":
     build(Path(sys.argv[1]),Path(sys.argv[2]))

@@ -6,14 +6,14 @@
 2. Pick a date range, tap **Suggest a Reel** and allow access to all or a limited selection in Photos. The app considers the latest 100 authorized items in the range, excludes screenshots and screen recordings and requests local content only. For a long trip, narrow the dates.
 3. Review the suggested opening shot and the remaining shots in chronological order. Use the switches to drop or restore items, including alternatives below the suggestions. Tap **Edit** and drag to reorder. Tap a thumbnail for duration, video start and selection playback. Use Done to return. Re-scanning replaces the current list after confirmation. Keep the app open because edits are in memory.
 4. Tap **Prepare for AirDrop**, choose AirDrop from the system share sheet, then select the nearby Mac. Stay nearby with Wi-Fi and Bluetooth enabled until the transfer completes. No iCloud Drive folder, Photos sync or cloud AI account is needed. The app never chooses a recipient automatically. The share sheet also exposes other destinations. Use AirDrop for this workflow.
-5. Only kept shots are packaged. The ZIP contains numbered JPEGs and trimmed MOV files plus shots.json. A video may retain its selected audio. Check the content before sharing. A locally cached thumbnail does not guarantee full-resolution availability. If export stops, remove that item or choose a local original. Packaging needs temporary room for the copies and ZIP.
+5. Only kept items are packaged. Every selected video travels as the full original MOV, MP4 or M4V, including audio, metadata and material outside the marks. Previous Photos edits are bypassed so the marks refer to the original. Review the entire recording before sharing. If the local original is unavailable or unsupported the export stops. Photos remain JPEGs. A locally cached thumbnail does not guarantee full-resolution availability. If export stops, remove that item or choose a local original. Packaging needs temporary room for the copies and ZIP.
 
 ## Finish on the Mac
 
 1. Double-click the received ZIP in Downloads. Locate the folder containing shots.json. Keep that file with the numbered clips.
 2. In the repository's Reels folder open Start.command. If dependencies are missing, Install.command can install Python and FFmpeg with your approval when Homebrew is present. Scripts are unsigned. The Python command below is an alternative for trusted checkouts.
 3. Select the extracted folder containing shots.json. Check the loaded shot count, order and durations. Click **Render for Resolve**. Do not regenerate suggestions unless you want to replace the phone edit. Use **Open plan** to reload a saved file.
-4. Find the render in Movies/AI Director. Import Reel.fcpxml into Resolve Free and compare against preview.mp4. Keep the render folder in place. The desktop preview is silent. Stop the server with Control-C.
+4. Find the render in Movies/AI Director. Import Reel.fcpxml into Resolve Free and compare against preview.mp4. Keep both the extracted sources and render folder in place. The desktop preview is silent. Stop the server with Control-C.
 
 ## Optional standalone Mac workflow
 
@@ -21,7 +21,7 @@
 2. The launcher requires Python 3.9 or newer and FFmpeg with ffprobe and libx264. If missing and Homebrew is already installed, Install.command offers to install dependencies before starting. No installation happens just by downloading.
 3. Choose a folder containing a small mix of local JPEG, PNG, MOV, MP4 or M4V files. For this first test use SDR and include one moving clip over three seconds. Convert HEIC photos to JPEG. The app skips subfolders. Pick only media you are comfortable processing.
 4. Click **Create three storyboards**. Switch between the three buttons, edit one shot and check that your edits survive switching. Press **Render all three previews**. Scroll down to play the silent results. Each separate output folder in Movies/AI Director contains preview.mp4, shots.json and Reel.fcpxml.
-5. Import the preferred Reel.fcpxml into DaVinci Resolve Free. Compare the number of shots, portrait crop, timing and any offline files with the preview. Leave the output folder in place. Stop the local server with Control-C in its Terminal window when finished.
+5. Import the preferred Reel.fcpxml into DaVinci Resolve Free. Compare the number of shots, portrait crop, timing and any offline files with the preview. Leave both source and output folders in place. Stop the local server with Control-C in its Terminal window when finished.
 
 **Optional local labeling.** Check the Apple Vision box before creating storyboards on a Mac with Swift and the macOS SDK. This sends a vertical JPEG sample per candidate to a local Swift process. No external AI account is used. Predictions can miss food. A labels.json file in the source directory can supply or override tags, for example `{"002.mov":["sushi"]}`. A source without matching food tags uses filename order for Food & travel. Save each edited list before rescanning. The browser keeps one active collection of plans in memory.
 
@@ -39,7 +39,11 @@ bash test.sh
 python3 reel.py "$HOME/Movies/Selection" "$HOME/Movies/Cut01"
 ```
 
-Watch preview.mp4 and import Reel.fcpxml as a timeline in Resolve. Keep the output directory in place because media URLs are absolute. Check the imported cuts against the preview. Each clip can be moved independently. Effects, timing and center cropping are baked into the individual shots. Regenerate into a new directory to change those settings.
+Import **Reel.fcpxml** for finishing. It links directly to the extracted full video sources, so you can extend a cut or add a dissolve with frames outside your selection. Keep the extracted media AND render folder in place, since the links are absolute. Verify the in point and both handles in Resolve. The primary timeline retains source audio where present. Stills use rendered clips.
+
+**Preview.fcpxml** uses short silent renders to match preview.mp4, including baked effects. Use it only as a reference. Video effects such as pixelation and tiles must be recreated on the original-linked timeline. Legacy packages that already contain shortened files require a new transfer to recover handles.
+
+For a six-second source with start 1.5 and seconds 2, the selected range is [1.5, 3.5). The full file retains 1.5 seconds before and 2.5 after the selection. The source out point is exclusive. At either end of a recording the available handle may be zero.
 
 ## Changing the sequence
 
