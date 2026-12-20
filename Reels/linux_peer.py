@@ -141,7 +141,7 @@ def offer(s,path):
     require(receive(s)=='verified')
 
 
-def serve(address,root,movie=None,ble=False):
+def serve(address,root,movie=None,ble=False,ready=None):
     import ipaddress
     ip = ipaddress.IPv4Address(address)
     require(any(ip in ipaddress.ip_network(net) for net in ("10.0.0.0/8","172.16.0.0/12","192.168.0.0/16")))
@@ -158,8 +158,11 @@ def serve(address,root,movie=None,ble=False):
                 beacon = subprocess.Popen([sys.executable,str(Path(__file__).with_name('beacon.py')),
                     address,str(listener.getsockname()[1]),'1' if movie else '0'])
             code = base64.b64encode(key).decode()
-            print('Private one-use key (15 minutes):',code,flush=True)
-            if shutil.which('qrencode'):
+            if ready:
+                ready(code)
+            else:
+                print('Private one-use key (15 minutes):',code,flush=True)
+            if not ready and shutil.which("qrencode"):
                 subprocess.run(['qrencode','-t','ANSIUTF8'],input=(IDENTITY+':'+code).encode())
             end = time.monotonic()+900
             while time.monotonic()<end:

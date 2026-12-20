@@ -16,6 +16,7 @@ import threading
 import time
 
 import portable
+from pairing import Pairing
 from director import execute, serve, thumbnail
 
 
@@ -37,6 +38,7 @@ def diagnostics():
 class Workspace:
     def __init__(self,base,extra=None):
         self.base = base
+        self.pairing = Pairing(self)
         self.root = base/'Portable'
         self.extra = extra
         self.checks = diagnostics()
@@ -189,4 +191,9 @@ if __name__=='__main__':
     base = args.root.resolve()
     base.mkdir(parents=True,exist_ok=True)
     hub = Workspace(base,args.project.resolve(strict=True) if args.project else None)
-    serve(None,base/'Edits',not args.headless,hub)
+    import signal
+    signal.signal(signal.SIGTERM,lambda *_: sys.exit(0))
+    try:
+        serve(None,base/'Edits',not args.headless,hub)
+    finally:
+        hub.pairing.close()

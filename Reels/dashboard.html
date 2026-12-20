@@ -1,13 +1,24 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AI Director · Studio</title>
 <style>
+[hidden]{display:none!important} .sendPhone{margin:8px 0 0 5px}
 *{box-sizing:border-box}body{margin:auto;padding:28px 4%;max-width:1360px;background:#101317;color:#f4f6fa;font:15px/1.5 system-ui}header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{padding-bottom:18px;border-bottom:1px solid #32383c}b{letter-spacing:.07em}small,.muted{color:#b4c1cc}em{color:#93edc5;font-style:normal}h1{font-size:clamp(28px,4vw,44px);letter-spacing:-.045em;line-height:1.1;margin:0 0 14px}h2{font-size:20px;margin:0 0 15px}h3{margin:4px 0}button,a,select{font:inherit;border-radius:8px;background:#303942;color:#f5f8fc;padding:9px 15px;border:0;text-decoration:none;cursor:pointer}button:hover,a:hover{outline:1px solid #93edc5}button:disabled{opacity:.48;cursor:default}.primary{background:#93edc5;color:#10251e;font-weight:700}main{display:grid;grid-template-columns:minmax(235px,1fr) minmax(0,2.35fr);gap:22px;margin-top:18px}article,aside,details{background:#191f26;border:1px solid #303843;border-radius:16px;padding:19px;min-width:0}article{margin-bottom:18px}aside{align-self:start}.project{display:flex;text-align:left;align-items:center;gap:12px;width:100%;margin-top:10px;padding:10px;background:#242c33}.project[aria-pressed=true]{outline:2px solid #93edc5;background:#213937}img{width:52px;height:82px;object-fit:cover;border-radius:6px;background:#121518}span{overflow-wrap:anywhere}label{cursor:pointer}input,progress{accent-color:#83e6bd}progress{width:100%}.looks{display:flex;gap:15px;flex-wrap:wrap;margin:20px 0}.job{padding:13px 0;border-top:1px solid #323a43}.videos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(195px,100%),1fr));gap:14px}video{width:100%;height:340px;background:#101317;border-radius:10px}summary{cursor:pointer}#metrics{font-size:14px;color:#adc2cd;margin-top:17px}#note{min-height:24px;color:#ffcf99}#jobs{max-height:420px;overflow:auto}.job button{padding:5px 10px}#results div{min-width:0}#results a{display:inline-block;margin-top:7px}#tools{white-space:pre-line}#pick{margin-top:8px}
 @media(max-width:750px){main{grid-template-columns:1fr}aside{max-height:320px;overflow:auto}body{padding:18px 3%}nav{gap:6px}button,a{padding:8px 11px}}
 </style>
 <header><b><em>◩</em>　AI DIRECTOR</b><nav><small>LOCAL STUDIO</small><button id="refresh">Refresh projects</button><a href="/desk/report" download="studio-report.json">Save report</a></nav></header>
 <div id="metrics"></div>
 <main><aside><h2>Projects</h2><div id="projects"></div></aside>
-<div><article><small id="pick">APPROVED SEQUENCE</small><h1 id="title">Choose a project</h1>
+<div><article id="phone"><div class="row"><h2>iPhone transfer</h2><button id="stopPair" hidden>Stop pairing</button></div>
+<div class="row" id="pairControls">
+<label id="network">Trusted LAN <select id="lan"><option value="">Choose address</option></select></label>
+<label id="radio"><input type="checkbox" id="ble"> Bluetooth discovery</label>
+<button id="receive">Receive project</button>
+</div>
+<p class="muted">Use a trusted private network. Keep this page and key private. To return a video, choose Compare below and send one export.</p>
+<div id="pairStatus" role="status"></div>
+<div id="secret" hidden><img id="qr" alt="Scan this temporary pairing code on iPhone" style="image-rendering:pixelated;width:222px;height:222px;border-radius:0"><p><code id="key" style="overflow-wrap:anywhere;user-select:all"></code></p></div>
+</article>
+<article><small id="pick">APPROVED SEQUENCE</small><h1 id="title">Choose a project</h1>
 <div id="info" class="muted"></div>
 <div class="looks" id="looks"></div>
 <div class="row"><label><input id="audio" type="checkbox"> Camera audio</label><select id="workers" aria-label="Workers"><option value="1">1 worker</option><option value="2">2 workers</option></select>
@@ -29,6 +40,41 @@ async function request(path,body){
  if(!r.ok)throw Error((await r.json().catch(()=>({}))).error||'Studio unavailable. Restart the launcher.')
  return r.json()
 }
+let pairing=false, previous='', serial=0
+function clearSecret(){
+ $('secret').hidden=true;$('key').textContent='';$('qr').removeAttribute('src')
+}
+async function pair(action,media){
+ const seq=++serial
+ if(action!=='status')clearSecret()
+ try{
+  const s=await request('pair',{action,media,address:$('lan').value,ble:$('ble').checked})
+  if(seq!==serial)return
+  const phase=s.phase
+  pairing=['preparing','ready'].includes(phase)
+  $('stopPair').hidden=!pairing
+  for(const n of document.querySelectorAll('#pairControls input,#pairControls button,#pairControls select,.sendPhone'))n.disabled=pairing
+  const messages={idle:'',preparing:'Preparing a private session…',cancelled:'Pairing stopped.',expired:'Pairing expired. Start a new session.',received:'Project saved. Review the updated project list.',delivered:'Verified on iPhone. Open Finished videos.',failed:'Session failed. Check network access, Avahi on Linux or Swift on Mac, and the terminal for errors.'}
+  if(phase==='ready'){
+   $('pairStatus').textContent=(s.direction==='receive'?'On iPhone choose Share full sources → Nearby computer.':'On iPhone choose Finished videos → Receive from computer.')+' Scan or enter the key. '+s.remaining+' seconds left.'
+   $('secret').hidden=false;$('key').textContent=s.key;$('qr').hidden=!s.png
+   if(s.png)$('qr').src='data:image/png;base64,'+s.png
+  }else{
+   clearSecret()
+   if(phase!==previous||action!=='status')$('pairStatus').textContent=messages[phase]
+  }
+  if(phase==='received'&&previous!==phase) $('refresh').click()
+  previous=phase
+ }catch(e){if(seq===serial){clearSecret();$('pairStatus').textContent=e.message}}
+}
+$('receive').onclick=()=>pair('receive')
+$('stopPair').onclick=()=>pair('stop')
+request('pair',{action:'options'}).then(s=>{
+ $('network').hidden=$('radio').hidden=s.mac
+ for(const a of s.addresses)$('lan').add(new Option(a,a))
+}).catch(e=>$('pairStatus').textContent=e.message)
+window.addEventListener('pagehide',clearSecret)
+pair('status');setInterval(()=>pair('status'),1500)
 function controls(){
  $('render').disabled=busy||!chosen?.shots
  $('resume').disabled=busy
@@ -68,7 +114,10 @@ function compare(j){
   const card=make('div'),v=make('video'),a=make('a','Save MP4')
   v.src='/v1/social/'+item.media;v.poster='/v1/cover/'+item.media;v.controls=true;v.muted=true;v.preload='metadata'
   a.href=v.src;a.download=item.look+'.mp4'
-  card.append(make('h3',label(item.look)+' · '+item.id.slice(0,7)),v,a);$('results').append(card)
+  const send=make('button','Send to iPhone')
+  send.className='sendPhone';send.disabled=pairing
+  send.onclick=()=>{$('phone').scrollIntoView();pair('return',item.media)}
+  card.append(make('h3' ,label(item.look)+' · '+item.id.slice(0,7)),v,a,send);$('results').append(card)
  }
  last='';refresh()
 }

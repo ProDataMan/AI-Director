@@ -1,3 +1,4 @@
+import re
 """Run from Reels with Playwright and Chrome installed."""
 import subprocess
 import sys
@@ -106,6 +107,11 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as playwright:
             page.click('#render')
             page.get_by_role('button',name='Compare',exact=True).click(timeout=90000)
             expect(page.locator('#results video')).to_have_count(1)
+            expect(page.get_by_role('button',name='Send to iPhone')).to_be_visible()
+            expect(page.locator('#secret')).to_be_hidden()
+            page.click('#receive')
+            expect(page.locator('#pairStatus')).to_contain_text(
+                re.compile('trusted LAN|TLS PSK'))
             page.set_viewport_size({'width':375,'height':812})
             page.click('summary')
             expect(page.locator('#tools')).to_contain_text('libx264')

@@ -2,14 +2,38 @@ import CoreImage
 import Foundation
 import Network
 
+private let dashboardInbox = ProcessInfo.processInfo.environment["REEL_DESK_INBOX"]
+
+private func dashboardReady(_ key:String) throws {
+    var png = ""
+    if let filter = CIFilter(name:"CIQRCodeGenerator") {
+        filter.setValue(Data((Nearby.qrPrefix + key).utf8),forKey:"inputMessage")
+        if let image = filter.outputImage {
+            let tile = image.composited(over:CIImage(color:.white))
+                .cropped(to:image.extent.insetBy(dx:-4,dy:-4))
+            png = CIContext().pngRepresentation(of:tile,format:.RGBA8,
+                colorSpace:CGColorSpaceCreateDeviceRGB())?.base64EncodedString() ?? ""
+        }
+    }
+    var data = try JSONEncoder().encode(["key":key,"png":png])
+    data.append(10)
+    FileHandle.standardOutput.write(data)
+}
+
+private func dashboardComplete() {
+    FileHandle.standardOutput.write(Data("COMPLETE\n".utf8))
+    exit(0)
+}
+
 actor Inbox {
     private var busy = false
+    private var completed = false
     let root:URL
     init(_ root:URL) { self.root = root }
 
     func accept(_ link:Wire,key:String) async throws {
         defer { link.connection.cancel() }
-        guard !busy else { throw LinkError.busy }
+        guard !busy && !completed else { throw LinkError.busy }
         busy = true
         defer { busy = false }
         link.start()
@@ -67,8 +91,9 @@ actor Inbox {
         else { throw LinkError.invalid }
         let destination = root.appendingPathComponent("Reel-"+id)
         try fm.moveItem(at:stage,to:destination)
-        print("Saved",destination.path)
+        if dashboardInbox == nil { print("Saved",destination.path) }
         try await link.send("saved")
+        completed = dashboardInbox != nil
     }
 }
 
@@ -82,21 +107,26 @@ struct Receiver {
         }
         let fm = FileManager.default
         let root = test ? fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-            : fm.homeDirectoryForCurrentUser.appendingPathComponent("Movies/AI Director/Inbox")
+            : (dashboardInbox.map { URL(fileURLWithPath:$0) } ?? fm.homeDirectoryForCurrentUser.appendingPathComponent("Movies/AI Director/Inbox"))
         defer { if test { try? fm.removeItem(at:root) } }
         let key = Nearby.newKey()
         let inbox = Inbox(root)
         let listener = try NWListener(using:Nearby.parameters(key,loopback:test))
         if !test {
             listener.service = NWListener.Service(name:Host.current().localizedName ?? "Reel Mac",type:Nearby.service)
-            print("Enter this temporary pairing key on your iPhone. Keep it private.")
-            print(key)
-            if let qr = try? pairingQR(key) { print(qr) }
-            print("Leave this window open. Control-C stops receiving and expires the key.")
+            if dashboardInbox == nil {
+                print("Enter this temporary pairing key on your iPhone. Keep it private.")
+                print(key)
+                if let qr = try? pairingQR(key) { print(qr) }
+                print("Leave this window open. Control-C stops receiving and expires the key.")
+            }
         }
         listener.newConnectionHandler = { c in
             Task {
-                do { try await inbox.accept(Wire(c),key:key) }
+                do {
+                    try await inbox.accept(Wire(c),key:key)
+                    if !test && dashboardInbox != nil { dashboardComplete() }
+                }
                 catch { NSLog("Transfer stopped %@",String(describing:error)) }
             }
         }
@@ -111,6 +141,7 @@ struct Receiver {
             try await check(root,port,key)
             listener.cancel()
         } else {
+            if dashboardInbox != nil { try dashboardReady(key) }
             while true { try await Task.sleep(nanoseconds:60_000_000_000) }
         }
     }
@@ -205,6 +236,7 @@ extension Receiver {
             Task {
                 do {
                     try await delivery.serve(Wire(connection),key:key,once:!test)
+                    if !test && dashboardInbox != nil { dashboardComplete() }
                     if !test { print("Verified on phone. Pairing closed."); exit(0) }
                 } catch { print("Return interrupted. Retry on the phone or restart Return.command.") }
             }
@@ -217,10 +249,12 @@ extension Receiver {
         }
         guard let port = listener.port,port.rawValue > 0 else { throw LinkError.interrupted }
         if !test {
-            print("On iPhone open Finished videos → Receive from Mac. Keep this key private.")
-            print(key)
-            if let qr = try? pairingQR(key) { print(qr) }
-            print("One verified return only. Expires in 15 minutes. Control-C cancels.")
+            if dashboardInbox != nil { try dashboardReady(key) } else {
+                print("On iPhone open Finished videos → Receive from Mac. Keep this key private.")
+                print(key)
+                if let qr = try? pairingQR(key) { print(qr) }
+                print("One verified return only. Expires in 15 minutes. Control-C cancels.")
+            }
             try await Task.sleep(nanoseconds:900_000_000_000)
             return
         }

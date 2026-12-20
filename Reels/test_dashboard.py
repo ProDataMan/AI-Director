@@ -56,6 +56,13 @@ class Dashboard(unittest.TestCase):
                     self.assertTrue(request('/desk/poster/'+key).startswith(b'\xff\xd8'))
                     plan = request('/v1/handoff',{},**{'X-Project':key})
                     self.assertEqual([s['start'] for s in plan['shots']],[.2,1])
+                    pair = '/desk/pair'
+                    self.assertEqual(request(pair,dict(action='status')),{'phase':'idle'})
+                    self.assertIn('addresses',request(pair,dict(action='options')))
+                    with self.assertRaises(HTTPError) as blocked:
+                        request(pair,dict(action='receive'),Origin='https://example.org')
+                    self.assertEqual(blocked.exception.code,403)
+                    self.assertNotIn('key',request('/desk/status'))
                     action = '/desk/action'
                     with self.assertRaises(HTTPError) as denied:
                         request(action,dict(action='resume'),Origin='https://example.org')
