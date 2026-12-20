@@ -4,7 +4,7 @@
 
 Active branch is `integration/social-studio-v0.2` in [draft PR #3](https://github.com/ProDataMan/AI-Director/pull/3). Use this branch instead of PR #1 or #2 for further work. Check Git history and open PRs first. The integration tree contains both original branch tips. Main was left unchanged. OBS is paused.
 
-**Next task** — follow v0.10 acceptance in SKILLS.md on the Mac and iPhone. Begin with ResolveCheck.command, import both timeline variants and return a short finished export. Keep OBS paused.
+**Next task** — run Linux acceptance in SKILLS.md on a disposable Debian 13 host and real iPhone, then complete physical Resolve and v0.10 checks. Keep OBS paused.
 
 **Earlier acceptance still open** — run the v0.6 phone review checklist in SKILLS.md and R21–R25. Compare recommendations against manually chosen local shots. Verify a second project remembers posted exclusions. Confirm Directions.txt, markers and source handles in Resolve Free. Keep the free, offline path first. Avoid changes to OBS.
 
@@ -139,3 +139,8 @@ Append date and revision, goal and decision, affected files, test commands and r
 - From 0eb6604 on integration/social-studio-v0.2. Baseline 20 tests and six edits passed. Linux transport, queue and optional BlueZ discovery with iOS scan added. Python 3.13 local TLS round trip, wrong key and queue tests passed. Await hosted builds. Physical Bluetooth and phone interoperability untested.
 
 - Added Debian setup, Ansible host dependencies, isolated Docker Compose worker and full-length DNxHR/PCM intermediate generation. Four Linux-specific tests passed on Python 3.13. Added hosted Swift-to-Python protocol check, pending CI.
+
+### 2026-12-19 · v0.11 verified software checkpoint
+
+- 41bdf5c on integration/social-studio-v0.2 passed [Reels](https://github.com/ProDataMan/AI-Director/actions/runs/50599091991) and [Swift](https://github.com/ProDataMan/AI-Director/actions/runs/50599091945). Python 3.13 ran 24 tests locally with no skips. Six effects decoded. Hosted Apple client checked both transfer directions against the Python adapter on loopback. Linux TLS tests, Chrome, Xcode and synthetic simulator passed. Setup script syntax and YAML parsing checked.
+- See LINUX.md and R43–R46. Actual BlueZ advertising, iPhone scan, LAN transfer, Debian provisioning, container build, Ansible execution and Resolve import remain untested. Docker and Ansible were unavailable here. No unattended discovery, Bluetooth bulk transfer, Linux segmentation replacement or paid services. API unchanged. Main unchanged.

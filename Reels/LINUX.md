@@ -1,0 +1,55 @@
+# Linux studio preview
+
+Use a private LAN and your own computer. The desktop runs the existing browser editor, Python render engine and FFmpeg. iPhone remains the primary selection client. No iCloud, paid API or outbound connection is required for editing after dependencies are installed. The Linux host does not run Apple Vision.
+
+## Install
+
+From Reels on Debian 13 with systemd run the following after reviewing the installer. It installs packages and starts Avahi. For managed hosts use linux.yml with an Ansible inventory group named editors, then copy the same checkout onto each machine. Run the app as your regular user. Python 3.13+ with ssl.HAS_PSK is required for transfers.
+
+```bash
+bash install-linux.sh
+ip -4 address
+export LAN=192.168.1.20
+```
+
+Replace the example with the actual private IPv4 address of the Wi-Fi or Ethernet interface on your trusted LAN. Allow local mDNS discovery and the advertised temporary TCP port only on the trusted LAN. The service binds to that address. No internet port forwarding. Keep the terminal and key private. A person with the key and LAN access could submit a project or receive the selected file.
+
+## Transfer and edit
+
+```bash
+/usr/bin/python3 studio.py receive --address "$LAN" --ble
+```
+
+On iPhone choose Share full sources → Nearby computer. Select the Linux service, scan the displayed QR or enter the key and approve. For optional Bluetooth discovery enable Bluetooth on a BlueZ adapter supporting LE advertising and tap Scan for Linux over Bluetooth in the updated iOS app. The 12-second scan looks for the service direction and private IP address. Bluetooth never carries the key or media. A beacon is an untrusted hint. Verify your computer before pairing. Omit --ble for Wi-Fi discovery alone. Avahi must be running in either case.
+
+An offer accepts one successful transfer. The new-connection window expires after 15 minutes. Control-C stops the process. Retry a partial transfer with the same files and a new key. The host keeps a private .cache in Inbox. Stop transfers before clearing it. Keep disk space for cache, project and renders.
+
+```bash
+export PROJECT="$HOME/Videos/AI Director/Inbox/Reel-REPLACE_ME"
+/usr/bin/python3 studio.py edit "$PROJECT"
+/usr/bin/python3 studio.py resolve "$PROJECT"
+/usr/bin/python3 studio.py return --address "$LAN" --ble "/path/to/export.mp4"
+```
+
+Run each command separately. The editor uses loopback port 8765. Control-C stops it. The optional resolve command generates full-length DNxHR SQ and PCM intermediates plus Sources.fcpxml in a new job. Keep the intermediate directory, edit output and originals. Allow substantial extra space. Check color, orientation, timing and audio manually. Tagged HDR is declined by the conversion path. Resolve installation and GPU support are separate. On the phone choose Finished videos → Receive from computer and approve, then review locally.
+
+## Queue and worker
+
+```bash
+/usr/bin/python3 studio.py queue "$PROJECT" --look adventure
+/usr/bin/python3 studio.py work
+/usr/bin/python3 studio.py receive --address "$LAN" --render --look travel
+```
+
+Queue snapshots approved marks and references the existing sources. Keep them unchanged. Work drains pending jobs and exits. Receive with --render drains all pending jobs after a successful upload. Social renders default to silent. Job files in Queue end in pending, running, done or failed. Review failed jobs before requeueing. After a crash check that the old worker has stopped before renaming a running job to pending. No automatic posting or unattended phone access.
+
+For the optional Docker Compose worker keep inputs under the same absolute root. Build requires network access. The running worker has no network. Run discovery and transfer directly on the host.
+
+```bash
+export STUDIO_ROOT="$HOME/Videos/AI Director"
+export STUDIO_UID="$(id -u)" STUDIO_GID="$(id -g)"
+docker compose build worker
+docker compose run --rm worker
+```
+
+The root contains private media. Never commit it. The worker needs write access to that folder. The browser editor, direct transfer, Docker and Ansible are independent installation choices.

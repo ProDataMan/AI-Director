@@ -1,5 +1,7 @@
 # Reel Director · iPhone first
 
+[Linux installation, Bluetooth discovery, wireless return and queue](LINUX.md)
+
 ## Start on the iPhone
 
 1. For a development installation, open ReelDirector.xcodeproj in Xcode 16 or newer on a Mac with the iOS 18 SDK or later. Choose your signing team, use a unique bundle ID if required and run the ReelDirector target on your iPhone. This is source code for a development build. There is no TestFlight distribution yet.
@@ -104,9 +106,9 @@ Enable Settings → Privacy & Security → Developer Mode on iPhone after pairin
 
 Start with two locally stored photos and one 10-second video. Grant limited access to those three, set a matching date range, suggest a Reel and include all three manually if needed. Reorder, deselect and restore, then choose a video start at 2 seconds and length of 4 seconds. Play, close and reopen. Check order, marks and playback. Confirm the Mac receives the entire recording with audio and shows a four-second timeline selection.
 
-## Nearby Mac · experimental foreground transfer
+## Nearby computer · experimental foreground transfer
 
-Run `bash Receive.command` in Reels on the Mac. Keep both devices awake on the same trusted local network and allow local network access. On iPhone select **Share full sources → Nearby Mac**. Use **Scan Mac QR code** and grant camera access, or enter the temporary key shown by the Mac, including any final equals signs. Tap your Mac and approve. Never share the key. Anyone with the key and network access could submit files while the receiver runs. Control-C stops it and a restart creates a new key. Forget key clears the phone field.
+Run `bash Receive.command` in Reels on the Mac. Keep both devices awake on the same trusted local network and allow local network access. On iPhone select **Share full sources → Nearby computer**. Use **Scan desktop QR code** and grant camera access, or enter the temporary key shown by the Mac, including any final equals signs. Tap your Mac and approve. Never share the key. Anyone with the key and network access could submit files while the receiver runs. Control-C stops it and a restart creates a new key. Forget key clears the phone field.
 
 Look in ~/Movies/AI Director/Inbox for a new Reel folder. Use that folder directly in Start.command, skipping ZIP extraction. If interrupted, select the Mac and approve again. The phone stages all selected sources each attempt. The Mac keeps a hidden .cache of complete and partial media and saves a separate folder for every successful send. Budget disk space on both devices. To remove cached copies, stop the receiver and remove only Inbox/.cache in Finder (Command-Shift-period reveals hidden files). Published project folders remain. No automatic background send.
 
@@ -176,7 +178,7 @@ Use the same integration revision on both devices. Rebuild ReelDirector on iPhon
 ### Send the finished movie back
 
 1. Run **Return.command** on the Mac and choose one finished movie. It also accepts Social.mp4 and other local MOV, M4V or MP4 exports. Wait for preparation to complete. Keep the Terminal open and private. The original is untouched.
-2. Keep both devices awake on the same trusted local network. On iPhone open **Reel projects → Finished videos → Receive from Mac**. Allow Local Network access. Scan the temporary QR or enter its key, select the Mac, then confirm **Receive video**. This key is separate from Receive.command. The offer ends after one verified return, 15 minutes or Control-C.
+2. Keep both devices awake on the same trusted local network. On iPhone open **Reel projects → Finished videos → Receive from computer**. Allow Local Network access. Scan the temporary QR or enter its key, select the Mac, then confirm **Receive video**. This key is separate from Receive.command. The offer ends after one verified return, 15 minutes or Control-C.
 3. Tap **Done** and select the video to play it. The app stores a verified copy locally outside device backups. Keep your Mac master. **Share** opens the system share sheet. **Save to Photos** is optional and may sync through your own iCloud Photos settings. Neither step is required for transfer. Swipe a local copy to delete it. Uninstalling the app removes local videos.
 4. Retry a failed transfer by selecting the Mac again. Restart Return.command and pair again if the offer expired. Identical staged files resume from the last complete block. Different encodes may have different hashes. Discard interrupted downloads from Finished videos to free space.
 
