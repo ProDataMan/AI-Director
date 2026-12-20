@@ -26,11 +26,12 @@ enum Transfer {
         defer { try? fm.removeItem(at:folder) }
         var entries: [PackageWriter.Entry] = []
         for (i,shot) in shots.enumerated() {
+            guard let asset = shot.asset else { throw CocoaError(.fileReadUnknown) }
             let stem = String(format:"%03d",i+1)
             let name: String
             if shot.video {
                 // Match the original timeline used for discovery and playback.
-                guard let resource = PHAssetResource.assetResources(for:shot.asset).first(where: { $0.type == .video })
+                guard let resource = PHAssetResource.assetResources(for:asset).first(where: { $0.type == .video })
                 else { throw CocoaError(.fileReadUnknown) }
                 let ext = (resource.originalFilename as NSString).pathExtension.lowercased()
                 guard ["mov","mp4","m4v"].contains(ext) else { throw CocoaError(.fileReadUnsupportedScheme) }
@@ -42,7 +43,7 @@ enum Transfer {
             } else {
                 name = stem + ".jpg"
                 let url = folder.appendingPathComponent(name)
-                guard let image = await LocalMedia.photo(shot.asset,full:true),
+                guard let image = await LocalMedia.photo(asset,full:true),
                       let jpeg = image.jpegData(compressionQuality:0.95)
                 else { throw CocoaError(.fileReadUnknown) }
                 try jpeg.write(to:url)

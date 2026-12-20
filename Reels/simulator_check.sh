@@ -17,19 +17,6 @@ echo "Booting $device"
 xcrun simctl bootstatus "$device" -b
 id=com.prodataman.reeldirector
 xcrun simctl install "$device" "$app"
-xcrun simctl privacy "$device" grant photos "$id"
-python3 - <<'PY'
-import zlib,struct
-def integer(n):
-    return struct.pack(">I",n)
-def chunk(k,d):
-    return integer(len(d))+k+d+integer(zlib.crc32(k+d))
-for i in range(3):
-    data = b"".join(b"\0"+bytes((x+y+i*90)%256 for x in range(480)) for y in range(240))
-    png = b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",integer(160)+integer(240)+bytes([8,2,0,0,0]))+chunk(b"IDAT",zlib.compress(data))+chunk(b"IEND",b"")
-    open(f"/tmp/synthetic{i}.png","wb").write(png)
-PY
-xcrun simctl addmedia "$device" /tmp/synthetic{0,1,2}.png
 xcrun simctl launch --stdout=/tmp/reel-out.log --stderr=/tmp/reel-err.log "$device" "$id" --test-reel-scan
 root=$(xcrun simctl get_app_container "$device" "$id" data)
 echo "Waiting for the scan in $root"

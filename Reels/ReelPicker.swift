@@ -4,7 +4,8 @@ import Vision
 import AVKit
 
 struct Shot: Identifiable {
-    let asset: PHAsset
+    let asset: PHAsset?
+    var fixtureID = ""
     let thumbnail: UIImage
     let score: Float
     let sourceLength: Double
@@ -14,12 +15,13 @@ struct Shot: Identifiable {
     var keep = false
     var start = 0.0
     var seconds = 2.0
-    var id: String { asset.localIdentifier }
-    var video: Bool { asset.mediaType == .video }
+    var id: String { asset?.localIdentifier ?? fixtureID }
+    var video: Bool { asset?.mediaType == .video }
 }
 
 enum LocalMedia {
-    static func video(_ asset: PHAsset) async -> AVAsset? {
+    static func video(_ input: PHAsset?) async -> AVAsset? {
+        guard let asset = input else { return nil }
         let options = PHVideoRequestOptions()
         options.version = .original
         options.isNetworkAccessAllowed = false
@@ -314,8 +316,19 @@ struct ReelPicker: View {
         let progress = URL.documentsDirectory.appendingPathComponent("progress.txt")
         try? FileManager.default.createDirectory(at:URL.documentsDirectory,withIntermediateDirectories:true)
         try? "Started simulator editor".write(to:progress,atomically:true,encoding:.utf8)
-        await scan()
-        try? "Scan returned".write(to:progress,atomically:true,encoding:.utf8)
+        var samples: [Shot] = []
+        for (i,color) in [UIColor.red,UIColor.blue,UIColor.green].enumerated() {
+            let image = UIGraphicsImageRenderer(size:CGSize(width:90,height:160)).image { ctx in
+                color.setFill()
+                ctx.fill(CGRect(x:0,y:0,width:90,height:160))
+            }
+            if let cg = image.cgImage {
+                samples.append(Shot(asset:nil,fixtureID:"demo-\(i)",thumbnail:image,score:0,
+                                    sourceLength:0,labels:["travel"],signature:LocalMedia.fingerprint(cg)))
+            }
+        }
+        finishScan(samples,brief:Brief("cinematic travel",choice:.auto),available:3)
+        try? "Plan returned".write(to:progress,atomically:true,encoding:.utf8)
         var report = "FAIL " + status
         if playable && sources.count >= 3 && draft.stories?.others.count == 2 {
             var copy = draft
@@ -325,7 +338,7 @@ struct ReelPicker: View {
                restored.stories?.active == .energy, restored.timeline.count == draft.timeline.count {
                 preview = true
                 try? await Task.sleep(for:.seconds(2))
-                report = "PASS simulator scanned media, saved three options, restored selected option and requested preview"
+                report = "PASS simulator planned synthetic stills, saved three options, restored selected option and requested preview"
             }
         }
         let path = URL.documentsDirectory.appendingPathComponent("scan-check.txt")
@@ -410,19 +423,18 @@ struct ReelPicker: View {
         var ranked: [Shot] = []
         for (index,asset) in assets.enumerated() {
             status = "Reviewing \(index+1) of \(assets.count)"
-            #if targetEnvironment(simulator)
-            if ProcessInfo.processInfo.arguments.contains("--test-reel-scan") {
-                try? status.write(to:URL.documentsDirectory.appendingPathComponent("progress.txt"),atomically:true,encoding:.utf8)
-            }
-            #endif
             if let shot = await LocalMedia.rank(asset,brief:brief) { ranked.append(shot) }
         }
+        finishScan(ranked,brief:brief,available:assets.count)
+    }
+
+    @MainActor private func finishScan(_ ranked:[Shot],brief:Brief,available:Int) {
         guard !ranked.isEmpty else {
             status = "No readable local matches. Your previous sequence is unchanged."
             return
         }
         let input = ranked.map { shot in
-            Moment(id:shot.id,date:shot.asset.creationDate ?? .distantPast,quality:Double(shot.score),
+            Moment(id:shot.id,date:shot.asset?.creationDate ?? .distantPast,quality:Double(shot.score),
                    start:shot.start,length:shot.sourceLength,labels:shot.labels,
                    signature:shot.signature,change:shot.change)
         }
@@ -441,7 +453,7 @@ struct ReelPicker: View {
         updated.marks = marks
         commit(updated)
         let matches = input.filter { brief.relevance($0.labels) > 0 }.count
-        status = "\(ranked.count) reviewed · \(matches) topic matches · \(assets.count-ranked.count) unavailable. Unchecked alternatives stay available."
+        status = "\(ranked.count) reviewed · \(matches) topic matches · \(available-ranked.count) unavailable. Unchecked alternatives stay available."
     }
 
     @MainActor private func prepare() async {
