@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: AI Director Reels
-  version: 1.7.0
+  version: 1.8.0
 servers:
   - url: http://127.0.0.1:8765
 paths:
@@ -236,6 +236,8 @@ paths:
               properties:
                 action: {enum: [options, status, receive, return, stop]}
                 address: {type: string, format: ipv4}
+                auto: {type: boolean, default: false, description: Receive only. Render three versions and offer a fresh review pairing.}
+                audio: {type: boolean, default: false, description: Include camera audio in automatic renders.}
                 ble: {type: boolean, default: false}
                 media: {type: string, pattern: '^[a-f0-9]{32}$'}
               allOf:
@@ -251,8 +253,8 @@ paths:
                 properties:
                   mac: {type: boolean}
                   addresses: {type: array, items: {type: string, format: ipv4}}
-                  direction: {enum: [receive, return]}
-                  phase: {enum: [idle, preparing, ready, received, delivered, cancelled, expired, failed]}
+                  direction: {enum: [receive, return, review]}
+                  phase: {enum: [idle, preparing, rendering, ready, received, delivered, cancelled, expired, failed]}
                   remaining: {type: integer, minimum: 0}
                   key: {type: string, format: password}
                   png: {type: string, contentEncoding: base64}
@@ -287,7 +289,7 @@ paths:
     get:
       operationId: desktopStatus
       responses:
-        '200': {description: 'JSON with busy flag, note, system checks and jobs including optional completed shot count, eta in seconds and media token'}
+        '200': {description: 'JSON with busy flag, note, system checks and jobs including optional direction array of per-shot effect, title band and suggestedSpeed, completed shot count, eta in seconds and media token'}
   /desk/report:
     get:
       operationId: desktopDiagnostics
@@ -313,6 +315,7 @@ paths:
                   minItems: 1
                   maxItems: 4
                   items: {enum: [travel, food, adventure, cinematic]}
+                directed: {type: boolean, default: false, description: Apply scene-directed effects on manual render.}
                 workers: {type: integer, enum: [1, 2], default: 1}
                 audio: {type: boolean, default: false}
       responses:

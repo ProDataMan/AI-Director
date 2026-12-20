@@ -157,3 +157,13 @@ Supersedes R59 separation of pairing. Keep the browser service on loopback. Requ
 ## R61 · Dashboard return
 
 Resolve a single completed Portable result token server-side. Reject arbitrary paths and symlinked exports. Stage a temporary phone copy using phone_export.py. Use a fresh pairing, report success only after the phone acknowledges verification and remove the staged copy on normal exit. Preserve the master. Support stop during preparation. Keep the existing external Resolve return commands. No unattended upload or publication.
+
+## R62 · Scene-directed edits
+
+Opt in per manual batch or via automatic receipt. Derive deterministic cues locally from up to six small grayscale vertical samples per approved range. Choose effects using inter-shot luminance change, movement, still type, duration and look. Keep order and marks. Store per-shot cues and decisions in a directed-1 manifest that participates in job identity. Keep social-1 available. Recommend title bands from low texture, slow motion on high motion and time-lapse on sustained mild motion. No semantic or face analysis. Never retime the approved sequence automatically. Treat generated manifests as local trusted data.
+
+## R63 · Receive, render and review
+
+Bind automatic work to the exact completed upload reported by the authenticated helper. Use only its Travel, Adventure and Cinematic job IDs and one worker. Stage phone copies after all three succeed. Launch a separate temporary return with fresh credentials. Each pairing has its own 900-second window. Never reuse the upload key. Review is an explicit opt-in on both sides. Retain single-file return-v1.
+
+After normal authentication a review client sends the framed string review-v1. The server sends one framed JSON array of 1–4 objects containing look and movie (size and digest), followed in order by the standard offset, raw suffix and verified acknowledgement exchange per file. No paths cross the connection. Client validates metadata, verifies each file independently, resumes by digest and records the look locally. Download all versions before choosing which to save or share. On timeout, cancellation or restart retain completed jobs for individual return. No remote publication. Automatic sessions do not survive server restarts.

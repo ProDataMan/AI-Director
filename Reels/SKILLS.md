@@ -110,3 +110,7 @@ Stop other loopback editors on port 8765. From Reels run `bash Dashboard.command
 ## Wireless dashboard checks
 
 From Reels run `python3.13 -m unittest test_pairing test_linux.Peer test_dashboard` with ssl.HAS_PSK and FFmpeg. test_pairing redirects the listener to loopback and substitutes service advertisement. It exercises real TLS, cancellation, new keys, upload, staging and digest-verified return. It does not test QR recognition, Avahi, Bluetooth or Apple hardware. Never capture the dashboard pairing pane in issue screenshots. Run the SEATTLE.md alternate route and test expiration separately with the laptop awake. An idle tab is not proof that the service stopped.
+
+## Director and batch delivery regression
+
+Run `python3.13 -m unittest test_creative_plan test_pairing test_portable` with FFmpeg and TLS PSK. Confirm receipt selects the helper-reported folder, return uses a different key, and the three hashes verify. On Mac compile Nearby.swift and CheckLinux.swift to /tmp/check-linux and run check_peer.py under a PSK-capable Python. This tests Swift against Python including cached and new batch items. Keep manual single returns in the suite. Inspect title bands and speed suggestions on representative footage before tuning thresholds.

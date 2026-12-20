@@ -26,3 +26,7 @@ Use the integration branch on a parked Mac and iPhone. Budget 30–60 minutes if
 ## Optional dashboard check on Ubuntu or Mac
 
 As an alternative to steps 3–5, run `bash Dashboard.command` from Reels. On Linux choose the private LAN address. Click Receive project and pair from Nearby computer. Check the thumbnail, duration and order in Open editor. Return to Dashboard and choose Travel and Food with camera audio. Compare both exports and click Send to iPhone on one. Use the new QR with Finished videos → Receive from computer. Confirm verification, then play the result. Try Stop pairing and confirm the key disappears. Capture the local report if rendering fails. Record platform, seconds to render, audio sync and whether the received video plays on the phone. Keep any personal paths or pairing secrets out of Git.
+
+## Automatic three-look test
+
+Use the updated phone build. Before receiving, check Auto-render three versions and Camera audio. Upload a short approved project. Wait for the fresh return QR without clicking the desktop. In Finished videos → Receive from computer enable Receive all Director versions and scan it. Check Travel, Adventure and Cinematic, audio, shot order, title suggestions on the desktop and playback. Save only your preferred version. For single returns turn the batch toggle off. Record any wrong label, stale key, missing frame or audio drift.

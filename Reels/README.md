@@ -22,6 +22,18 @@ Open http://127.0.0.1:8765 if your browser does not launch. Stop any previous ed
 5. Cancel stops a queued or running job. **Retry** requeues failed or cancelled work. **Run pending jobs** restarts waiting jobs including interrupted renders once their 60-second leases expire. Shot estimates exclude final encoding. Keep space for full sources, cached copies and outputs.
 6. Check **System checks & troubleshooting** and download **Save report** for a local JSON summary. Review it before sharing. It includes system capabilities, load, space, looks, attempt counts and states. It excludes paths, media, identifiers and keys. Terminal logs can contain private data.
 
+### Automatic Director review
+
+Update both the iPhone app and desktop checkout. Before receiving a project choose **Auto-render three versions for iPhone review**. Turn on **Camera audio** below the projects list if you want sound. Leave it off for silent edits. Choose **Receive project** and send the full approved sequence as usual.
+
+The laptop renders Travel, Adventure and Cinematic with one worker, independently of the manual look checkboxes. It opens a new return session with a fresh key when all three are ready. No desktop clicks are needed between upload and review. Keep the laptop awake with the lid open. The initial key does not grant access to completed videos.
+
+On iPhone open **Finished videos → Receive from computer**. Enable **Receive all Director versions**. Scan the new QR within 15 minutes and approve the download. Tap Done, open each named version and use Save to Photos or Share on your favorite. All three full phone copies download before selection. Check free space first. Nothing posts automatically.
+
+For a previously received project, check **Director effects for manual batches** and pick your looks. Expand **Director notes** in the queue. The editor applies cuts, fades, pixelation or tiling according to image changes, motion and look. It suggests a less busy title region and potential speed edits. The regions do not detect faces or read text. Retiming and titles remain manual to preserve your approved timing and avoid unwanted lettering.
+
+Stopping pairing during rendering suppresses automatic delivery. Use job cancellation separately to stop renders. After interruption or expiry, use Compare → Send to iPhone for individual results with the batch toggle off. The persistent queue survives restarts. The live pairing and automatic return do not.
+
 ### Pair inside the dashboard
 
 Use your own computer on a trusted private network. Keep both devices awake. On Linux, install the wireless tools described in LINUX.md, check TLS PSK in diagnostics and select the laptop’s LAN address. Bluetooth discovery is optional. On Mac, install Swift with Xcode and allow local networking. The first pairing may pause while the receiver compiles.
