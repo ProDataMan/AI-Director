@@ -198,3 +198,7 @@ Portrait.swift now samples masks across the selected segment, scores four fixed 
 - From ad29ca7 on integration/social-studio-v0.2. Finish.command and finish.py expose the local visual picker in surface_picker.py and surface_picker.html. surfaces.py follows an explicit initial target, checks motion consistency and bridges up to five missing frames with stable motion. Nine local finishing, plane and surface tests passed including a competing rectangle and loopback approval. Check Chrome workflow for the new UI. Real sign identity and occlusion quality remain pending.
 
 - ee832ee passed [Reels CI](https://github.com/ProDataMan/AI-Director/actions/runs/50606659394) and [Swift CI](https://github.com/ProDataMan/AI-Director/actions/runs/50606659410), including Chrome selection and scrubbing, synthetic moving sign, Xcode and simulator. See R57. Desktop-only picker. No real-world tracking or visual quality claims.
+
+### 2026-12-20 · Environmental lettering checkpoint
+
+- Base 37fa21d on integration/social-studio-v0.2. Nine targeted baseline tests passed. Portrait.swift, finish.py and Finish.command add road credits, paint wear, graffiti and selectable billboard cards. Billboard uses an opaque plane rather than inpainting. check_surface.py exercises three looks on hosted Mac. Verify CI, real footage and the Seattle setup path before claiming acceptance.

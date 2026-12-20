@@ -90,3 +90,11 @@ class FinishTests(unittest.TestCase):
                 self.assertEqual(json.loads(streams)['streams'][1]['codec_type'],'audio')
                 if name == 'Subject.mov':
                     self.assertTrue(json.loads(streams)['streams'][0]['pix_fmt'].startswith('yuva'))
+
+class Lettering(unittest.TestCase):
+    def test_requires_target_for_cover(self):
+        from finish import portrait
+        with self.assertRaisesRegex(ValueError,'specific surface'):
+            portrait(None,None,'HELLO',0,1,auto_surface=True,style='billboard')
+        with self.assertRaisesRegex(ValueError,'each title'):
+            portrait(None,None,'ONE||TWO',0,1,style='road')

@@ -35,3 +35,12 @@ with tempfile.TemporaryDirectory() as tmp:
     path.write_text(json.dumps(frames))
     subprocess.run(['swift','Portrait.swift',str(folder),str(folder/'layers'),'TRAVEL','track:'+str(path)],check=True)
     assert (folder/'layers'/'Behind-000004.png').stat().st_size>0
+    for style in ['road','graffiti','billboard']:
+        dest = folder/style
+        title = 'SEATTLE' if style=='graffiti' else 'SEATTLE|WASHINGTON'
+        subprocess.run(['swift','Portrait.swift',str(folder),str(dest),title,
+                        'track:'+str(path),style],check=True)
+        for index in (1,4):
+            name = f'Behind-{index:06}.png'
+            assert (dest/name).read_bytes()!=(folder/'layers'/name).read_bytes(),style
+    assert (folder/'0.png').read_bytes()==sign(100)

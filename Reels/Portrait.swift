@@ -4,11 +4,12 @@ import Vision
 import CoreImage
 
 
-guard (4...5).contains(CommandLine.arguments.count) else { fatalError("Usage: Portrait input output-directory title") }
+guard (4...6).contains(CommandLine.arguments.count) else { fatalError("Usage: Portrait input output-directory title") }
 let input = URL(fileURLWithPath:CommandLine.arguments[1])
 let output = URL(fileURLWithPath:CommandLine.arguments[2])
 let title = CommandLine.arguments[3]
-let mode = CommandLine.arguments.count == 5 ? CommandLine.arguments[4] : ""
+let mode = CommandLine.arguments.count >= 5 ? CommandLine.arguments[4] : ""
+let style = CommandLine.arguments.count == 6 ? CommandLine.arguments[5] : "plain"
 let tracked = mode.hasPrefix("track:")
 let stationary = mode == "stationary" || mode.hasPrefix("quad:") || tracked
 let fixed: [CGFloat] = mode.hasPrefix("quad:") ? mode.dropFirst(5).split(separator:",",omittingEmptySubsequences:false).map { CGFloat(Double($0) ?? .nan) } : []
@@ -88,18 +89,67 @@ let mask = raw.transformed(by:CGAffineTransform(scaleX:frame.width/raw.extent.wi
 let clear = CIImage(color:.clear).cropped(to:frame)
 let subject = source.applyingFilter("CIBlendWithMask",parameters:[kCIInputBackgroundImageKey:clear,kCIInputMaskImageKey:mask])
 let quad = tracked ? track[index] : fixed
-let canvas = NSImage(size:frame.size)
+let w = frame.width
+let h = quad.isEmpty ? frame.height : w * 0.48
+let bounds = CGRect(x:0,y:0,width:w,height:h)
+let canvas = NSImage(size:bounds.size)
 canvas.lockFocus()
-var size = frame.width * 0.17
-var word:NSAttributedString
-repeat {
-    word = NSAttributedString(string:title,attributes:[.font:NSFont.systemFont(ofSize:size,weight:.black),.foregroundColor:NSColor.white])
-    size *= 0.9
-} while word.size().width > frame.width*0.92 && size > 1
-let rise = movie && !stationary ? min(1,CGFloat(index)/12) : 1
-let baseY:CGFloat = stationary ? titleY : (0.48+0.12*rise)
-let anchorY:CGFloat = quad.isEmpty ? baseY : 0.5
-word.draw(at:NSPoint(x:frame.midX-word.size().width/2,y:frame.height*anchorY-word.size().height/2))
+let road = style == "road", graffiti = style == "graffiti", board = style == "billboard"
+let lines = (road || board) ? title.components(separatedBy:"|") : [title]
+let phase = CGFloat(index)/CGFloat(max(1,files.count-1))
+let card = min(lines.count-1,index*lines.count/files.count)
+if board {
+    let colors:[NSColor] = [.init(srgbRed:0.035,green:0.10,blue:0.18,alpha:1),
+                            .init(srgbRed:0.51,green:0.08,blue:0.11,alpha:1)]
+    colors[card%2].setFill()
+    NSBezierPath(rect:bounds).fill()
+    NSColor.systemYellow.setFill()
+    NSBezierPath(rect:CGRect(x:0,y:0,width:w,height:h*0.045)).fill()
+}
+func lettering(_ value:String,_ y:CGFloat) {
+    var size = min(w * 0.19,h * 0.48)
+    var word:NSAttributedString
+    repeat {
+        var attrs:[NSAttributedString.Key:Any] = [
+            .font:NSFont.systemFont(ofSize:size,weight:.black),
+            .foregroundColor:graffiti ? NSColor.systemYellow : NSColor.white]
+        if graffiti {
+            attrs[.obliqueness] = 0.23
+            attrs[.strokeWidth] = -5
+            attrs[.strokeColor] = NSColor.black
+            let shadow = NSShadow()
+            shadow.shadowColor = NSColor.systemPink
+            shadow.shadowOffset = NSSize(width:size*0.045,height: -size*0.065)
+            attrs[.shadow] = shadow
+        }
+        word = NSAttributedString(string:value,attributes:attrs)
+        size *= 0.92
+    } while word.size().width > w*0.87 && size > 1
+    word.draw(at:NSPoint(x:(w-word.size().width)/2,y:y-word.size().height/2))
+}
+if road {
+    for (i,line) in lines.enumerated() {
+        let pos = (0.80 + CGFloat(i)*0.61) - phase*(0.60 + CGFloat(lines.count-1)*0.61)
+        lettering(line.uppercased(),pos*h)
+    }
+} else {
+    let rise = movie && !stationary ? min(1,CGFloat(index)/12) : 1
+    let baseY:CGFloat = stationary ? titleY : (0.48+0.12*rise)
+    lettering(lines[card],h*(quad.isEmpty ? baseY : 0.5))
+}
+if graffiti || road {
+    // Stable paint wear in surface coordinates, before the perspective warp.
+    let cg = NSGraphicsContext.current!.cgContext
+    cg.setBlendMode(.clear)
+    var seed:UInt64 = 55
+    func next() -> CGFloat {
+        seed = seed &* 6364136223846793005 &+ 1
+        return CGFloat(seed >> 32)/4294967296
+    }
+    for _ in 0..<2300 {
+        cg.fill(CGRect(x:w*next(),y:h*next(),width:w*(0.001+0.007*next()),height:h*0.003))
+    }
+}
 canvas.unlockFocus()
 guard let encoded = canvas.tiffRepresentation, let text = CIImage(data:encoded) else { fatalError("Title failed") }
 var layer = text.transformed(by:CGAffineTransform(scaleX:frame.width/text.extent.width,y:frame.height/text.extent.height))
@@ -112,6 +162,12 @@ if !quad.isEmpty {
     layer = layer.applyingFilter("CIPerspectiveTransform",parameters:[
         "inputTopLeft":corner(0),"inputTopRight":corner(1),
         "inputBottomRight":corner(2),"inputBottomLeft":corner(3)])
+}
+if road || graffiti {
+    let detail = source.applyingFilter("CIColorControls",parameters:[
+        kCIInputSaturationKey:0.0,kCIInputContrastKey:0.45,kCIInputBrightnessKey:0.22])
+    let paint = layer.applyingFilter("CIMultiplyCompositing",parameters:[kCIInputBackgroundImageKey:detail])
+    layer = paint.applyingFilter("CIColorMatrix",parameters:["inputAVector":CIVector(x:0,y:0,z:0,w:0.85)])
 }
 let suffix = movie ? String(format:"-%06d",index+1) : ""
 var renders = [("Subject",subject),("Behind",subject.composited(over:layer.composited(over:source)).cropped(to:frame))]

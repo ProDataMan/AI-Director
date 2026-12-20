@@ -153,7 +153,15 @@ def depth_montage(out, cuts, title):
             start_frame=start,frames=count,person_fraction=score),indent=2))
 
 
-def portrait(source, out, title, start, seconds, stationary=False, behind_only=False, quad=None, track=None, auto_surface=False, pick_surface=False):
+def portrait(source, out, title, start, seconds, stationary=False, behind_only=False, quad=None, track=None, auto_surface=False, pick_surface=False, style="plain"):
+    if style not in ('plain','graffiti','road','billboard'):
+        raise ValueError('Unknown lettering style')
+    if style in ('road','billboard') and any(not line.strip() for line in title.split('|')):
+        raise ValueError('Give each title a value')
+    if style=='billboard' and not (pick_surface or track or quad):
+        raise ValueError('Choose a specific surface before covering existing lettering')
+    if style=='road' and not (pick_surface or auto_surface or track or quad):
+        quad = '0.32,0.49,0.68,0.49,0.97,0.94,0.03,0.94'
     if not 0 < seconds <= 15 or start < 0:
         raise ValueError('Choose up to 15 seconds')
     with tempfile.TemporaryDirectory() as tmp:
@@ -182,6 +190,9 @@ def portrait(source, out, title, start, seconds, stationary=False, behind_only=F
             path.write_text(json.dumps(corners))
             (out/'Placement.json').write_text(json.dumps(recipe,indent=2))
             mode = ['track:'+str(path)]
+        if style!='plain':
+            mode = (mode or ['stationary']) + [style]
+            (out/'Lettering.json').write_text(json.dumps(dict(style=style,title=title,start=start,seconds=seconds),indent=2))
         subprocess.run(['swift',str(Path(__file__).with_name('Portrait.swift')),str(frames),str(layers),title]+mode,check=True)
         for kind in (['Behind'] if behind_only else ['Subject','Behind','Vertical']):
             alpha = kind == 'Subject'
@@ -252,6 +263,7 @@ def main():
         if mode == "captions":
             cmd.add_argument("--video",type=Path)
         if mode == 'portrait':
+            cmd.add_argument('--style',choices=['plain','road','graffiti','billboard'],default='plain')
             cmd.add_argument('--title',default='ROAD TRIP')
             cmd.add_argument('--stationary',action='store_true',help='Keep the title fixed while people occlude it')
             placement = cmd.add_mutually_exclusive_group()
@@ -266,7 +278,7 @@ def main():
     dest = args.output.resolve()
     dest.mkdir()
     if args.mode == 'portrait':
-        portrait(src,dest,args.title,args.start,args.seconds,args.stationary,quad=args.quad,track=args.track,auto_surface=args.auto_surface,pick_surface=args.pick_surface)
+        portrait(src,dest,args.title,args.start,args.seconds,args.stationary,quad=args.quad,track=args.track,auto_surface=args.auto_surface,pick_surface=args.pick_surface,style=args.style)
     elif args.mode == 'captions':
         captions(src,dest)
         if args.video:
