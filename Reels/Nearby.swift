@@ -23,6 +23,12 @@ struct Nearby {
         encoder.outputFormatting = .sortedKeys
         return try encoder.encode(value)
     }
+    static let qrPrefix = "ReelDirector-v1:"
+    static func decodeQR(_ payload:String) -> String? {
+        guard payload.hasPrefix(qrPrefix) else { return nil }
+        let key = String(payload.dropFirst(qrPrefix.count))
+        return Data(base64Encoded:key)?.count == 16 ? key : nil
+    }
     static func newKey() -> String {
         SymmetricKey(size:.bits128).withUnsafeBytes { Data($0).base64EncodedString() }
     }

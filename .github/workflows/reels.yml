@@ -35,6 +35,12 @@ jobs:
           open("/tmp/title.jpg","wb").write(base64.b64decode(payload["test.jpg"]))
           PYTHON
       - run: swift Reels/Portrait.swift /tmp/title.jpg /tmp/portrait TRAVEL && test -s /tmp/portrait/Subject.png && test -s /tmp/portrait/Behind.png
+      - run: |
+          mkdir /tmp/frames
+          sips -s format png /tmp/title.jpg --out /tmp/frames/001.png
+          cp /tmp/frames/001.png /tmp/frames/002.png
+          swift Reels/Portrait.swift /tmp/frames /tmp/layers TEST
+          test -s /tmp/layers/Vertical-000002.png && test -s /tmp/layers/Behind-000001.png
       - run: swiftc Reels/Creative.swift Reels/Draft.swift Reels/CheckDraft.swift -o /tmp/check-draft && /tmp/check-draft
       - name: Check paired transfer, partial resume and deduplication
         timeout-minutes: 2

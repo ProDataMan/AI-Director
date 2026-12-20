@@ -1,3 +1,4 @@
+import CoreImage
 import Foundation
 import Network
 
@@ -86,6 +87,7 @@ struct Receiver {
             listener.service = NWListener.Service(name:Host.current().localizedName ?? "Reel Mac",type:Nearby.service)
             print("Enter this temporary pairing key on your iPhone. Keep it private.")
             print(key)
+            if let qr = try? pairingQR(key) { print(qr) }
             print("Leave this window open. Control-C stops receiving and expires the key.")
         }
         listener.newConnectionHandler = { c in
@@ -111,6 +113,8 @@ struct Receiver {
 
     static func check(_ root:URL,_ port:NWEndpoint.Port,_ key:String) async throws {
         let fm = FileManager.default
+        let qr = try pairingQR(key)
+        precondition(qr.contains("▀") && Nearby.decodeQR(Nearby.qrPrefix + key) == key && Nearby.decodeQR(key) == nil)
         let folder = root.appendingPathComponent("test")
         let cache = root.appendingPathComponent(".cache")
         try fm.createDirectory(at:folder,withIntermediateDirectories:true)
@@ -137,4 +141,27 @@ struct Receiver {
         catch { print("Different session key rejected") }
         print("Resume, changed timing and identical resend passed")
     }
+}
+
+// Render in the terminal only. No secret image in Downloads or Quick Look.
+func pairingQR(_ key:String) throws -> String {
+    guard let filter = CIFilter(name:"CIQRCodeGenerator") else { throw LinkError.invalid }
+    filter.setValue(Data((Nearby.qrPrefix + key).utf8),forKey:"inputMessage")
+    guard let image = filter.outputImage else { throw LinkError.invalid }
+    let bounds = image.extent.insetBy(dx:-4,dy:-4)
+    let width = Int(bounds.width)
+    var pixels = [UInt8](repeating:255,count:width*width)
+    let tile = image.composited(over:CIImage(color:.white)).cropped(to:bounds)
+    CIContext().render(tile,toBitmap:&pixels,rowBytes:width,bounds:bounds,format:.L8,colorSpace:CGColorSpaceCreateDeviceGray())
+    var lines = [String]()
+    for y in stride(from:width-1,through:0,by:-2) {
+        var line = ""
+        for x in 0..<width {
+            let top = pixels[y*width+x] > 127
+            let bottom = y == 0 || pixels[(y-1)*width+x] > 127
+            line += top ? (bottom ? "█" : "▀") : (bottom ? "▄" : " ")
+        }
+        lines.append(line)
+    }
+    return "\u{1b}[97;40m" + lines.joined(separator:"\n") + "\u{1b}[0m"
 }
