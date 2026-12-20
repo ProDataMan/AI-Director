@@ -21,7 +21,7 @@ struct Nearby {
     static func newKey() -> String {
         SymmetricKey(size:.bits128).withUnsafeBytes { Data($0).base64EncodedString() }
     }
-    static func parameters(_ code:String) throws -> NWParameters {
+    static func parameters(_ code:String, loopback:Bool = false) throws -> NWParameters {
         guard let data = Data(base64Encoded:code), data.count == 16 else { throw LinkError.invalid }
         let tls = NWProtocolTLS.Options()
         let options = tls.securityProtocolOptions
@@ -34,6 +34,7 @@ struct Nearby {
         guard let suite = tls_ciphersuite_t(rawValue:0x00A8) else { throw LinkError.invalid }
         sec_protocol_options_append_tls_ciphersuite(options,suite)
         let config = NWParameters(tls:tls,tcp:NWProtocolTCP.Options())
+        if loopback { config.requiredInterfaceType = .loopback; return config }
         config.includePeerToPeer = true
         config.prohibitedInterfaceTypes = [.cellular]
         return config

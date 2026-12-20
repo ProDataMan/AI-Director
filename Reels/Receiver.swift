@@ -80,7 +80,7 @@ struct Receiver {
         defer { if test { try? fm.removeItem(at:root) } }
         let key = Nearby.newKey()
         let inbox = Inbox(root)
-        let listener = try NWListener(using:Nearby.parameters(key))
+        let listener = try NWListener(using:Nearby.parameters(key,loopback:test))
         if !test {
             listener.service = NWListener.Service(name:Host.current().localizedName ?? "Reel Mac",type:Nearby.service)
             print("Enter this temporary pairing key on your iPhone. Keep it private.")
@@ -124,12 +124,12 @@ struct Receiver {
             let plan = [PackageWriter.Entry(file:"001.mov",seconds:2,start:i == 0 ? 1 : 3,effect:"cut")]
             let data = try JSONEncoder().encode(plan)
             try data.write(to:folder.appendingPathComponent("shots.json"))
-            let wire = Wire(NWConnection(host:"127.0.0.1",port:port,using:try Nearby.parameters(key)))
+            let wire = Wire(NWConnection(host:"127.0.0.1",port:port,using:try Nearby.parameters(key,loopback:true)))
             let sent = try await wire.upload(folder)
             precondition(sent == [media.count-Nearby.chunk+data.count,data.count,0][i])
         }
         try await Task.sleep(nanoseconds:150_000_000)
-        let wrong = Wire(NWConnection(host:"127.0.0.1",port:port,using:try Nearby.parameters(Nearby.newKey())))
+        let wrong = Wire(NWConnection(host:"127.0.0.1",port:port,using:try Nearby.parameters(Nearby.newKey(),loopback:true)))
         do { _ = try await wrong.upload(folder); fatalError("Wrong key accepted") }
         catch { print("Different session key rejected") }
         print("Resume, changed timing and identical resend passed")
