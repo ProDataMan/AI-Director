@@ -6,7 +6,7 @@ enum CheckPackage {
         let folder = URL(fileURLWithPath:CommandLine.arguments[1],isDirectory:true)
         let entries = [
             PackageWriter.Entry(file:"001.jpg",seconds:3.5,start:0,effect:"cut"),
-            PackageWriter.Entry(file:"002.mov",seconds:1.25,start:0,effect:"cut")
+            PackageWriter.Entry(file:"002.mov",seconds:1.25,start:1.5,effect:"cut")
         ]
         try FileManager.default.createDirectory(at:folder,withIntermediateDirectories:true)
         for entry in entries {

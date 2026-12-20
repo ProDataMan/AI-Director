@@ -1,5 +1,5 @@
 import Foundation
-import AVFoundation
+import Photos
 import SwiftUI
 import UIKit
 
@@ -26,23 +26,28 @@ enum Transfer {
         defer { try? fm.removeItem(at:folder) }
         var entries: [PackageWriter.Entry] = []
         for (i,shot) in shots.enumerated() {
-            let name = String(format:"%03d",i+1) + (shot.video ? ".mov" : ".jpg")
-            let url = folder.appendingPathComponent(name)
+            let stem = String(format:"%03d",i+1)
+            let name: String
             if shot.video {
-                guard let source = await LocalMedia.video(shot.asset),
-                      let exporter = AVAssetExportSession(asset:source,presetName:AVAssetExportPresetHighestQuality)
+                // Match the original timeline used for discovery and playback.
+                guard let resource = PHAssetResource.assetResources(for:shot.asset).first(where: { $0.type == .video })
                 else { throw CocoaError(.fileReadUnknown) }
-                exporter.timeRange = CMTimeRange(start:CMTime(seconds:shot.start,preferredTimescale:600),
-                                                 duration:CMTime(seconds:shot.seconds,preferredTimescale:600))
-                exporter.metadata = []
-                try await exporter.export(to:url,as:.mov)
+                let ext = (resource.originalFilename as NSString).pathExtension.lowercased()
+                guard ["mov","mp4","m4v"].contains(ext) else { throw CocoaError(.fileReadUnsupportedScheme) }
+                name = stem + "." + ext
+                let options = PHAssetResourceRequestOptions()
+                options.isNetworkAccessAllowed = false
+                try await PHAssetResourceManager.default().writeData(for:resource,
+                    toFile:folder.appendingPathComponent(name),options:options)
             } else {
+                name = stem + ".jpg"
+                let url = folder.appendingPathComponent(name)
                 guard let image = await LocalMedia.photo(shot.asset,full:true),
                       let jpeg = image.jpegData(compressionQuality:0.95)
                 else { throw CocoaError(.fileReadUnknown) }
                 try jpeg.write(to:url)
             }
-            entries.append(PackageWriter.Entry(file:name,seconds:shot.seconds,start:0,effect:"cut"))
+            entries.append(PackageWriter.Entry(file:name,seconds:shot.seconds,start:shot.start,effect:"cut"))
         }
         try JSONEncoder().encode(entries).write(to:folder.appendingPathComponent("shots.json"))
         do { try PackageWriter.archive(folder,to:zip) }

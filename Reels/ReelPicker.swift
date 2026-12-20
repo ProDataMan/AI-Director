@@ -7,6 +7,7 @@ struct Shot: Identifiable {
     let asset: PHAsset
     let thumbnail: UIImage
     let score: Float
+    let sourceLength: Double
     var keep = false
     var start = 0.0
     var seconds = 2.0
@@ -17,6 +18,7 @@ struct Shot: Identifiable {
 enum LocalMedia {
     static func video(_ asset: PHAsset) async -> AVAsset? {
         let options = PHVideoRequestOptions()
+        options.version = .original
         options.isNetworkAccessAllowed = false
         options.deliveryMode = .highQualityFormat
         return await withCheckedContinuation { continuation in
@@ -41,14 +43,18 @@ enum LocalMedia {
 
     static func rank(_ asset: PHAsset) async -> Shot? {
         var frames: [(UIImage, Double)] = []
+        var length = 0.0
         if asset.mediaType == .video {
-            guard asset.duration >= 0.2, let source = await video(asset) else { return nil }
+            guard let source = await video(asset),
+                  let duration = try? await source.load(.duration),
+                  duration.seconds.isFinite, duration.seconds >= 0.2 else { return nil }
+            length = duration.seconds
             let generator = AVAssetImageGenerator(asset: source)
             generator.appliesPreferredTrackTransform = true
             generator.maximumSize = CGSize(width:512,height:512)
-            for fraction in asset.duration > 3 ? [0.0,0.5,1.0] : [0.0] {
-                let start = max(0,asset.duration-2)*fraction
-                let time = CMTime(seconds:start+min(1,asset.duration/2), preferredTimescale:600)
+            for fraction in length > 3 ? [0.0,0.5,1.0] : [0.0] {
+                let start = max(0,length-2)*fraction
+                let time = CMTime(seconds:start+min(1,length/2), preferredTimescale:600)
                 if let result = try? await generator.image(at: time) {
                     frames.append((UIImage(cgImage:result.image),start))
                 }
@@ -65,8 +71,8 @@ enum LocalMedia {
             let value = (result?.overallScore ?? 0) + (asset.isFavorite ? 0.25 : 0)
                 - (result?.isUtility == true ? 1 : 0)
             if let previous = best, previous.score >= value { continue }
-            best = Shot(asset:asset, thumbnail:image, score:value, start:start,
-                        seconds:asset.mediaType == .video ? min(2,asset.duration) : 2)
+            best = Shot(asset:asset, thumbnail:image, score:value, sourceLength:length, start:start,
+                        seconds:asset.mediaType == .video ? min(2,length) : 2)
         }
         return best
     }
@@ -108,6 +114,7 @@ struct ReelPicker: View {
                     }.disabled(Calendar.current.startOfDay(for:from) > through)
                     if busy { ProgressView() }
                     Text(status).font(.footnote)
+                    Text("AirDrop sends full original videos, including audio, metadata and footage outside your marks. Photos edits are bypassed.").font(.footnote).foregroundStyle(.secondary)
                 }
                 Section("Playback order · tap a thumbnail to edit") {
                     ForEach(shots) { shot in
@@ -134,7 +141,7 @@ struct ReelPicker: View {
             .navigationTitle("Reel director")
             .toolbar { EditButton() }
             .safeAreaInset(edge:.bottom) {
-                Button(String(format:"Prepare for AirDrop · %d shots · %.1f s",kept.count,kept.reduce(0){$0+$1.seconds})) {
+                Button(String(format:"Share full sources · %d shots · %.1f s",kept.count,kept.reduce(0){$0+$1.seconds})) {
                     Task { await prepare() }
                 }.buttonStyle(.borderedProminent).disabled(kept.isEmpty).padding().background(.regularMaterial)
             }
@@ -178,7 +185,7 @@ struct ReelPicker: View {
     @MainActor private func prepare() async {
         busy = true
         defer { busy = false }
-        status = "Preparing only the selected shots…"
+        status = "Copying full sources and recording your edit points…"
         do {
             package = try await Transfer.make(kept)
             status = "Choose AirDrop and your nearby Mac in the share sheet."
@@ -198,17 +205,18 @@ struct TrimView: View {
                         VideoPlayer(player:player).frame(height:260)
                         Button("Play selection") { seek(); player.play() }
                     } else { Text("Opening local video…") }
-                    Text(String(format:"Start %.2f s",shot.start))
-                    Slider(value:$shot.start,in:0...max(0.01,shot.asset.duration-0.1))
+                    Text(String(format:"In %.2f s   •   Out %.2f s",shot.start,shot.start + shot.seconds))
+                    Text(String(format:"Available before %.2f s   •   After %.2f s",shot.start,max(0,shot.sourceLength-shot.start-shot.seconds))).font(.caption)
+                    Slider(value:$shot.start,in:0...max(0.01,shot.sourceLength-0.101))
                         .onChange(of:shot.start) { _, _ in
-                            shot.seconds = min(shot.seconds,shot.asset.duration-shot.start)
+                            shot.seconds = min(shot.seconds,shot.sourceLength-shot.start)
                             seek()
                         }
                 } else {
                     Image(uiImage:shot.thumbnail).resizable().scaledToFit().frame(maxHeight:300)
                 }
                 Text(String(format:"Duration %.2f s",shot.seconds))
-                Slider(value:$shot.seconds,in:0.1...max(0.101,shot.video ? min(60,shot.asset.duration-shot.start) : 10))
+                Slider(value:$shot.seconds,in:0.1...max(0.101,shot.video ? min(60,shot.sourceLength-shot.start) : 10))
                     .onChange(of:shot.seconds) { _, _ in seek() }
             }
             .toolbar { Button("Done") { dismiss() } }
