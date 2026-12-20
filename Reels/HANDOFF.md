@@ -4,7 +4,7 @@
 
 Active branch is `integration/social-studio-v0.2` in [draft PR #3](https://github.com/ProDataMan/AI-Director/pull/3). Use this branch instead of PR #1 or #2 for further work. Check Git history and open PRs first. The integration tree contains both original branch tips. Main was left unchanged. OBS is paused.
 
-**Next task** — verify the README billboard example on Mac. Prioritize automatic surface detection and tracking with confidence fallback before reference analysis. Keep physical phone and laptop acceptance pending. OBS remains paused.
+**Next task** — test Surface title on real signage. Add target selection and a review overlay for ambiguous rectangles, then improve tracking under occlusion. Keep reference analysis, physical device acceptance and OBS priorities as recorded below.
 
 **Earlier acceptance still open** — run the v0.6 phone review checklist in SKILLS.md and R21–R25. Compare recommendations against manually chosen local shots. Verify a second project remembers posted exclusions. Confirm Directions.txt, markers and source handles in Resolve Free. Keep the free, offline path first. Avoid changes to OBS.
 
@@ -190,3 +190,5 @@ Portrait.swift now samples masks across the selected segment, scores four fixed 
 ### 2026-12-20 · Automatic surface placement checkpoint
 
 - Base 71402f9 on integration/social-studio-v0.2. Five baseline geometry and finishing tests passed. New Surfaces.swift and surfaces.py detect and associate Vision rectangles. Finish.command and finish.py expose optional automatic placement. Test the hosted moving sign in check_surface.py and verify real footage separately.
+
+- 0b40ec0 passed [Reels](https://github.com/ProDataMan/AI-Director/actions/runs/50605876386) and [Swift](https://github.com/ProDataMan/AI-Director/actions/runs/50605876387). Hosted macOS detected a moving synthetic rectangle within coordinate tolerances and produced the fourth composited frame. Xcode, simulator and browser passed. Seven local placement and finishing tests passed. See R56. Real masking quality, target identity and long camera moves remain unverified. OBS paused.

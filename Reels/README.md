@@ -193,3 +193,15 @@ python3 finish.py portrait clip.mov SignTest --title "SEATTLE" --seconds 3 --tra
 ```
 
 Use a new output folder. Frame zero is the start of the selected range after conversion to 30 fps. Frame 45 is 1.5 seconds later. List each corner as x,y from 0 to 1 measured from the top left. Order the corners top left, top right, bottom right, bottom left. Add keys when motion changes. The final position holds through the end. Use separate clips at cuts. Review Behind.mp4 and reuse Placement.json for revisions. These are manual keyframes. Automatic surface tracking remains pending.
+
+## Automatic surface titles on Mac
+
+Open Finish.command and select **Surface title**. Choose a short SDR video, title, start and duration. Start with a continuous three-second shot where a high-contrast rectangular sign is already visible. Or run this from Reels with a new output folder.
+
+```sh
+python3 finish.py portrait clip.mov SignAuto --auto-surface --title "SEATTLE" --seconds 3
+```
+
+Review Behind.mp4. Tracking.json reports surface or stationary mode. If Vision finds a consistent rectangle, Placement.json contains the detected corners. Edit the corners and rerun with --track in a fresh folder to correct a drift. The largest clear rectangle might be a window or screen instead of the intended billboard. The effect adds lettering over the existing surface and masks people in front. It does not erase existing text.
+
+If detection fails, two consecutive missing frames can be bridged when the same surface returns. Longer gaps, ambiguous matches or large brightness jumps cause a stationary behind-person title for the entire clip. Split footage at cuts. Use --quad or --track for unbounded walls, roads or a specific target.

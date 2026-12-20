@@ -131,3 +131,7 @@ Use a SHA-256 ID over canonical JSON including version, engine, ordered content 
 ## R55 · Perspective title keyframes
 
 Portrait accepts either a fixed quad or version 1 JSON at 30 fps with keys containing frame and quad. Start at zero. Require increasing clip-relative indexes and convex clockwise normalized corners at every rendered frame. Linearly interpolate corresponding points, then hold the final pose. Center the title in the mapped surface before foreground occlusion. Keep original media unchanged. Preserve chosen geometry as Placement.json. No semantic surface detection or scene-cut handling yet.
+
+## R56 · Automatic rectangular surface placement
+
+Opt in with --auto-surface. Mac Vision supplies up to 12 rectangles per extracted frame and a 16 by 16 luminance sample. Rank the opening candidates by normalized area times confidence. Associate subsequent candidates by maximum corresponding corner distance, bounded area change and confidence. Reject ambiguous divergent matches and likely cuts. Require first and last observations and at least 80 percent coverage. Interpolate up to two missing frames with R55 validation. On rejection, record a reason in Tracking.json and use stationary placement throughout. Successful geometry is saved as a reusable v1 placement. No identity tracking, sign recognition, background restoration or cloud processing. HTTP unchanged.
