@@ -66,3 +66,7 @@ The simulator check is restricted to disposable standard GitHub-hosted runners. 
 Run the README physical test. Compare the same source video after AirDrop and Nearby with shasum -a 256. Interrupt a large send halfway, verify no incomplete Reel folder and retry. Resubmit after changing only marks and confirm the transferred byte count excludes unchanged video. Restart the receiver, reject the old key and approve with the new one. Check denied Local Network access and AirDrop fallback. Keep private paths and keys out of logs.
 
 On a Mac run `swiftc Nearby.swift PackageWriter.swift Receiver.swift -o /tmp/receiver && /tmp/receiver --test`. The test seeds a partial cache and uses a local socket. It does not simulate Wi-Fi loss. Run the README finishing examples on consented material. Inspect transparency and title occlusion, compare attacks to a click track and check SRT timing against actual speech.
+
+## v0.8 acceptance
+
+Run python3 -m unittest test_finish and bash -n Finish.command. Check FFmpeg has the ass filter for caption burn-in. The Linux container test substitutes frames for Vision and verifies audio, frame counts and alpha codec. The separate macOS test actually invokes Vision on synthetic images. Real motion needs a parked Mac test. Select a three-second pan with a person and inspect the edges, movement, title occlusion, audio and crop. Try a second subject entering. Review six-frame transitions for unwanted material. Test QR scan, denial and manual entry, expired key and explicit approval. Keep QR images out of logs.

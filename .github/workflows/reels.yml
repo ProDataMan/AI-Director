@@ -24,6 +24,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - run: bash -n Reels/Finish.command && test -x Reels/Finish.command
       - run: bash -n Reels/Start.command && bash -n Reels/Install.command && test -x Reels/Start.command && test -x Reels/Install.command
       - name: Run local Vision with a synthetic JPEG
         run: |

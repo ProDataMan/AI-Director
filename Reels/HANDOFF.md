@@ -4,7 +4,7 @@
 
 Active branch is `integration/social-studio-v0.2` in [draft PR #3](https://github.com/ProDataMan/AI-Director/pull/3). Use this branch instead of PR #1 or #2 for further work. Check Git history and open PRs first. The integration tree contains both original branch tips. Main was left unchanged. OBS is paused.
 
-**Next task** — run the physical iPhone and nearby checklist in SKILLS.md, then verify Resolve Free.
+**Next task** — run the v0.8 acceptance in SKILLS.md and the physical iPhone and nearby checklist in SKILLS.md, then verify Resolve Free.
 
 **Earlier acceptance still open** — run the v0.6 phone review checklist in SKILLS.md and R21–R25. Compare recommendations against manually chosen local shots. Verify a second project remembers posted exclusions. Confirm Directions.txt, markers and source handles in Resolve Free. Keep the free, offline path first. Avoid changes to OBS.
 
@@ -104,3 +104,5 @@ Append date and revision, goal and decision, affected files, test commands and r
 
 ### 2026-12-19 · v0.8 in progress
 - Base de93cd3 on integration/social-studio-v0.2. Baseline 10 tests and six effects passed. Receiver QR and optional iPhone VisionKit scanning retain explicit approval. Portrait.swift gains ordered PNG sequences, moving titles and smoothed vertical follow. Check hosted tests, add desktop render commands and verify device behavior later.
+
+- 065c98d failed terminal QR raster validation. 2dd2747 uses RGBA bytes and passed the hosted receiver and Xcode build. Finish.command, finish.py and test_finish.py add montage, music, separate collage, subtitles, moving title, vertical crop and foreground movie creation. Local synthetic tests cover frame counts, audio, ASS, timing and original preservation. No HTTP changes. Verify latest CI before device acceptance. This is a development preview.

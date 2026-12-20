@@ -106,7 +106,7 @@ Start with two locally stored photos and one 10-second video. Grant limited acce
 
 ## Nearby Mac · experimental foreground transfer
 
-Run `bash Receive.command` in Reels on the Mac. Keep both devices awake on the same trusted local network and allow local network access. On iPhone select **Share full sources → Nearby Mac**. Enter the temporary key shown by the Mac, including any final equals signs. Tap your Mac and approve. Never share the key. Anyone with the key and network access could submit files while the receiver runs. Control-C stops it and a restart creates a new key. Forget key clears the phone field.
+Run `bash Receive.command` in Reels on the Mac. Keep both devices awake on the same trusted local network and allow local network access. On iPhone select **Share full sources → Nearby Mac**. Use **Scan Mac QR code** and grant camera access, or enter the temporary key shown by the Mac, including any final equals signs. Tap your Mac and approve. Never share the key. Anyone with the key and network access could submit files while the receiver runs. Control-C stops it and a restart creates a new key. Forget key clears the phone field.
 
 Look in ~/Movies/AI Director/Inbox for a new Reel folder. Use that folder directly in Start.command, skipping ZIP extraction. If interrupted, select the Mac and approve again. The phone stages all selected sources each attempt. The Mac keeps a hidden .cache of complete and partial media and saves a separate folder for every successful send. Budget disk space on both devices. To remove cached copies, stop the receiver and remove only Inbox/.cache in Finder (Command-Shift-period reveals hidden files). Published project folders remain. No automatic background send.
 
@@ -121,3 +121,23 @@ python3 audio_tools.py "/path/to/spoken.mov" SpeechOutput --model "/path/to/ggml
 ```
 
 For a still, import Behind.png as a finished title card or use transparent Subject.png above an editable Resolve title and the original still. Inspect hair and hands. Vision may miss people. Audio requires FFmpeg and a source with audio. Beats.csv lists possible attacks in seconds from source start. The optional subtitle mode requires whisper-cli already on PATH and a local whisper.cpp model. Review Captions.srt before importing. Use a final audio mix for timeline-relative captions. The silent desktop preview cannot supply speech.
+
+## v0.8 · Mac finishing
+
+Open Finish.command in Reels or run `bash Finish.command`. Use Python 3.9+, FFmpeg with libx264, ffprobe and the Mac Swift toolchain. For caption burn-in the FFmpeg build also needs the ass filter. Each run creates a new folder under Movies/AI Director. Start.command remains the way to generate the editable Resolve timeline. Keep the original iPhone folder.
+
+- **Montage** renders a silent vertical alternate cut with transitions. Extra source frames outside the phone selection may be visible for 0.2 seconds. Review them before sharing. When neither side has enough material, the edit stays a straight cut.
+- **Music sync** adds a local track starting at zero and can shorten each nonfinal shot by up to 0.2 seconds to hit a detected attack. It uses the chosen music alone. Short tracks end in silence. Check Edit.json against your original marks.
+- **Photo collage** also creates a separate three-second grid with staggered fades using the first two to four approved photos. Unused positions are black.
+- **Moving title** takes a video and a range up to 15 seconds. Start with three seconds. Allow space for temporary PNG sequences, potentially several GB. Behind.mp4 animates a title behind detected people. Subject.mov is a ProRes 4444 foreground for layering over titles in Resolve. Vertical.mp4 separately follows the horizontal center of the visible group. All three retain the selected audio if present.
+- **Animated captions** takes an SRT file and matching edited video. Pop.ass uses estimated word times from each subtitle interval. Captioned.mp4 contains burned-in highlights. If libass is unavailable the ASS file remains. Proofread the words and timing.
+
+These optional outputs are separate media files. They do not automatically change the Resolve timeline or the iPhone edit. Equivalent commands from Reels with fresh output directories follow.
+
+```sh
+python3 finish.py montage "/path/to/Reel-folder" RoadCut --music "/path/to/song.wav" --tiles
+python3 finish.py portrait "/path/to/clip.mov" People --start 2 --seconds 3 --title "WEST COAST"
+python3 finish.py captions "/path/to/Captions.srt" Titles --video "/path/to/edit.mp4"
+```
+
+Keep the Mac terminal private. Both the QR and the text contain the temporary key. Increase terminal width if the QR wraps, or use manual entry. Scanning alone never starts a send.

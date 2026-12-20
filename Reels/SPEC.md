@@ -81,3 +81,10 @@ The user prioritizes free features. Preserve a working path without paid APIs, s
 - R28 · Optional Mac tools produce a person cutout and behind-person title for one still, audio attack timestamps and local whisper.cpp SRT. No video tracking, automatic retiming or cloud inference. CLI only. HTTP v1 unchanged.
 
 - R29 · Before inventory, both peers send fresh 32-byte nonces and exchange CryptoKit HMAC-SHA256 proofs over a role byte (sender 0, receiver 1), sender nonce and receiver nonce. Use HKDF-SHA256 with ReelDirector-v1-session info and 32-byte output from the session key. Close on mismatch. Disable TLS session tickets and resumption.
+
+## v0.8 · optional local derivatives
+
+- R30 · QR encodes ReelDirector-v1 followed by a colon and the existing 16-byte key in Base64. Request camera access only on demand. Preserve manual entry, receiver selection, explicit approval and R29.
+- R31 · Read cut-only phone shots in order. Never overwrite inputs. Edit.json stores fps 30 and cuts containing file, source start, frames, timeline offset, lead and tail in frames. Snap only earlier by at most six frames to a local audio attack. Leave the last duration alone. For adjacent selections at least 12 frames each, prefer six frames of incoming lead, then outgoing tail, then hard cut. A still can always supply extra frames. A crossfade consumes exactly the extra frames. These choices affect Montage.mp4 only. The original-linked timeline stays independent.
+- R32 · Reuse Vision segmentation over a PNG sequence. Follow the weighted horizontal center of all people, blend 14 percent toward each new measurement and hold the previous center if the mask is empty. A separate vertical render fits 1080 by 1920. Deliver alpha and animated title derivatives. Limit work to 15 seconds at 30 fps and 1920 pixels per side before cropping. No identity tracking or automatic posting.
+- R33 · Optional two-to-four-photo collage and SRT to highlighted ASS with optional video burn-in. Highlight timing is evenly divided inside each cue. All additions are local CLI adapters. Existing v1 HTTP contract and editable timelines unchanged.
