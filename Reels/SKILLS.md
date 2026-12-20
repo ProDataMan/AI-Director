@@ -48,3 +48,9 @@ To add a label source, adapt it to LabelProvider, preserve manual overrides, def
 ## iPhone-first acceptance procedure
 
 Follow README.md. Test limited access before full access. Use a short date range containing two stills, a video with visible time marks and an unavailable asset. Deselect one still and move the other to the front. Set the still hold to 3.5 seconds and trim the video from 1 second to 2.25 seconds. Keep Wi-Fi and Bluetooth on, with the internet disconnected. Verify cancel, retry, ZIP contents, local-only behavior and that the Mac initially shows two shots with durations 3.5 and 1.25 seconds. Inspect the transferred video separately and confirm it still includes material before and after the marks. Confirm the timeline starts at 1 second, then extend both edges in Resolve. Check a dissolve between two shots. Use python3 -m unittest test_handles for the generated timeline regression. Use synthetic material for CI. CheckPackage.swift verifies the archive layout with dummy bytes only. Do not claim real transport or media testing from that check.
+
+## Project persistence and playback
+
+From Reels on a Swift host run `swiftc Draft.swift CheckDraft.swift -o /tmp/check-draft && /tmp/check-draft`. On iOS create a draft, keep a 2 s still, uncheck one item, mark seconds 8–15 of a video and commit. Confirm total 9 s, undo and redo reorder, duplicate, modify the copy and restart. Both drafts must retain independent edits. Revoke access to one selected source and verify retry and blocked sharing. Restore access and compare seek at 3.5 s to the original movie at 9.5 s. Test pause, mute, fade, replay, last frame, interruption and consent before AirDrop. A simulator build alone does not verify this sequence.
+
+Run python3 -m unittest test_resolve_fixture on any supported host. On the Mac use ResolveCheck.command and record actual observations for the 30 and 60 fps clips. Do not change the iOS branch from a parallel Mac session.

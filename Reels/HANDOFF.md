@@ -4,7 +4,7 @@
 
 Active branch is `integration/social-studio-v0.2` in [draft PR #3](https://github.com/ProDataMan/AI-Director/pull/3). Use this branch instead of PR #1 or #2 for further work. Check Git history and open PRs first. The integration tree contains both original branch tips. Main was left unchanged. OBS is paused.
 
-**Next task** — validate R10–R15 on an iPhone and nearby Mac before desktop-only work. Start with ReelDirector.xcodeproj and the iPhone-first checklist in SKILLS.md. Use local assets, review and trim on the phone, AirDrop the ZIP, extract it, and compare the approved shot list with the Mac and Resolve preview. Import Reel.fcpxml and extend both edges to verify full-source handles. Preview.fcpxml is a separate baked reference. No iCloud requirement. If physical hardware is unavailable, build resumable local drafts for the iPhone review screen and test the order and timing contract.
+**Next task** — run R16–R19 on an iPhone with the restart and scrubbing checklist in SKILLS.md. Use ResolveCheck.command for independent Mac validation of R15 and R20. Run from separate worktrees when working concurrently. Keep OBS deferred. If devices are unavailable, build an iOS simulator UI test with synthetic test assets before expanding the recommender.
 
 ## Decisions and history
 
@@ -69,3 +69,10 @@ Append date and revision, goal and decision, affected files, test commands and r
 - 5b5fe6c switched the picker and transfer to the original asset timeline and local PhotoKit video resources. The hosted Apple job built the app and tested a nonzero in point across the archive boundary. Original footage, audio and metadata outside the chosen range are shared. Allow more disk space.
 - reel.py now links Reel.fcpxml to the full source for videos and keeps the old rendered timeline in Preview.fcpxml. Updated AGENTS.md, spec, setup, skills and API v1.4. Local python3 -m unittest -v passed six tests including test_handles.py with two nonzero selections on a six-second 60 fps source and audio. bash test.sh passed. YAML parsed.
 - Next use SKILLS.md with real local footage. Signed iOS deployment, actual AirDrop, variable frame rates, nonzero timecode, portrait orientation, speed effects and Resolve handle extension still need device validation. Do not delete or move the extracted source folder after rendering.
+
+### 2026-12-19 · v0.4 iPhone drafts, timeline and playback
+
+- Base c209351 on integration/social-studio-v0.2. Owner requested resumable projects, a non-destructive timeline and full iPhone playback. The Mac can validate Resolve independently. GitHub-hosted runners were used, with no access to personal devices or media.
+- 16555e1 added Draft.swift, CheckDraft.swift, DirectorApp.swift project library, ReelPicker.swift editor, Playback.swift, project membership and Apple CI. Metadata saves locally. Undo is session-only. 8faf940 bounded the source cache, handled player end notifications and added resolve_fixture.py, ResolveCheck.command and test_resolve_fixture.py. README.md, SKILLS.md and SPEC.md describe checks and limitations.
+- Local python3 -m unittest passed seven tests and bash test.sh passed six effects. Cloud tests do not prove phone playback, on-device permission recovery or Resolve import. Local Mac users should update from the latest integration branch before running the fixture. No live Mac process was started.
+- Verified 8faf940 with [Reels workflow](https://github.com/ProDataMan/AI-Director/actions/runs/50566208486) and [Swift workflow](https://github.com/ProDataMan/AI-Director/actions/runs/50566208420). Both passed, including the simulator build, draft round trip, Python, Chrome and ZIP interoperability checks. Proceed to physical checks listed above.

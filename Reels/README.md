@@ -3,10 +3,18 @@
 ## Start on the iPhone
 
 1. For the first installation only, open ReelDirector.xcodeproj in Xcode 16 or newer on a Mac with the iOS 18 SDK or later. Choose your signing team, use a unique bundle ID if required and run the ReelDirector target on your iPhone. This is source code for a development build. There is no TestFlight distribution yet.
-2. Pick a date range, tap **Suggest a Reel** and allow access to all or a limited selection in Photos. The app considers the latest 100 authorized items in the range, excludes screenshots and screen recordings and requests local content only. For a long trip, narrow the dates.
-3. Review the suggested opening shot and the remaining shots in chronological order. Use the switches to drop or restore items, including alternatives below the suggestions. Tap **Edit** and drag to reorder. Tap a thumbnail for duration, video start and selection playback. Use Done to return. Re-scanning replaces the current list after confirmation. Keep the app open because edits are in memory.
-4. Tap **Prepare for AirDrop**, choose AirDrop from the system share sheet, then select the nearby Mac. Stay nearby with Wi-Fi and Bluetooth enabled until the transfer completes. No iCloud Drive folder, Photos sync or cloud AI account is needed. The app never chooses a recipient automatically. The share sheet also exposes other destinations. Use AirDrop for this workflow.
+2. Tap **New project**, name the draft and pick a date range, tap **Suggest a Reel** and allow access to all or a limited selection in Photos. The app considers the latest 100 authorized items in the range, excludes screenshots and screen recordings and requests local content only. For a long trip, narrow the dates.
+3. Review the suggested opening shot and the remaining shots in chronological order. Use the switches to drop or restore items, including alternatives below the suggestions. Tap **Edit** and drag to reorder. Tap a thumbnail for duration, video start and selection playback. Use Done to return. Re-scanning replaces the current list after confirmation. The app saves committed changes on this iPhone. **Undo** and **Redo** retain up to 50 revisions during the current editing session.
+4. Tap **Play Reel** to review the approved sequence, then **Done**. Tap **Share full sources**, choose AirDrop from the system share sheet, then select the nearby Mac. Stay nearby with Wi-Fi and Bluetooth enabled until the transfer completes. No iCloud Drive folder, Photos sync or cloud AI account is needed. The app never chooses a recipient automatically. The share sheet also exposes other destinations. Use AirDrop for this workflow.
 5. Only kept items are packaged. Every selected video travels as the full original MOV, MP4 or M4V, including audio, metadata and material outside the marks. Previous Photos edits are bypassed so the marks refer to the original. Review the entire recording before sharing. If the local original is unavailable or unsupported the export stops. Photos remain JPEGs. A locally cached thumbnail does not guarantee full-resolution availability. If export stops, remove that item or choose a local original. Packaging needs temporary room for the copies and ZIP.
+
+## Drafts and playback in v0.4
+
+Use **Projects** to return to your library. Tap a title to reopen, or use the copy icon to try another edit. Order, hidden alternatives, marks, dates and preview choices are stored as local references. Removing the app removes local drafts. Deleting a source or changing Photos permissions can make an item unavailable. Restore access and tap **Retry missing items**, or deselect the missing item. An unavailable selected item blocks preview and sharing to avoid a partial edit. Drafts do not sync between phones.
+
+Use **Edit** to drag shots. Tap a thumbnail to adjust timing and **Done** to commit it as one undo step. Closing the trim sheet without Done discards that pending adjustment. Reorder, switches and project fields save immediately. Undo history resets on reopening.
+
+**Play Reel** shows a 9:16 review with a playhead across kept photos and videos. Drag the slider and release to seek. Use the previous and next buttons to jump between shots. Mute and black fades affect local playback only. Use the preview settings in the editor to save your preference. Stills use review thumbnails and local videos load at each cut, so quality and timing can differ from the final render. A pause during loading is possible.
 
 ## Finish on the Mac
 
@@ -66,3 +74,10 @@ The smoke test generates synthetic footage, exercises all six options, checks ti
 Select **Recommend shots** or **Open plan** and choose a saved shots.json from the same media collection. Both the array download and a recommendation object with a shots field are accepted. Opening a valid plan replaces unsaved edits. Missing filenames leave the existing list intact. A matching name does not guarantee the original media is unchanged.
 
 The thumbnail shows the vertical source crop at Start before effects. Change Source or Start to refresh it. Stills ignore Start. If a preview fails, check that the file is readable and the time is inside the video. Use **Save plan** before switching collections.
+
+
+## Standalone Resolve test while parked
+
+With the Mac dependencies installed, double-click ResolveCheck.command. It creates a new synthetic test under Movies/AI Director and opens its checklist. No phone, personal media or live service is needed. In Resolve Free import Reel.fcpxml from that output. Expect a four-second edit from two six-second originals. Try a 12-frame dissolve, then extend each edge in a duplicate timeline. Look for the red head and blue tail bars. Keep the source folder next to the render folder. The command tests files only and does not control Resolve.
+
+For independent Mac development use a separate checkout or worktree based on the latest integration branch. Keep device findings in MAC_VALIDATION.md and append the required handoff entry. Avoid simultaneous edits to the same branch.
