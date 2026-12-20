@@ -57,6 +57,34 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as playwright:
             assert cover.value.suggested_filename == "Cover.jpg"
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
             assert not errors, errors
+            from surface_picker import choose
+            from test_surfaces import sample
+            from concurrent.futures import ThreadPoolExecutor
+            from queue import Queue
+            from urllib.request import Request,urlopen
+            folder = Path(tmp)/"picker"
+            folder.mkdir()
+            for n in range(2):
+                (folder/f"{n}.png").write_bytes((Path(tmp)/"still.jpg").read_bytes())
+            targets = [sample(.1),sample(.11)]
+            for target in targets:
+                target["candidates"] += sample(.5)["candidates"]
+            urls = Queue()
+            with ThreadPoolExecutor(1) as pool:
+                task = pool.submit(choose,folder,targets,urls.put)
+                url = urls.get(timeout=5)
+                try:
+                    page.goto(url)
+                    page.get_by_text("Surface 2",exact=True).click()
+                    expect(page.locator("#render")).to_be_enabled()
+                    page.locator("input").press("End")
+                    expect(page.locator("p[role]")).to_contain_text("Frame 2")
+                    page.click("#render")
+                    assert task.result(timeout=5)[0]==1
+                    assert not errors,errors
+                finally:
+                    if not task.done():
+                        urlopen(Request(url+"cancel",data=b"",headers={"Origin":url.rsplit("/",2)[0]}),timeout=3)
             browser.close()
         finally:
             server.terminate()

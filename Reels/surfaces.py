@@ -25,7 +25,7 @@ def distance(a,b):
     return max(math.hypot(a[i]-b[i],a[i+1]-b[i+1]) for i in range(0,8,2))
 
 
-def follow(samples):
+def follow(samples, target=None):
     keys = []
     previous = None
     for n,sample in enumerate(samples):
@@ -38,16 +38,30 @@ def follow(samples):
         if not keys:
             if not options:
                 raise ValueError('No clear surface at the start')
-            quad,area,_ = max(options,key=lambda x:x[1]*x[2])
+            if target is None:
+                quad,area,_ = max(options,key=lambda x:x[1]*x[2])
+            else:
+                if type(target) is not int or not 0<=target<len(options):
+                    raise ValueError('Unknown target')
+                quad,area,_ = options[target]
         else:
             gap = n-keys[-1]['frame']
+            predicted = keys[-1]['quad']
+            stable = False
+            if len(keys)>=3 and keys[-3]['frame']==n-gap-2:
+                a,b,c = [k['quad'] for k in keys[-3:]]
+                stable = distance([2*y-x for x,y in zip(a,b)],c)<.012
+                if stable:
+                    predicted = [z+gap*(z-x)/2 for x,z in zip(a,c)]
             matches = []
             for q,size,confidence in options:
                 delta = distance(q,keys[-1]['quad'])
                 if delta<=min(.05*gap,.105) and .70<=size/area<=1.40:
-                    matches.append((delta+.01*(1-confidence),q,size))
+                    error = distance(q,predicted)
+                    if not stable or error<=.035:
+                        matches.append((error+.01*(1-confidence),q,size))
             if not matches:
-                if gap>2:
+                if gap>(5 if stable else 2):
                     raise ValueError(f'Surface lost at frame {n}')
                 continue
             matches.sort()
@@ -62,11 +76,16 @@ def follow(samples):
     return recipe
 
 
-def detect(frames,out):
+def detect(frames,out,pick=False):
     samples = json.loads(subprocess.check_output(['swift',str(Path(__file__).with_name('Surfaces.swift')),str(frames)]))
     report = dict(frames=len(samples))
+    if pick:
+        from surface_picker import choose
+        index,recipe = choose(frames,samples)
+        report['selected'] = index+1
     try:
-        recipe = follow(samples)
+        if not pick:
+            recipe = follow(samples)
         report.update(mode='surface',observations=len(recipe['keys']))
     except ValueError as exc:
         recipe = None

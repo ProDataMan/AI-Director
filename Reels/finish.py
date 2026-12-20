@@ -153,7 +153,7 @@ def depth_montage(out, cuts, title):
             start_frame=start,frames=count,person_fraction=score),indent=2))
 
 
-def portrait(source, out, title, start, seconds, stationary=False, behind_only=False, quad=None, track=None, auto_surface=False):
+def portrait(source, out, title, start, seconds, stationary=False, behind_only=False, quad=None, track=None, auto_surface=False, pick_surface=False):
     if not 0 < seconds <= 15 or start < 0:
         raise ValueError('Choose up to 15 seconds')
     with tempfile.TemporaryDirectory() as tmp:
@@ -162,9 +162,9 @@ def portrait(source, out, title, start, seconds, stationary=False, behind_only=F
         run('-ss',str(start),'-i',str(source),'-t',str(seconds),'-vf',
             "fps=30,scale='min(1920,iw)':'min(1920,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2",
             str(frames/'%06d.png'))
-        if auto_surface:
+        if auto_surface or pick_surface:
             from surfaces import detect
-            recipe = detect(frames,out)
+            recipe = detect(frames,out,pick_surface)
             if recipe:
                 track = Path(tmp)/'auto.json'
                 track.write_text(json.dumps(recipe))
@@ -255,6 +255,7 @@ def main():
             cmd.add_argument('--title',default='ROAD TRIP')
             cmd.add_argument('--stationary',action='store_true',help='Keep the title fixed while people occlude it')
             placement = cmd.add_mutually_exclusive_group()
+            placement.add_argument('--pick-surface',action='store_true',help='Review detected targets locally before rendering')
             placement.add_argument('--auto-surface',action='store_true',help='Follow a visible rectangular surface, with stationary fallback')
             placement.add_argument('--track',type=Path,help='Version 1 corner keyframe JSON')
             placement.add_argument('--quad',help='Normalized TL,TR,BR,BL x,y pairs in top-left coordinates')
@@ -265,7 +266,7 @@ def main():
     dest = args.output.resolve()
     dest.mkdir()
     if args.mode == 'portrait':
-        portrait(src,dest,args.title,args.start,args.seconds,args.stationary,quad=args.quad,track=args.track,auto_surface=args.auto_surface)
+        portrait(src,dest,args.title,args.start,args.seconds,args.stationary,quad=args.quad,track=args.track,auto_surface=args.auto_surface,pick_surface=args.pick_surface)
     elif args.mode == 'captions':
         captions(src,dest)
         if args.video:

@@ -192,3 +192,7 @@ Portrait.swift now samples masks across the selected segment, scores four fixed 
 - Base 71402f9 on integration/social-studio-v0.2. Five baseline geometry and finishing tests passed. New Surfaces.swift and surfaces.py detect and associate Vision rectangles. Finish.command and finish.py expose optional automatic placement. Test the hosted moving sign in check_surface.py and verify real footage separately.
 
 - 0b40ec0 passed [Reels](https://github.com/ProDataMan/AI-Director/actions/runs/50605876386) and [Swift](https://github.com/ProDataMan/AI-Director/actions/runs/50605876387). Hosted macOS detected a moving synthetic rectangle within coordinate tolerances and produced the fourth composited frame. Xcode, simulator and browser passed. Seven local placement and finishing tests passed. See R56. Real masking quality, target identity and long camera moves remain unverified. OBS paused.
+
+### 2026-12-20 · Surface review checkpoint
+
+- From ad29ca7 on integration/social-studio-v0.2. Finish.command and finish.py expose the local visual picker in surface_picker.py and surface_picker.html. surfaces.py follows an explicit initial target, checks motion consistency and bridges up to five missing frames with stable motion. Nine local finishing, plane and surface tests passed including a competing rectangle and loopback approval. Check Chrome workflow for the new UI. Real sign identity and occlusion quality remain pending.

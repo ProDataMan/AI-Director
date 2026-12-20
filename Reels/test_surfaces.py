@@ -22,3 +22,45 @@ class SurfaceTests(unittest.TestCase):
                          [sample()]+[sample(None)]*3+[sample()], [sample(),sample(.43)]]:
             with self.assertRaises(ValueError):
                 follow(sequence)
+
+    def test_pick_and_reacquire(self):
+        samples = [sample(.1+.006*i) for i in range(30)]
+        for i,item in enumerate(samples):
+            if 8<=i<13:
+                item['candidates'] = []
+            item['candidates'].insert(0,sample(.52)['candidates'][0])
+        frames = expand(follow(samples,1),30)
+        self.assertAlmostEqual(frames[10][0],.16)
+        self.assertAlmostEqual(frames[-1][0],.274)
+        samples[13]['candidates'].pop()
+        with self.assertRaises(ValueError):
+            follow(samples,1)
+
+    def test_preview_http(self):
+        import tempfile
+        from pathlib import Path
+        from queue import Queue
+        from concurrent.futures import ThreadPoolExecutor
+        from urllib.request import Request, urlopen
+        from urllib.error import HTTPError
+        from surface_picker import choose
+        with tempfile.TemporaryDirectory() as tmp, ThreadPoolExecutor(1) as pool:
+            folder = Path(tmp)
+            (folder/'001.png').write_bytes(b'preview')
+            urls = Queue()
+            future = pool.submit(choose,folder,[sample()],urls.put)
+            url = urls.get(timeout=5)
+            origin = url.rsplit('/',2)[0]
+            def post(value,host=origin):
+                return urlopen(Request(url+value,data=b'',headers={'Origin':host}),timeout=3)
+            try:
+                self.assertIn(b'Choose a surface',urlopen(url).read())
+                self.assertEqual(urlopen(url+'0').read(),b'preview')
+                for value,host in [('0','http://invalid'),('8',origin)]:
+                    with self.assertRaises(HTTPError):
+                        post(value,host)
+                post('0')
+                self.assertEqual(future.result(timeout=3)[0],0)
+            finally:
+                if not future.done():
+                    post('cancel')

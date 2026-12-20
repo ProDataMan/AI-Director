@@ -1,0 +1,57 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Choose a surface · AI Director</title>
+<style>
+body{background:#101819;color:#f4faf5;font:16px system-ui;margin:4vh auto;padding:0 5%;max-width:850px}
+small{color:#83e4ba;letter-spacing:.13em}h1{margin:.25em 0}p{color:#c8d6d3}
+canvas{display:block;max-width:100%;max-height:52vh;margin:auto;cursor:crosshair}
+input{width:100%;accent-color:#83e4ba}button{border:none;padding:.75em 1em;border-radius:9px;background:#293839;color:white;font:inherit;margin:4px}
+button[aria-pressed=true],#render{background:#83e4ba;color:#0d261d}button:disabled{opacity:.45}
+</style>
+<small>AI DIRECTOR　 /　 LOCAL PREVIEW</small><h1>Choose a surface</h1>
+<p>Click an outline or select its number. Scrub through the shot to check alignment. Amber marks estimated positions.</p>
+<canvas></canvas><input type="range" aria-label="Frame" value="0" min="0">
+<div id="choices"></div><p role="status"></p>
+<button id="render" disabled>Render selected surface</button><button id="cancel">Cancel</button>
+<script>
+const options=/*OPTIONS*/, $=s=>document.querySelector(s), canvas=$('canvas'),ctx=canvas.getContext('2d'),slider=$('input')
+let selected=-1,revision=0,paths=[]
+function draw(){
+ const n=Number(slider.value),rev=++revision,img=new Image(),o=options[selected]
+ $('#render').disabled=true;paths=[]
+ img.onload=()=>{
+  if(rev!==revision)return
+  const w=canvas.width=img.width,h=canvas.height=img.height
+  ctx.drawImage(img,0,0)
+  const scale=w/Math.max(canvas.clientWidth,1)
+  options.forEach((v,i)=>{
+   if(!v.points[n]||(n&&i!==selected))return
+   const q=v.points[n],p=new Path2D()
+   for(let j=0;j<8;j+=2)p.lineTo(q[j]*w,q[j+1]*h)
+   p.closePath();paths.push([i,p])
+   ctx.strokeStyle=i===selected?(v.gaps?.includes(n)?'#ffbd47':'#76ffbd'):'#fff'
+   ctx.lineWidth=(i===selected?4:2)*scale;ctx.stroke(p)
+   ctx.fillStyle='#142224';ctx.fillRect(q[0]*w,q[1]*h,30*scale,27*scale)
+   ctx.fillStyle='white';ctx.font='bold '+16*scale+'px system-ui';ctx.fillText(i+1,q[0]*w+5*scale,q[1]*h+19*scale)
+  })
+  $('p[role]').textContent=o?.error||(!o?'Select a numbered surface.':'Frame '+(n+1)+' / '+o.points.length+' · '+o.gaps.length+' estimated frames')
+  $('#render').disabled=!o||!!o.error
+ }
+ img.src=String(n)
+}
+function select(i){
+ selected=i;slider.value=0;slider.max=options[i].points.length-1
+ document.querySelectorAll('#choices button').forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
+ draw()
+}
+options.forEach((v,i)=>{const b=document.createElement('button');b.textContent='Surface '+(i+1);b.onclick=()=>select(i);$('#choices').append(b)})
+canvas.onclick=e=>{
+ const r=canvas.getBoundingClientRect()
+ for(const [i,p] of paths.slice().reverse())if(ctx.isPointInPath(p,(e.clientX-r.left)*canvas.width/r.width,(e.clientY-r.top)*canvas.height/r.height)){select(i);break}
+}
+slider.max=0;slider.oninput=draw;draw()
+async function finish(value){
+ const res=await fetch(String(value),{method:'POST'})
+ if(res.ok)document.body.textContent=value==='cancel'?'Cancelled.':'Selection saved. Rendering locally. You can close this tab.'
+}
+$('#render').onclick=()=>finish(selected);$('#cancel').onclick=()=>finish('cancel')
+</script></html>
