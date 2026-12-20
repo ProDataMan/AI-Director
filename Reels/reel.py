@@ -58,6 +58,40 @@ def original_timeline(root, sources):
         ET.SubElement(clip,"adjust-conform",type="fill")
 
 
+def annotate(root, folder, shots, out):
+    """Associate phone notes by approved file, even after a Mac reorder."""
+    files = [folder / name for name in ("directions.json","shots.json")]
+    if any(p.is_symlink() or not p.is_file() or p.stat().st_size > 65536 for p in files):
+        return
+    try:
+        cues, approved = [json.loads(p.read_text(encoding="utf-8")) for p in files]
+    except (ValueError, OSError):
+        return
+    if not isinstance(cues,list) or not isinstance(approved,list):
+        return
+    notes = {}
+    for cue in cues:
+        if not isinstance(cue,dict):
+            continue
+        index, hint = cue.get("shot"), cue.get("suggestion")
+        if type(index) is not int or not 1 <= index <= len(approved):
+            continue
+        if not isinstance(hint,str) or not hint.isprintable() or not 0 < len(hint) <= 80:
+            continue
+        saved = approved[index-1]
+        if isinstance(saved,dict) and isinstance(saved.get("file"),str):
+            notes[saved["file"]] = hint
+    lines = []
+    for i, (clip, shot) in enumerate(zip(root.findall(".//asset-clip"), shots),1):
+        hint = notes.get(shot["file"])
+        if hint and hint != "Cut":
+            ET.SubElement(clip, "marker",start=clip.get("start"),duration="1/30s",value=hint)
+            at = float(Fraction(clip.get("offset")[:-1]))
+            lines.append(f"{at:07.2f}s  Shot {i:02}  {hint}")
+    if lines:
+        (out/"Directions.txt").write_text("\n".join(lines)+"\n",encoding="utf-8")
+
+
 def build(folder, out, shots=None):
     plan = folder / "shots.json"
     if shots is None:
@@ -112,6 +146,7 @@ def build(folder, out, shots=None):
     header = b'<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE fcpxml>\n'
     (out/"Preview.fcpxml").write_bytes(header+ET.tostring(root,encoding="utf-8"))
     original_timeline(root,sources)
+    annotate(root,folder,shots,out)
     (out/"Reel.fcpxml").write_bytes(header+ET.tostring(root,encoding="utf-8"))
 
 if __name__ == "__main__":

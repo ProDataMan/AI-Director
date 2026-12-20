@@ -33,10 +33,14 @@ enum CheckDraft {
         precondition(reopened.drafts.contains(project) && reopened.drafts.contains(copy))
         let brief = Brief("Make a 15-second cinematic sushi Reel",choice:.auto)
         precondition(brief.target == 15 && brief.profile == .food)
-        let assets = (0..<18).map { i in
-            Moment(id:String(i),date:Date(timeIntervalSince1970:Double(i)),quality:0,
-                   start:2,length:6,labels:i == 2 ? ["sushi"] : ["train"],
-                   signature:[UInt8(i == 3 ? 20 : i*10)],change:Double(i)/100)
+        var assets: [Moment] = []
+        for i in 0..<18 {
+            let pixel = UInt8(i == 3 ? 20 : i*10)
+            let date = Date(timeIntervalSince1970:Double(i))
+            let labels: [String] = i == 2 ? ["sushi"] : ["train"]
+            let candidate = Moment(id:String(i),date:date,quality:0,start:2,length:6,
+                                   labels:labels,signature:[pixel],change:Double(i)/100)
+            assets.append(candidate)
         }
         let (stories,marks) = Planner.generate(assets,brief:brief,used:["1"])
         precondition(stories.active == .cinema && marks[0].id == "2")
