@@ -111,3 +111,7 @@ Append date and revision, goal and decision, affected files, test commands and r
 
 - 00b5b69 on integration/social-studio-v0.2 passed [Reels](https://github.com/ProDataMan/AI-Director/actions/runs/50592207576) and [Swift](https://github.com/ProDataMan/AI-Director/actions/runs/50592207526). Local python3 -m unittest ran 14 passing tests. bash test.sh passed all six effects. The hosted simulator exercised the injected planner path. Mac Vision wrote synthetic layers. Linux FFmpeg separately verified encoding using stand-in layers. Five-shot transition output preserved 75 frames and source bytes.
 - Next test QR readability, actual Wi-Fi transfer and Photos on the iPhone, then Finish.command file dialogs, combined Vision and FFmpeg on real footage, subtitle timing and Resolve Free import. No physical devices were operated. Music onset matching and word timing are estimates. Automated tests do not measure tracking quality. Preserve the original-linked edit and keep OBS paused.
+
+### 2026-12-19 · v0.9 implementation checkpoint
+
+- From 03b8f5d on integration/social-studio-v0.2. Local baseline passed 14 tests and six effects. social.py, director.py and index.html add optional local delivery copies and covers using rendered shots. test_social.py passed two tests locally. browser_check.py adds a mobile-width export and download test. Check hosted results and API documentation before closing. Real-device checks remain open.

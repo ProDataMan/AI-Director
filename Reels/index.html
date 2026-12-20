@@ -18,9 +18,16 @@ section label:first-of-type{flex:1;min-width:150px}footer{margin-top:24px}#statu
 #choices span{display:block;font-size:14px;margin-top:8px;color:#dae5e8}
 video{background:black;width:100%;height:360px;object-fit:contain;border-radius:12px}
 article{overflow-wrap:anywhere}article p{font-size:13px}
+.finish{background:#1a222b;border:1px solid #394752;border-radius:16px;padding:18px;margin:24px 0 0}
+.finish h2{margin:0 0 14px;font-size:21px}.settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:14px}
+.settings input,.settings select{box-sizing:border-box;width:100%}
+.switches{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0}
+.switches label{display:flex;align-items:center}.switches input{accent-color:#96ebcd;width:17px;height:17px}
+.finish p{font-size:14px;line-height:1.5}article a{color:#96ebcd;display:inline-block;margin:5px 14px 0 0}
+button:disabled{opacity:.55;cursor:default}
 </style>
 <small>AI DIRECTOR　/　REELS</small><h1>Review your cut</h1>
-<p>Vertical · 1080 × 1920 · 30 fps · Silent preview</p>
+<p>Vertical · 1080 × 1920 · 30 fps · Local processing</p>
 <fieldset id="controls">
 <label style="display:block;margin-bottom:16px"><input style="width:auto" type="checkbox" id="vision"> Identify food with Apple Vision locally (Mac with Swift)</label>
 <button id="styles" class="primary">Create three storyboards</button>
@@ -30,6 +37,23 @@ article{overflow-wrap:anywhere}article p{font-size:13px}
 <div id="choices"></div>
 <button id="batch" hidden>Render all three previews</button>
 <div id="rows"></div>
+<div class="finish">
+<h2>Instagram export</h2>
+<div class="settings">
+<label>Look<select id="look"><option value="travel">Travel</option><option value="food">Food</option><option value="adventure">Adventure</option><option value="cinematic">Cinematic</option></select></label>
+<label>Delivery<select id="delivery"><option value="reel">Reel · high quality</option><option value="story">Story · lighter file</option></select></label>
+<label>Video speed<select id="motion"><option value="normal">Original</option><option value="ramp">Fast → slow → fast</option><option value="slow">Half speed</option></select></label>
+<label>Location (optional)<input id="place" maxlength="32" placeholder="Seattle"></label>
+<label>Date (optional)<input id="day" type="date"></label>
+</div>
+<div class="switches">
+<label><input id="correct" type="checkbox" checked> Balance brightness</label>
+<label><input id="hook" type="checkbox"> Open with animated cover</label>
+<label><input id="sound" type="checkbox"> Camera audio (normal speed)</label>
+</div>
+<p>Choose a cover automatically from your selected frames. Speed changes apply to plain video cuts. Labels appear for the first three seconds. Nothing posts online.</p>
+<button class="primary" id="social">Create video and cover</button>
+</div>
 <footer><button id="render" class="primary">Render for Resolve</button> <button id="save">Save plan</button></footer></fieldset>
 <p id="status" role="status">Scan your selected folder to begin. Rescanning replaces your edits.</p>
 <div id="movies"></div><script>
@@ -66,7 +90,7 @@ function draw(){
  el('rows').replaceChildren()
  el('batch').disabled=alternatives.some(s=>!s.shots.length)
  el('add').disabled=!plan.files.length||plan.shots.length>=25
- el('render').disabled=el('save').disabled=!plan.shots.length
+ el('social').disabled=el('render').disabled=el('save').disabled=!plan.shots.length
  plan.shots.forEach((shot,i)=>{
   const row=document.createElement('section')
   row.append(preview(shot))
@@ -105,24 +129,32 @@ function showStories(data){
  })
  if(alternatives.length)selectStory(0)
 }
-async function renderCut(shots,title){
- const response=await fetch('/v1/render',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({shots})})
+async function renderCut(shots,title,social){
+ const response=await fetch('/v1/render',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({shots,social})})
  const result=await response.json()
  if(!response.ok)throw Error(result.error)
  const card=document.createElement('article'), video=document.createElement('video')
  const header=document.createElement('h3'),info=document.createElement('p')
  header.textContent=title
  video.controls=true;video.playsInline=true;video.preload='metadata'
- video.src='/v1/preview/'+result.id
+ video.src=(result.social?'/v1/social/':'/v1/preview/')+result.id
+ if(result.social)video.poster='/v1/cover/'+result.id
  info.textContent='Resolve folder · '+result.id
- card.append(header,video,info);el('movies').append(card)
+ card.append(header,video,info)
+ if(result.social){
+  for(const [kind,name,label] of [['social',result.social,'Save video'],['cover',result.cover,'Save cover · shot '+result.coverShot]]){
+   const a=document.createElement('a')
+   a.href='/v1/'+kind+'/'+result.id;a.download=name;a.textContent=label;card.append(a)
+  }
+ }
+ el('movies').append(card)
 }
 async function renderCuts(list){
  el('controls').disabled=true;el('movies').replaceChildren()
  try{
   for(const story of list){
    el('status').textContent='Rendering '+story.title+'…'
-   await renderCut(story.shots,story.title)
+   await renderCut(story.shots,story.title,story.social)
   }
   el('status').textContent='Ready. Each output folder contains the preview and Resolve timeline.'
  }catch(e){el('status').textContent=e.message}finally{el('controls').disabled=false}
@@ -162,6 +194,17 @@ el('json').onchange=async e=>{
  }catch{el('status').textContent='Choose a valid shots.json under 64 KB.'}
 }
 el('scan').onclick=()=>rescan('recommend')
+el('motion').onchange=()=>{
+ const muted=el('motion').value!=='normal'
+ if(muted)el('sound').checked=false
+ el('sound').disabled=muted
+}
+el('social').onclick=()=>{
+ const social={look:el('look').value,format:el('delivery').value,motion:el('motion').value,
+  audio:el('sound').checked,hook:el('hook').checked,correct:el('correct').checked,
+  location:el('place').value,date:el('day').value}
+ renderCuts([{title:el('look').selectedOptions[0].textContent+' · '+social.format,shots:plan.shots,social}])
+}
 el('render').onclick=()=>renderCuts([{title:'Selected cut',shots:plan.shots}])
 el('add').onclick=()=>{plan.shots.push({file:plan.files[0],start:0,seconds:2,effect:'cut'});draw()}
 el('save').onclick=()=>{

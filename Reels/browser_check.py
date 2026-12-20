@@ -44,6 +44,18 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as playwright:
             expect(page.locator("section")).to_have_count(1)
             expect(page.locator("section select").first).to_have_value("still.jpg")
             expect(page.locator("section input").nth(1)).to_have_value("3.5")
+            page.select_option("#motion","ramp")
+            expect(page.locator("#sound")).to_be_disabled()
+            page.select_option("#look","food")
+            page.fill("#place","Seattle")
+            page.check("#hook")
+            page.click("#social")
+            expect(page.locator("article a")).to_have_count(2,timeout=120000)
+            page.wait_for_function("document.querySelector('video').readyState>=1")
+            with page.expect_download() as cover:
+                page.locator("article a").last.click()
+            assert cover.value.suggested_filename == "Cover.jpg"
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
             assert not errors, errors
             browser.close()
         finally:

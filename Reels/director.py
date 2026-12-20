@@ -1,5 +1,6 @@
 """Local transport and FFmpeg adapter for the Reels v1 contract."""
 import base64
+import social
 import argparse
 import re
 import webbrowser
@@ -135,9 +136,14 @@ def execute(folder, output, action, body):
     if action == "restore":
         normalized = [dict({"seconds":2,"start":0,"effect":"cut"}, **shot) for shot in shots]
         return dict(shots=normalized, files=list(files), skipped=[], effects=list(effects))
+    settings = social.options(body["social"]) if "social" in body else None
     target = output / uuid.uuid4().hex
     build(folder, target, shots)
-    return dict(id=target.name, preview="preview.mp4", timeline="Reel.fcpxml")
+    response = dict(id=target.name, preview="preview.mp4", timeline="Reel.fcpxml")
+    if settings:
+        report = social.export(folder,target,shots,settings)
+        response.update(social="Social.mp4",cover="Cover.jpg",coverShot=report["coverShot"])
+    return response
 
 
 def serve(folder, output, launch=False):
@@ -155,11 +161,14 @@ def serve(folder, output, launch=False):
         def do_GET(self):
             if self.headers.get("Host") != address or self.headers.get("Sec-Fetch-Site") == "cross-site":
                 return self.send_error(403)
-            match = re.fullmatch(r"/v1/preview/([0-9a-f]{32})", self.path)
-            if match and match[1] in ready:
-                video = output / match[1] / "preview.mp4"
+            match = re.fullmatch(r"/v1/(preview|social|cover)/([0-9a-f]{32})", self.path)
+            if match and match[2] in ready:
+                name = {"social":"Social.mp4","cover":"Cover.jpg","preview":"preview.mp4"}[match[1]]
+                video = output / match[2] / name
                 if not video.is_file() or video.is_symlink() or video.parent.is_symlink():
                     return self.send_error(404)
+                if name == "Cover.jpg":
+                    return self.reply(200,video.read_bytes(),"image/jpeg")
                 size = video.stat().st_size
                 first, last = 0, size-1
                 requested = self.headers.get("Range")
