@@ -14,6 +14,14 @@ export LAN=192.168.1.20
 
 Replace the example with the actual private IPv4 address of the Wi-Fi or Ethernet interface on your trusted LAN. Allow local mDNS discovery and the advertised temporary TCP port only on the trusted LAN. The service binds to that address. No internet port forwarding. Keep the terminal and key private. A person with the key and LAN access could submit a project or receive the selected file.
 
+## Recommended laptop workflow
+
+From Reels run `/usr/bin/python3 studio.py laptop`. This is an on-demand menu. No always-on host, Docker or queue daemon is required.
+
+1. Choose **Receive and edit**. Enter the current laptop address on your trusted local network. Pair and approve the phone upload as described below. This menu uses Wi-Fi discovery. Once the laptop confirms receipt, the iPhone can disconnect. The laptop renders only this project with the silent Travel preset. Keep the terminal open and the laptop powered and awake.
+2. After a shutdown or interruption, choose **Resume queue offline**. This processes pending jobs and restarts interrupted renders from the beginning. Completed jobs are skipped. Failed jobs require review. Incomplete render directories may remain. If the transfer stopped before receipt, repeat the upload instead.
+3. Choose **Send finished video** now or in a later session. Pick a completed queue output or enter a finished Resolve export path. Enter the current local address and pair again. Choose **Quit** when finished. No peer listener remains between transfers.
+
 ## Transfer and edit
 
 ```bash
@@ -41,7 +49,7 @@ Run each command separately. The editor uses loopback port 8765. Control-C stops
 /usr/bin/python3 studio.py receive --address "$LAN" --render --look travel
 ```
 
-Queue snapshots approved marks and references the existing sources. Keep them unchanged. Work drains pending jobs and exits. Receive with --render drains all pending jobs after a successful upload. Social renders default to silent. Job files in Queue end in pending, running, done or failed. Review failed jobs before requeueing. After a crash check that the old worker has stopped before renaming a running job to pending. No automatic posting or unattended phone access.
+Queue snapshots approved marks and references the existing sources. Keep them unchanged. Work drains pending jobs and exits. Receive with --render drains all pending jobs after a successful upload. Social renders default to silent. Job files in Queue end in pending, running, done or failed. Review failed jobs before requeueing. A local file lock permits one current worker. Stop any older v0.11 workers before upgrading. No automatic posting or unattended phone access.
 
 For the optional Docker Compose worker keep inputs under the same absolute root. Build requires network access. The running worker has no network. Run discovery and transfer directly on the host.
 

@@ -1,10 +1,10 @@
 # Current state and project history
 
-## Resume here · 2026-12-19
+## Resume here · 2026-12-20
 
 Active branch is `integration/social-studio-v0.2` in [draft PR #3](https://github.com/ProDataMan/AI-Director/pull/3). Use this branch instead of PR #1 or #2 for further work. Check Git history and open PRs first. The integration tree contains both original branch tips. Main was left unchanged. OBS is paused.
 
-**Next task** — run Linux acceptance in SKILLS.md on a disposable Debian 13 host and real iPhone, then complete physical Resolve and v0.10 checks. Keep OBS paused.
+**Next task** — test the on-demand laptop menu in LINUX.md with a real iPhone, including offline rendering and return on another trusted LAN. Keep OBS paused.
 
 **Earlier acceptance still open** — run the v0.6 phone review checklist in SKILLS.md and R21–R25. Compare recommendations against manually chosen local shots. Verify a second project remembers posted exclusions. Confirm Directions.txt, markers and source handles in Resolve Free. Keep the free, offline path first. Avoid changes to OBS.
 
@@ -144,3 +144,8 @@ Append date and revision, goal and decision, affected files, test commands and r
 
 - 41bdf5c on integration/social-studio-v0.2 passed [Reels](https://github.com/ProDataMan/AI-Director/actions/runs/50599091991) and [Swift](https://github.com/ProDataMan/AI-Director/actions/runs/50599091945). Python 3.13 ran 24 tests locally with no skips. Six effects decoded. Hosted Apple client checked both transfer directions against the Python adapter on loopback. Linux TLS tests, Chrome, Xcode and synthetic simulator passed. Setup script syntax and YAML parsing checked.
 - See LINUX.md and R43–R46. Actual BlueZ advertising, iPhone scan, LAN transfer, Debian provisioning, container build, Ansible execution and Resolve import remain untested. Docker and Ansible were unavailable here. No unattended discovery, Bluetooth bulk transfer, Linux segmentation replacement or paid services. API unchanged. Main unchanged.
+
+### 2026-12-20 · On-demand laptop workflow
+
+- From 472b774 on integration/social-studio-v0.2. Owner prioritizes intermittent laptop sessions at home and on the road. studio.py laptop adds one-project receive and render, offline queue recovery and later return. No startup service. Existing advanced commands remain available. LINUX.md, R47 and SKILLS.md cover use.
+- Python 3.13 unittest test_linux passed four baseline and five revised tests. Recovery uses a mocked renderer and checks no peer calls. Existing queue test renders synthetic footage. Real network changes, sleep and physical phone tests are outstanding. No changes to the HTTP contract.

@@ -99,3 +99,24 @@ class Intermediates(unittest.TestCase):
             self.assertAlmostEqual(float(video['duration']),2,places=2)
             self.assertEqual(json.loads((result/'shots.json').read_text())[0]['start'],.5)
             self.assertEqual(movie.read_bytes(),before)
+
+
+class Laptop(unittest.TestCase):
+    def test_restart_without_network(self):
+        from unittest.mock import patch
+        from studio import laptop
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            queue = base/'Queue'
+            queue.mkdir()
+            spec = dict(folder=tmp,shots=[],look='travel')
+            for name in ['old.running','other.pending']:
+                (queue/name).write_text(json.dumps(spec))
+            with patch('studio.execute',return_value={'id':'demo'}) as render:
+                drain(base,queue/'other.pending')
+                self.assertTrue((queue/'old.running').exists())
+                with patch('linux_peer.serve') as network, patch('builtins.input',side_effect=['2','4']):
+                    laptop(base)
+                    network.assert_not_called()
+                self.assertEqual(render.call_count,2)
+                self.assertTrue((queue/'old.done').exists())

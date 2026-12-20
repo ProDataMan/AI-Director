@@ -110,3 +110,7 @@ The user prioritizes free features. Preserve a working path without paid APIs, s
 - R44 · Linux uses the existing authenticated Nearby and return protocols over TLS PSK, one successful transaction per invocation. Avahi advertises the service port. Keep user approval and never publish a key in discovery metadata. Private IPv4 LAN only.
 - R45 · Optional BlueZ service data UUID 701507c3-a9f0-4a41-913a-840825cb4300 indicates upload. Last digit 1 indicates return. Payload is four private IPv4 octets followed by two network-order port bytes. Only scan on user action. Require independent QR or key authentication. No Bluetooth-only file transfer.
 - R46 · Linux Resolve compatibility generates full SDR DNxHR SQ MOV with PCM audio and preserves separate phone marks. Reject duration drift above 100 ms. Keep Apple-specific segmentation separate. Isolate the optional Compose render worker from networking.
+
+## On-demand laptop mode
+
+- R47 · The primary Linux target is an intermittently powered laptop. Require a local network only during explicit transfers. Never require a permanent server. Render the new receipt independently and offer earlier completed outputs in subsequent sessions. Local queue ownership uses a single exclusive process lock. Restart interrupted jobs on explicit offline resume. Do not automatically retry failures or delete source media.

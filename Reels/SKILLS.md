@@ -86,3 +86,5 @@ When parked, run ResolveCheck.command and compare the two cameras at 30/60 fps. 
 ## Linux acceptance
 
 Read LINUX.md. Run /usr/bin/python3.13 -m unittest and bash test.sh in Reels. Confirm no TLS tests skipped. The hosted Mac job builds CheckLinux.swift and runs check_peer.py using loopback, without a physical radio. Inspect CI before claiming interoperability. Verify both discovery modes independently on real devices, deny Bluetooth and retry Avahi, interrupt and resume both directions. Compare a full-length SDR intermediate against source audio and handles. Validate install-linux.sh, linux.yml and compose.yaml on a disposable Debian 13 host before production deployment.
+
+Run /usr/bin/python3.13 -m unittest test_linux.Laptop for offline recovery. Test studio.py laptop across two network locations with different addresses, disconnect after receipt and reconnect only for return. Verify sleep and interruption behavior on hardware.
