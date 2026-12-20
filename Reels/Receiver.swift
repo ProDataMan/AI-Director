@@ -1,0 +1,128 @@
+import Foundation
+import Network
+
+actor Inbox {
+    private var busy = false
+    let root:URL
+    init(_ root:URL) { self.root = root }
+
+    func accept(_ link:Wire) async throws {
+        defer { link.connection.cancel() }
+        guard !busy else { throw LinkError.busy }
+        busy = true
+        defer { busy = false }
+        link.start()
+        let timeout = Task {
+            try await Task.sleep(nanoseconds:3600_000_000_000)
+            link.connection.cancel()
+        }
+        defer { timeout.cancel() }
+        let items = try await link.receive([Nearby.Item].self)
+        let names = Set(items.map { $0.name })
+        guard (2...27).contains(items.count), names.count == items.count, names.contains("shots.json")
+            else { throw LinkError.invalid }
+        for item in items { try item.check() }
+        let fm = FileManager.default
+        let cache = root.appendingPathComponent(".cache")
+        let id = UUID().uuidString
+        let stage = root.appendingPathComponent(".partial-"+id)
+        try fm.createDirectory(at:cache,withIntermediateDirectories:true)
+        try fm.createDirectory(at:stage,withIntermediateDirectories:true)
+        defer { try? fm.removeItem(at:stage) }
+        for item in items {
+            let path = cache.appendingPathComponent(item.digest)
+            if !fm.fileExists(atPath:path.path) { fm.createFile(atPath:path.path,contents:nil) }
+            let info = try path.resourceValues(forKeys:[.isRegularFileKey,.isSymbolicLinkKey,.fileSizeKey])
+            guard info.isRegularFile == true, info.isSymbolicLink != true else { throw LinkError.invalid }
+            let handle = try FileHandle(forWritingTo:path)
+            defer { try? handle.close() }
+            var offset = try handle.seekToEnd()
+            if offset > UInt64(item.size) {
+                try handle.truncate(atOffset:0)
+                offset = 0
+            }
+            try await link.send(Int(offset))
+            var left = item.size - Int(offset)
+            while left > 0 {
+                let part = try await link.read(min(left,Nearby.chunk))
+                try handle.write(contentsOf:part)
+                left -= part.count
+            }
+            try handle.close()
+            guard try Nearby.digest(path) == item.digest else {
+                try fm.removeItem(at:path)
+                throw LinkError.damaged
+            }
+            try fm.copyItem(at:path,to:stage.appendingPathComponent(item.name))
+        }
+        let entries = try JSONDecoder().decode([PackageWriter.Entry].self,
+            from:Data(contentsOf:stage.appendingPathComponent("shots.json")))
+        guard (1...25).contains(entries.count), Set(entries.map { $0.file }) == names.subtracting(["shots.json","directions.json"]),
+              entries.allSatisfy({ $0.start >= 0 && $0.seconds > 0 && $0.seconds <= 60 && $0.effect == "cut" })
+        else { throw LinkError.invalid }
+        let destination = root.appendingPathComponent("Reel-"+id)
+        try fm.moveItem(at:stage,to:destination)
+        print("Saved",destination.path)
+        try await link.send("saved")
+    }
+}
+
+@main
+struct Receiver {
+    static func main() async throws {
+        let test = CommandLine.arguments.contains("--test")
+        let fm = FileManager.default
+        let root = test ? fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            : fm.homeDirectoryForCurrentUser.appendingPathComponent("Movies/AI Director/Inbox")
+        defer { if test { try? fm.removeItem(at:root) } }
+        let key = Nearby.newKey()
+        let inbox = Inbox(root)
+        let listener = try NWListener(using:Nearby.parameters(key))
+        if !test {
+            listener.service = NWListener.Service(name:Host.current().localizedName ?? "Reel Mac",type:Nearby.service)
+            print("Enter this temporary pairing key on your iPhone. Keep it private.")
+            print(key)
+            print("Leave this window open. Control-C stops receiving and expires the key.")
+        }
+        listener.newConnectionHandler = { c in
+            Task {
+                do { try await inbox.accept(Wire(c)) }
+                catch { print("Transfer stopped:",error.localizedDescription) }
+            }
+        }
+        listener.start(queue:.global())
+        for _ in 0..<100 {
+            if listener.port != nil { break }
+            try await Task.sleep(nanoseconds:100_000_000)
+        }
+        guard let port = listener.port else { throw LinkError.interrupted }
+        if test {
+            try await check(root,port,key)
+            listener.cancel()
+        } else {
+            while true { try await Task.sleep(nanoseconds:60_000_000_000) }
+        }
+    }
+
+    static func check(_ root:URL,_ port:NWEndpoint.Port,_ key:String) async throws {
+        let fm = FileManager.default
+        let folder = root.appendingPathComponent("test")
+        let cache = root.appendingPathComponent(".cache")
+        try fm.createDirectory(at:folder,withIntermediateDirectories:true)
+        try fm.createDirectory(at:cache,withIntermediateDirectories:true)
+        let file = folder.appendingPathComponent("001.mov")
+        let media = Data(repeating:42,count:Nearby.chunk*2+19)
+        try media.write(to:file)
+        let digest = try Nearby.digest(file)
+        try media.prefix(Nearby.chunk).write(to:cache.appendingPathComponent(digest))
+        for i in 0...2 {
+            let plan = [PackageWriter.Entry(file:"001.mov",seconds:2,start:i == 0 ? 1 : 3,effect:"cut")]
+            let data = try JSONEncoder().encode(plan)
+            try data.write(to:folder.appendingPathComponent("shots.json"))
+            let wire = Wire(NWConnection(host:"127.0.0.1",port:port,using:try Nearby.parameters(key)))
+            let sent = try await wire.upload(folder)
+            precondition(sent == [media.count-Nearby.chunk+data.count,data.count,0][i])
+        }
+        print("Resume, changed timing and identical resend passed")
+    }
+}

@@ -34,6 +34,9 @@ jobs:
           assert isinstance(json.loads(output)["test.jpg"],list)
           PYTHON
       - run: swiftc Reels/Creative.swift Reels/Draft.swift Reels/CheckDraft.swift -o /tmp/check-draft && /tmp/check-draft
+      - name: Check paired transfer, partial resume and deduplication
+        timeout-minutes: 2
+        run: swiftc Reels/Nearby.swift Reels/PackageWriter.swift Reels/Receiver.swift -o /tmp/receiver && /tmp/receiver --test
       - run: xcodebuild -project Reels/ReelDirector.xcodeproj -target ReelDirector -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO SYMROOT="$PWD/Reels/build" build
       - name: Verify the phone archive with the Mac importer
         working-directory: Reels
