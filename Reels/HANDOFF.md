@@ -133,3 +133,7 @@ Append date and revision, goal and decision, affected files, test commands and r
 
 - faff6dd on integration/social-studio-v0.2 passed [Reels](https://github.com/ProDataMan/AI-Director/actions/runs/50595982415) and [Swift](https://github.com/ProDataMan/AI-Director/actions/runs/50595982561). Local python3 -m unittest passed 20 tests and bash test.sh decoded 90 frames across six effects. Hosted checks included Xcode build, planner simulator smoke, Chrome and local authenticated transfer in both directions. Negative key, seeded resume, duplicate, corrupt partial and exact copy checks exercised the return code. No paid services, live devices or personal media used.
 - Read R38–R42, README and the v0.10 device checklist. Resolve import, manual rendering, real Wi-Fi discovery, camera scan, phone playback, Photos permission and sharing remain unverified. A simulator planner launch does not exercise the new return UI. Resolve.command and Return.command are separate Mac launchers. HTTP v1.5 unchanged. Main remains unchanged.
+
+### 2026-12-19 · Linux core checkpoint
+
+- From 0eb6604 on integration/social-studio-v0.2. Baseline 20 tests and six edits passed. Linux transport, queue and optional BlueZ discovery with iOS scan added. Python 3.13 local TLS round trip, wrong key and queue tests passed. Await hosted builds. Physical Bluetooth and phone interoperability untested.

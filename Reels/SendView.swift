@@ -11,6 +11,7 @@ struct SendView: View {
     @State private var browser:NWBrowser?
     @State private var results:[NWEndpoint] = []
     @State private var message = "Searching for nearby receivers…"
+    @StateObject private var radio = RadioFinder()
     @State private var scanning = false
     @State private var working = false
     @State private var selected:NWEndpoint?
@@ -19,9 +20,9 @@ struct SendView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section(receiving ? "1 · Run Return.command on your Mac" : "1 · Run Receive.command on your Mac") {
+                Section(receiving ? "1 · Start desktop return" : "1 · Start desktop receiver") {
                     if DataScannerViewController.isSupported {
-                        Button("Scan Mac QR code") {
+                        Button("Scan desktop QR code") {
                             Task { @MainActor in
                                 if await AVCaptureDevice.requestAccess(for:.video), DataScannerViewController.isAvailable { scanning = true }
                                 else { message = "Camera unavailable. Enter the key manually." }
@@ -30,13 +31,20 @@ struct SendView: View {
                     }
                     SecureField("Temporary pairing key",text:$key)
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
-                    Text("Keep the Mac receiver open and both devices awake. Only use the key shown on your own Mac.")
+                    Text("Keep the desktop service open and both devices awake. Only use the key shown on your own Mac.")
                     Button("Forget key") { key = "" }
                 }.disabled(working)
                 Section(receiving ? "2 · Receive video from" : "2 · Send project to") {
                     ForEach(results,id:\.self) { endpoint in
                         if case let .service(name,_,_,_) = endpoint {
                             Button(name) { selected = endpoint }
+                        }
+                    }
+                    if !working {
+                        Button("Scan for Linux over Bluetooth") { radio.scan(receiving) }
+                        if !radio.note.isEmpty { Text(radio.note).font(.footnote) }
+                        ForEach(radio.found,id:\.self) { endpoint in
+                            Button("Linux · \(endpoint.debugDescription)") { selected = endpoint }
                         }
                     }
                     if !working { Button("Search again") { browse() } }
@@ -47,7 +55,7 @@ struct SendView: View {
                     if working { Button("Cancel transfer") { task?.cancel() } }
                 }
             }
-            .navigationTitle("Nearby Mac")
+            .navigationTitle("Nearby computer")
             .toolbar { Button("Done") { dismiss() }.disabled(working) }
             .interactiveDismissDisabled(working)
             .sheet(isPresented:$scanning) {
@@ -55,12 +63,12 @@ struct SendView: View {
                     PairScanner { value in
                         scanning = false
                         key = value
-                        message = value.isEmpty ? "Enter the key manually." : "Key scanned. Select your Mac to confirm."
+                        message = value.isEmpty ? "Enter the key manually." : "Key scanned. Select your computer to confirm."
                     }.toolbar { Button("Cancel") { scanning = false } }
                 }
             }
             .onAppear { browse() }
-            .onDisappear { browser?.cancel(); task?.cancel() }
+            .onDisappear { radio.stop(); browser?.cancel(); task?.cancel() }
             .confirmationDialog(receiving ? "Download the selected Mac video into this app?" : "Send \(shots.count) items including JPEG photos, full videos, audio and metadata?",isPresented:Binding(
                 get:{selected != nil},set:{ if !$0 { selected = nil } }), presenting:selected) { endpoint in
                 Button(receiving ? "Receive video" : "Send approved project") { task = Task { await send(endpoint) } }
@@ -77,7 +85,7 @@ struct SendView: View {
         next.browseResultsChangedHandler = { found,_ in
             DispatchQueue.main.async {
                 results = found.map { $0.endpoint }
-                if !working { message = found.isEmpty ? "No receiver found. Check Local Network access." : "Select your Mac above." }
+                if !working { message = found.isEmpty ? "No receiver found. Check Local Network access." : "Select your computer above." }
             }
         }
         next.stateUpdateHandler = { state in
@@ -113,14 +121,14 @@ struct SendView: View {
             let folder = try await Transfer.stage(shots,directions:directions)
             defer { try? FileManager.default.removeItem(at:folder) }
             try Task.checkCancellation()
-            message = "Checking the Mac cache and transferring missing data…"
+            message = "Checking the desktop cache and transferring missing data…"
             let wire = Wire(NWConnection(to:endpoint,using:parameters))
             let count = try await withTaskCancellationHandler {
                 try await wire.upload(folder,key:code)
             } onCancel: { wire.connection.cancel() }
-            message = "Saved in the Mac inbox. Sent " + ByteCountFormatter.string(fromByteCount:Int64(count),countStyle:.file) + " of project data."
+            message = "Saved in the desktop inbox. Sent " + ByteCountFormatter.string(fromByteCount:Int64(count),countStyle:.file) + " of project data."
         } catch {
-            message = (Task.isCancelled ? "Cancelled." : error.localizedDescription) + " Select the Mac again to resume."
+            message = (Task.isCancelled ? "Cancelled." : error.localizedDescription) + " Select the computer again to resume."
         }
     }
 }
@@ -184,8 +192,8 @@ struct FinishedVideos:View {
     @State private var removing:URL?
     var body:some View {
         List {
-            Button("Receive from Mac") { showing = true }
-            Text("Videos stay in this app until you save or share them. Keep a copy on your Mac.").font(.footnote)
+            Button("Receive from computer") { showing = true }
+            Text("Videos stay in this app until you save or share them. Keep a copy on your computer.").font(.footnote)
             if !message.isEmpty { Text(message) }
             if !partials.isEmpty {
                 Button("Discard interrupted downloads",role:.destructive) {
@@ -263,5 +271,53 @@ struct FinishedPlayer:View {
             }
             message = "Saved to Photos."
         } catch { message = error.localizedDescription }
+    }
+}
+
+import CoreBluetooth
+
+// Explicit foreground scan. An advertisement is only an address hint.
+private final class RadioFinder:NSObject,ObservableObject,CBCentralManagerDelegate {
+    @Published var found:[NWEndpoint] = []
+    @Published var note = ""
+    private var manager:CBCentralManager?
+    private var service = CBUUID(string:"701507c3-a9f0-4a41-913a-840825cb4300")
+    private var timeout:DispatchWorkItem?
+    func scan(_ returning:Bool) {
+        stop()
+        found = []
+        service = CBUUID(string:returning ? "701507c3-a9f0-4a41-913a-840825cb4301" : "701507c3-a9f0-4a41-913a-840825cb4300")
+        manager = CBCentralManager(delegate:self,queue:.main)
+    }
+    func stop() {
+        timeout?.cancel()
+        manager?.stopScan()
+        manager?.delegate = nil
+        manager = nil
+    }
+    func centralManagerDidUpdateState(_ central:CBCentralManager) {
+        guard central.state == .poweredOn else {
+            note = "Bluetooth unavailable. Use local network discovery."
+            return
+        }
+        note = "Scanning for 12 seconds. Only pair with your own computer."
+        central.scanForPeripherals(withServices:nil)
+        let end = DispatchWorkItem { [weak self] in
+            self?.stop()
+            self?.note = "Scan complete. Video transfers use Wi-Fi."
+        }
+        timeout = end
+        DispatchQueue.main.asyncAfter(deadline:.now()+12,execute:end)
+    }
+    func centralManager(_ central:CBCentralManager,didDiscover peripheral:CBPeripheral,
+                        advertisementData:[String:Any],rssi RSSI:NSNumber) {
+        guard let map = advertisementData[CBAdvertisementDataServiceDataKey] as? [CBUUID:Data],
+              let payload = map[service],payload.count == 6 else { return }
+        let b = Array(payload)
+        guard b[0] == 10 || (b[0] == 172 && (16...31).contains(b[1])) || (b[0] == 192 && b[1] == 168),
+              let port = NWEndpoint.Port(rawValue:UInt16(b[4])*256+UInt16(b[5])),port.rawValue >= 1024 else { return }
+        let host = b.prefix(4).map { String($0) }.joined(separator:".")
+        let endpoint = NWEndpoint.hostPort(host:NWEndpoint.Host(host),port:port)
+        if !found.contains(endpoint) && found.count < 12 { found.append(endpoint) }
     }
 }

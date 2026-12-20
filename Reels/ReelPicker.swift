@@ -257,7 +257,7 @@ struct ReelPicker: View {
                     HStack {
                         Button("Play Reel") { preview = true }.buttonStyle(.borderedProminent)
                         Menu("Share full sources") {
-                            Button("Nearby Mac") { nearby = true }
+                            Button("Nearby computer") { nearby = true }
                             Button("AirDrop / Share Sheet") { Task { await prepare() } }
                         }.buttonStyle(.bordered)
                     }.disabled(!playable)
