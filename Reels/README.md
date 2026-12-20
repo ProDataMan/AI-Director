@@ -183,3 +183,13 @@ Use the same integration revision on both devices. Rebuild ReelDirector on iPhon
 4. Retry a failed transfer by selecting the Mac again. Restart Return.command and pair again if the offer expired. Identical staged files resume from the last complete block. Different encodes may have different hashes. Discard interrupted downloads from Finished videos to free space.
 
 The phone copy is limited to 4 GiB. Compatible H.264 can pass through without video re-encoding. Other SDR sources are converted to H.264 up to 1920 pixels on the long side and 60 fps. The first audio stream, if present, becomes AAC stereo. For multi-track work export a stereo mix. HDR tagged as PQ or HLG needs an SDR export. No video is automatically published.
+
+## Place text on a moving billboard
+
+On Mac, from Reels, try a continuous three-second shot with a person crossing a sign. Replace the sample coordinates in a copy of billboard.json with the sign corners on your footage.
+
+```sh
+python3 finish.py portrait clip.mov SignTest --title "SEATTLE" --seconds 3 --track billboard.json
+```
+
+Use a new output folder. Frame zero is the start of the selected range after conversion to 30 fps. Frame 45 is 1.5 seconds later. List each corner as x,y from 0 to 1 measured from the top left. Order the corners top left, top right, bottom right, bottom left. Add keys when motion changes. The final position holds through the end. Use separate clips at cuts. Review Behind.mp4 and reuse Placement.json for revisions. These are manual keyframes. Automatic surface tracking remains pending.

@@ -127,3 +127,7 @@ The user prioritizes free features. Preserve a working path without paid APIs, s
 ## R54 · Portable jobs v1, local prototype
 
 Use a SHA-256 ID over canonical JSON including version, engine, ordered content digests, extensions, marks, look, audio flag and fixed output profile. Copy each distinct source once into the local object store. Run only trusted local jobs. SQLite coordinates independent look renders using 60-second renewable leases, unique attempt tokens, two total attempts and one-hour attempt limits. Cancellation revokes ownership. Only a matching token can publish the verified result directory in the job index. Work uses separate scratch directories and process groups. Interrupted attempts restart after expiration on the next run. Hard crashes may leave unreferenced scratch or result files. This is a local adapter, not a network database. No provider, cluster or automatic remote routing is enabled.
+
+## R55 · Perspective title keyframes
+
+Portrait accepts either a fixed quad or version 1 JSON at 30 fps with keys containing frame and quad. Start at zero. Require increasing clip-relative indexes and convex clockwise normalized corners at every rendered frame. Linearly interpolate corresponding points, then hold the final pose. Center the title in the mapped surface before foreground occlusion. Keep original media unchanged. Preserve chosen geometry as Placement.json. No semantic surface detection or scene-cut handling yet.

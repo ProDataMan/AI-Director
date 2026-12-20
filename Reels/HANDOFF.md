@@ -4,7 +4,7 @@
 
 Active branch is `integration/social-studio-v0.2` in [draft PR #3](https://github.com/ProDataMan/AI-Director/pull/3). Use this branch instead of PR #1 or #2 for further work. Check Git history and open PRs first. The integration tree contains both original branch tips. Main was left unchanged. OBS is paused.
 
-**Next task** — verify portable worker lease regression in CI (`python3 -m unittest test_portable`), then  verify laptop options 5 and 3 with a real phone. Stress-test coordinator shutdown and orphan cleanup before any remote adapter. Keep OBS paused.
+**Next task** — verify the latest hosted Swift portrait test and the README billboard example on Mac. Prioritize automatic surface detection and tracking with confidence fallback before reference analysis. Keep physical phone and laptop acceptance pending. OBS remains paused.
 
 **Earlier acceptance still open** — run the v0.6 phone review checklist in SKILLS.md and R21–R25. Compare recommendations against manually chosen local shots. Verify a second project remembers posted exclusions. Confirm Directions.txt, markers and source handles in Resolve Free. Keep the free, offline path first. Avoid changes to OBS.
 
@@ -179,3 +179,8 @@ PersonScore.swift samples midpoint person coverage; finish.py montage --depth-ti
 
 ## Intelligent placement and perspective prototype
 Portrait.swift now samples masks across the selected segment, scores four fixed horizontal title bands by coverage variation and readability, and supports normalized clockwise convex quad corners via Core Image perspective transform before foreground compositing. finish.py portrait --quad exposes fixed planar placement. Example: `python3 finish.py portrait clip.mov PlaneTest --title HELLO --seconds 3 --quad 0.1,0.2,0.8,0.3,0.9,0.6,0.1,0.5`. Still test: `swift Portrait.swift photo.jpg PlaneStill HELLO quad:0.1,0.2,0.8,0.3,0.9,0.6,0.1,0.5`. Untested on macOS; validate coordinate orientation, alpha, geometry and masks. Quad is fixed in screen coordinates, not tracked; title band is approximate, not glyph-level. Next implement tracked corner keyframes, automatic surface detection and synthetic geometry tests. User prioritizes these over reference analysis.
+
+### 2026-12-20 · Reconciled creative branch history
+
+- integration/social-studio-v0.2 at bcd55fe supersedes 4dcec93. Reviewed lease regression, depth montage, reference design and fixed quad work. The earlier Resume here entry had fallen behind the appended creative priorities.
+- Added planes.py, test_planes.py, billboard.json, finish.py --track, Portrait.swift per-frame warping and a hosted two-frame smoke check. Local test_portable and test_finish baseline passed seven cases. Geometry covers interpolation, hold, collapsed intermediate shapes and malformed input. Manual corner motion only. No physical Mac or iPhone testing. No HTTP changes. Verify hosted workflow and real mask quality before declaring visual acceptance.

@@ -51,6 +51,9 @@ jobs:
           cp /tmp/frames/001.png /tmp/frames/002.png
           swift Reels/Portrait.swift /tmp/frames /tmp/layers TEST
           test -s /tmp/layers/Vertical-000002.png && test -s /tmp/layers/Behind-000001.png
+          echo "[[0.1,0.1,0.6,0.1,0.6,0.4,0.1,0.4],[0.3,0.2,0.8,0.2,0.8,0.5,0.3,0.5]]" > /tmp/corners.json
+          swift Reels/Portrait.swift /tmp/frames /tmp/planes TEST track:/tmp/corners.json
+          test -s /tmp/planes/Behind-000002.png
       - run: swiftc Reels/Creative.swift Reels/Draft.swift Reels/CheckDraft.swift -o /tmp/check-draft && /tmp/check-draft
       - name: Check paired transfer, partial resume and deduplication
         timeout-minutes: 2

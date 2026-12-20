@@ -9,9 +9,10 @@ let input = URL(fileURLWithPath:CommandLine.arguments[1])
 let output = URL(fileURLWithPath:CommandLine.arguments[2])
 let title = CommandLine.arguments[3]
 let mode = CommandLine.arguments.count == 5 ? CommandLine.arguments[4] : ""
-let stationary = mode == "stationary" || mode.hasPrefix("quad:")
-let quad: [CGFloat] = mode.hasPrefix("quad:") ? mode.dropFirst(5).split(separator:",").compactMap { Double($0).map { CGFloat($0) } } : []
-if mode.hasPrefix("quad:") {
+let tracked = mode.hasPrefix("track:")
+let stationary = mode == "stationary" || mode.hasPrefix("quad:") || tracked
+let fixed: [CGFloat] = mode.hasPrefix("quad:") ? mode.dropFirst(5).split(separator:",",omittingEmptySubsequences:false).map { CGFloat(Double($0) ?? .nan) } : []
+func checkQuad(_ quad:[CGFloat]) {
     guard quad.count == 8, quad.allSatisfy({ $0.isFinite && $0 >= 0 && $0 <= 1 }) else { fatalError("Expected eight normalized corner coordinates") }
     let p = (0..<4).map { CGPoint(x:quad[$0*2],y:quad[$0*2+1]) }
     let turns = (0..<4).map { i -> CGFloat in
@@ -31,9 +32,16 @@ let movie = input.hasDirectoryPath
 let files = movie ? try FileManager.default.contentsOfDirectory(at:input,includingPropertiesForKeys:nil)
     .filter { $0.pathExtension == "png" }.sorted { $0.path < $1.path } : [input]
 guard !files.isEmpty else { fatalError("No frames") }
+var track = [[CGFloat]]()
+if tracked {
+    let url = URL(fileURLWithPath:String(mode.dropFirst(6)))
+    track = try JSONDecoder().decode([[CGFloat]].self,from:Data(contentsOf:url))
+    guard track.count == files.count else { fatalError("Frame count mismatch") }
+    track.forEach(checkQuad)
+} else if mode.hasPrefix("quad:") { checkQuad(fixed) }
 // Score fixed title bands across sampled frames, not independently per frame.
 var titleY: CGFloat = 0.60
-if stationary && quad.isEmpty {
+if stationary && fixed.isEmpty && !tracked {
     let bands: [CGFloat] = [0.36,0.48,0.60,0.72]
     var observations = bands.map { _ in [Double]() }
     let probe = VNGeneratePersonSegmentationRequest()
@@ -79,6 +87,7 @@ let raw = CIImage(cvPixelBuffer:buffer)
 let mask = raw.transformed(by:CGAffineTransform(scaleX:frame.width/raw.extent.width,y:frame.height/raw.extent.height))
 let clear = CIImage(color:.clear).cropped(to:frame)
 let subject = source.applyingFilter("CIBlendWithMask",parameters:[kCIInputBackgroundImageKey:clear,kCIInputMaskImageKey:mask])
+let quad = tracked ? track[index] : fixed
 let canvas = NSImage(size:frame.size)
 canvas.lockFocus()
 var size = frame.width * 0.17
@@ -88,7 +97,9 @@ repeat {
     size *= 0.9
 } while word.size().width > frame.width*0.92 && size > 1
 let rise = movie && !stationary ? min(1,CGFloat(index)/12) : 1
-word.draw(at:NSPoint(x:frame.midX-word.size().width/2,y:frame.height*(stationary ? titleY : (0.48+0.12*rise))-word.size().height/2))
+let baseY:CGFloat = stationary ? titleY : (0.48+0.12*rise)
+let anchorY:CGFloat = quad.isEmpty ? baseY : 0.5
+word.draw(at:NSPoint(x:frame.midX-word.size().width/2,y:frame.height*anchorY-word.size().height/2))
 canvas.unlockFocus()
 guard let encoded = canvas.tiffRepresentation, let text = CIImage(data:encoded) else { fatalError("Title failed") }
 var layer = text.transformed(by:CGAffineTransform(scaleX:frame.width/text.extent.width,y:frame.height/text.extent.height))
