@@ -4,8 +4,6 @@
 
 Active branch is `integration/social-studio-v0.2` in [draft PR #3](https://github.com/ProDataMan/AI-Director/pull/3). Use this branch instead of PR #1 or #2 for further work. Check Git history and open PRs first. The integration tree contains both original branch tips. Main was left unchanged. OBS is paused.
 
-**Pending merge** — branch `feature/reels-brief-checkpoint` (draft PR into this branch) documents R66 phone creative direction, fixes two brief-parsing defects and adds OpenAPI 1.10. Merge it before further brief work.
-
 **Next task** — run SEATTLE.md with an updated iPhone and desktop, including the automatic three-look test and styled single return. Try a real screen recording, check beat and speed choices, inspect depth and surface fallback on Mac and test Resolve import. On the phone, attach a creative brief and a named reference recording, confirm both arrive (brief.json, reference.bin) and use **Preview instructions** before rendering. Keep OBS paused.
 
 **Earlier acceptance still open** — run the v0.6 phone review checklist in SKILLS.md and R21–R25. Compare recommendations against manually chosen local shots. Verify a second project remembers posted exclusions. Confirm Directions.txt, markers and source handles in Resolve Free. Keep the free, offline path first. Avoid changes to OBS.
