@@ -107,7 +107,7 @@ Use **Edit** to drag shots. Tap a thumbnail to adjust timing and **Done** to com
 
 ## Optional standalone Mac workflow
 
-1. Extract the full integration branch ZIP. In Finder open Reels and double-click Start.command. The launcher is an unsigned shell script. Review it before use. If the Mac blocks it, use the Python command below from a trusted checkout. Keep the other files in place.
+1. Extract the full main branch ZIP. In Finder open Reels and double-click Start.command. The launcher is an unsigned shell script. Review it before use. If the Mac blocks it, use the Python command below from a trusted checkout. Keep the other files in place.
 2. The launcher requires Python 3.9 or newer and FFmpeg with ffprobe and libx264. If missing and Homebrew is already installed, Install.command offers to install dependencies before starting. No installation happens just by downloading.
 3. Choose a folder containing a small mix of local JPEG, PNG, MOV, MP4 or M4V files. For this first test use SDR and include one moving clip over three seconds. Convert HEIC photos to JPEG. The app skips subfolders. Pick only media you are comfortable processing.
 4. Click **Create three storyboards**. Switch between the three buttons, edit one shot and check that your edits survive switching. Press **Render all three previews**. Scroll down to play the silent results. Each separate output folder in Movies/AI Director contains preview.mp4, shots.json and Reel.fcpxml.
@@ -162,11 +162,11 @@ The thumbnail shows the vertical source crop at Start before effects. Change Sou
 
 With the Mac dependencies installed, double-click ResolveCheck.command. It creates a new synthetic test under Movies/AI Director and opens its checklist. No phone, personal media or live service is needed. In Resolve Free import Reel.fcpxml from that output. Expect a four-second edit from two six-second originals. Try a 12-frame dissolve, then extend each edge in a duplicate timeline. Look for the red head and blue tail bars. Keep the source folder next to the render folder. The command tests files only and does not control Resolve.
 
-For independent Mac development use a separate checkout or worktree based on the latest integration branch. Keep device findings in MAC_VALIDATION.md and append the required handoff entry. Avoid simultaneous edits to the same branch.
+For independent Mac development use a separate checkout or worktree based on the latest main branch. Record device findings in a dated devlog/ entry and update STATE.md on main. Avoid simultaneous edits to the same branch.
 
 ## Physical iPhone test · free Personal Team
 
-Use a parked setup. Download the integration branch or check it out. Open Reels/ReelDirector.xcodeproj in an Xcode version supporting your phone's installed OS. The phone needs iOS 18 or later. Connect it unlocked by USB, trust the Mac and let Xcode finish pairing. Sign in under Xcode → Settings → Apple Accounts. Under the blue project → Targets → ReelDirector → Signing & Capabilities choose automatic signing and your Personal Team. If required, choose a unique bundle identifier and keep it stable for future installs. Keep signing changes local.
+Use a parked setup. Download the main branch or check it out. Open Reels/ReelDirector.xcodeproj in an Xcode version supporting your phone's installed OS. The phone needs iOS 18 or later. Connect it unlocked by USB, trust the Mac and let Xcode finish pairing. Sign in under Xcode → Settings → Apple Accounts. Under the blue project → Targets → ReelDirector → Signing & Capabilities choose automatic signing and your Personal Team. If required, choose a unique bundle identifier and keep it stable for future installs. Keep signing changes local.
 
 Enable Settings → Privacy & Security → Developer Mode on iPhone after pairing, restart and confirm. Select the iPhone as run destination and press Command-R. If prompted to trust your own developer identity, check Settings → General → VPN & Device Management. Personal Team profiles last seven days. Run again with the same identity to renew. Avoid deleting the app while it holds your only drafts.
 
@@ -230,7 +230,7 @@ Alternate clients can include the optional social object in POST /v1/render. See
 
 ## v0.10 · Resolve edit and wireless return
 
-Use the same integration revision on both devices. Rebuild ReelDirector on iPhone for the new **Finished videos** screen. Mac launchers are unsigned shell scripts in Reels. Run them with bash from that folder if necessary. Python 3.9+, FFmpeg, ffprobe and Swift are required. These tools run outside Resolve. No Studio scripting plug-in or cloud storage is required.
+Use the same main revision on both devices. Rebuild ReelDirector on iPhone for the new **Finished videos** screen. Mac launchers are unsigned shell scripts in Reels. Run them with bash from that folder if necessary. Python 3.9+, FFmpeg, ffprobe and Swift are required. These tools run outside Resolve. No Studio scripting plug-in or cloud storage is required.
 
 ### Prepare the timeline
 

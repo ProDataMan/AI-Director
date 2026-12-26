@@ -1,10 +1,10 @@
 # Seattle first test
 
-Use the integration branch on a parked Mac and iPhone. Budget 30–60 minutes if Xcode already supports the phone and local tools are installed. Allow more time for downloads or troubleshooting. Test the short route first. No cloud, server, Linux machine or Resolve installation is needed for this route.
+Use the latest main branch on a parked Mac and iPhone. Budget 30–60 minutes if Xcode already supports the phone and local tools are installed. Allow more time for downloads or troubleshooting. Test the short route first. No cloud, server, Linux machine or Resolve installation is needed for this route.
 
 ## Before connecting the phone
 
-1. Download and extract the integration ZIP. In Terminal type `cd ` and drag the extracted Reels folder into the window, then press Return.
+1. Download and extract the main branch ZIP (or pull main in an existing checkout). In Terminal type `cd ` and drag the extracted Reels folder into the window, then press Return.
 2. Run `bash SeattleCheck.command`. This checks Python, Swift, FFmpeg, the iPhone SDK, a synthetic sign and loopback transfer. It opens ReelDirector.xcodeproj after success. No personal footage is used. If Python or FFmpeg is missing, see Install.command in README. Xcode must be installed and initialized. The Apple simulator and wireless checks on GitHub cannot verify local signing or your network.
 3. For a quick Mac-only visual check use `bash Finish.command`, choose Stationary title, and select a local SDR video. Enter SEATTLE, 0 and 3. Review Behind.mp4. If no video is available, use `bash ResolveCheck.command` to generate sample clips without people.
 
@@ -30,6 +30,10 @@ As an alternative to steps 3–5, run `bash Dashboard.command` from Reels. On Li
 ## Automatic three-look test
 
 Use the updated phone build. Before receiving, check Auto-render three versions and Camera audio. Upload a short approved project. Wait for the fresh return QR without clicking the desktop. In Finished videos → Receive from computer enable Receive all Director versions and scan it. Check Travel, Adventure and Cinematic, audio, shot order, title suggestions on the desktop and playback. Save only your preferred version. For single returns turn the batch toggle off. Record any wrong label, stale key, missing frame or audio drift.
+
+## Creative brief check
+
+Use the updated phone build. In the editor open **Creative direction** and type a short brief, for example *Slow motion intro, put SEATTLE behind me, fade, end with @myhandle*. Attach a named screen recording from your library as the reference. It must be a local video that is not one of the selected shots. Share full sources to the Mac as usual. On the desktop confirm the project shows the typed brief under **Creative direction** and offers **Attached phone recording**, and that the received folder contains brief.json and reference.bin. Click **Preview instructions** and check the recognized cues before rendering. **Pass:** the preview matches the brief and the styled render shows the expected title and ending handle. Record any cue that was ignored or misread.
 
 ## Styled cut check
 
