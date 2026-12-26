@@ -7,6 +7,8 @@ Replaced at every checkpoint, on main only. History is in [devlog/](devlog/). Wo
 ## Where things stand
 
 - **main** contains all work: PRs #1 (Swift and OBS foundation), #2 (Reels planner and handoff), #3 (Social Media Studio v0.2 integration), #7 (R66 creative briefs, OpenAPI 1.10) and #8 (portable queue: orphan renderers stop, hard-stop cleanup via `portable.py sweep`, strict-SQLite publish) merged. PR #8 targeted `integration/social-studio-v0.2` (merged there at 609f18e) and was then merged into main; that branch is fast-forwarded to main and should not be used as a PR base again. Reels and Swift CI passed on PR #8's final commit 4356129 (PR runs 51995065990, 51995066066). See [devlog/2026-12-26-portable-orphan-cleanup-review.md](devlog/2026-12-26-portable-orphan-cleanup-review.md).
+- PR #9 merged: Swift CI pinned to `macos-15` (`macos-latest` jobs were being cancelled unstarted), and Reels/SEATTLE.md and README now point testers at main with a new creative-brief check. See [devlog/2026-12-26-ci-runner-and-setup-docs.md](devlog/2026-12-26-ci-runner-and-setup-docs.md).
+- GitHub macOS runners queued for 15+ minutes on 2026-12-26; a cancelled job with zero steps is a capacity problem, so re-run it before suspecting the code.
 - **Open PRs:** none. Start new work on a new branch with a draft PR.
 - **OBS:** paused. Don't change live camera switching or zoom.
 
