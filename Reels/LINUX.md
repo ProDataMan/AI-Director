@@ -77,11 +77,12 @@ For a folder already on disk use the CLI from Reels.
 /usr/bin/python3 portable.py work --workers 2
 /usr/bin/python3 portable.py status
 /usr/bin/python3 portable.py cancel JOB_ID
+/usr/bin/python3 portable.py sweep
 ```
 
-Omit --audio for silent copies. Submit prints IDs and exits. Run cancel from a second terminal using a full ID. Status shows output paths and failures. Workers stop when no pending work remains. Run one coordinator invocation at a time on a local filesystem. The default store is ~/Videos/AI Director/Portable. Use --root before the command to override it.
+Omit --audio for silent copies. Submit prints IDs and exits. Run cancel from a second terminal using a full ID. Status shows output paths and failures. Workers stop when no pending work remains. If the coordinator is killed, its renderer stops within a few seconds. The next `work` run cleans up leftover scratch and progress files; `portable.py sweep` does the same on demand. Run one coordinator invocation at a time on a local filesystem. The default store is ~/Videos/AI Director/Portable. Use --root before the command to override it.
 
-Staging retains a full private copy of each distinct source. Allow additional disk for simultaneous renders. The job JSON omits local paths but media can contain personal metadata. No automatic cleanup. Keep your original project for Resolve. This mode saves social videos, covers, manifests and checksums only. Normal laptop editing remains available for editable timelines. Identical submissions reuse an existing record including failed or cancelled ones. To retry a terminal failure use a fresh root after resolving the cause.
+Staging retains a full private copy of each distinct source. Allow additional disk for simultaneous renders. The job JSON omits local paths but media can contain personal metadata. Staged sources in the object store and completed results are never removed automatically; the sweep only clears leftovers from interrupted workers. Keep your original project for Resolve. This mode saves social videos, covers, manifests and checksums only. Normal laptop editing remains available for editable timelines. Identical submissions reuse an existing record including failed or cancelled ones. To retry a terminal failure use a fresh root after resolving the cause.
 
 ## Ubuntu first run
 
