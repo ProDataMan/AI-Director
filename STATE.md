@@ -2,18 +2,18 @@
 
 Replaced at every checkpoint, on main only. History is in [devlog/](devlog/). Workflow and claims rules: [AGENTS.md](AGENTS.md).
 
-**Updated:** 2026-12-20 by Claude (Opus 5.5, phone/cloud session)
+**Updated:** 2026-12-26 by Claude (Opus 5.5, laptop session)
 
 ## Where things stand
 
-- **main** contains all work: PRs #1 (Swift and OBS foundation), #2 (Reels planner and handoff), #3 (Social Media Studio v0.2 integration) and #7 (R66 creative briefs, OpenAPI 1.10) merged at 9392bdc. Reels and Swift CI passed on that commit (runs 50626687476, 50626687511).
+- **main** contains all work: PRs #1 (Swift and OBS foundation), #2 (Reels planner and handoff), #3 (Social Media Studio v0.2 integration), #7 (R66 creative briefs, OpenAPI 1.10) and #8 (portable queue: orphan renderers stop, hard-stop cleanup via `portable.py sweep`, strict-SQLite publish) merged at 609f18e. Reels and Swift CI passed on PR #8's final commit 4356129 (PR runs 51995065990, 51995066066). See [devlog/2026-12-26-portable-orphan-cleanup-review.md](devlog/2026-12-26-portable-orphan-cleanup-review.md).
 - **Open PRs:** none. Start new work on a new branch with a draft PR.
 - **OBS:** paused. Don't change live camera switching or zoom.
 
 ## Verified vs not
 
-- Verified in CI: Python tests, `test.sh` renders, Apple build and simulator scan, Linux peer, browser checks, brief-parsing regressions.
-- Not yet verified on hardware: Swift phone UI on a real iPhone, Photos reference staging and transfer, real Wi-Fi/AirDrop, HDR, Mac depth and surface modes, Resolve import and relinking, creative quality on real footage.
+- Verified in CI: portable queue lease fencing, sweep and coordinator-loss recovery, Python tests, `test.sh` renders, Apple build and simulator scan, Linux peer, browser checks, brief-parsing regressions.
+- Not yet verified on hardware: portable queue on macOS and after a real power loss, Swift phone UI on a real iPhone, Photos reference staging and transfer, real Wi-Fi/AirDrop, HDR, Mac depth and surface modes, Resolve import and relinking, creative quality on real footage.
 
 ## Next action
 
@@ -30,4 +30,4 @@ Physical iPhone, Mac and Resolve testing need the owner's hardware.
 
 | Task | Branch | Who | Claimed (UTC) | Expires (UTC) |
 |---|---|---|---|---|
-| Reconcile setup and hardware handoff | docs/sync-reels-handoff | ChatGPT Codex cloud | 2026-12-20 23:27 | 2026-12-21 03:27 |
+| | | | | |
