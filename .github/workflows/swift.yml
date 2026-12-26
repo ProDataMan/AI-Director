@@ -3,6 +3,7 @@ name: Swift
 on:
   push:
     branches: [main, "feature/**"]
+    paths-ignore: ["STATE.md", "devlog/**"]
   pull_request:
 
 jobs:

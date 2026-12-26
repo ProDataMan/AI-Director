@@ -1,10 +1,15 @@
-# Portable development skills
+---
+name: reels
+description: Build, test and hand off the Reels iPhone, Mac and desktop tools in AI Director.
+---
+
+# Reels development skills
 
 Use these procedures directly from any coding assistant or terminal. No vendor-specific memory, plugins or API keys are required.
 
 ## Reproduce a baseline
 
-From Reels with Python 3.9+, FFmpeg, ffprobe and libx264 on PATH, run the following. Stop the local service first because the HTTP test binds port 8765.
+From `Reels/` with Python 3.9+, FFmpeg, ffprobe and libx264 on PATH, run the following. Stop the local service first because the HTTP test binds port 8765.
 
 ```sh
 bash test.sh
@@ -33,7 +38,7 @@ Follow README.md. Select a portrait movie, a landscape movie and a photo. Check 
 
 ## Transfer work
 
-Read ../AGENTS.md. Run git status and git log -5. Review branch differences before editing. Update HANDOFF.md with verified outcomes and the smallest next task. Give the next model the branch URL and entry point.
+Read AGENTS.md at the repo root and run `bash scripts/resume.sh`. Review branch differences before editing. At checkpoint add a devlog entry and replace STATE.md on main with verified outcomes and the smallest next task. Give the next model the branch URL and entry point.
 
 ## Test visual review
 
