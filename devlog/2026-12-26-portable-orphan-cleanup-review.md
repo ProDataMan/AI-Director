@@ -1,0 +1,9 @@
+# 2026-12-26 · Review PR #8 (portable orphan cleanup) and bring it up to date with main · complete (not merged)
+
+- Branch `feature/portable-orphan-cleanup` at 38b1d20; Claude (Opus 5.5), local laptop session. The owner asked for a review and fixes so the app can be deployed.
+- Review of `Reels/portable.py`: `publish()` and `release()` are fenced on a live lease and the rename happens inside the write transaction. `sweep()` holds the write lock, skips symlinks and live tokens, and leaves the object store alone. The watchdog kills its own process group once it is reparented. The strict-SQLite quoting fix is correct. Callers (`dashboard.py`, `pairing.py`, `studio.py`) only use `submit`, `work`, `connect` and `cancel`, so they still work, and nothing else writes 32-hex, `.work-` or `tmp*` names into the Portable root. No blocking defects found.
+- Fixes: merged main (shared handoff layout) into the branch with no conflicts. The PR's history note now lives in `devlog/2026-12-19-reels-history.md`. Corrected `Reels/LINUX.md`, which still said "No automatic cleanup" after the sweep was added.
+- Checks (Linux, Python 3.10, static FFmpeg): `python3 -m unittest test_portable` ran 6 tests, all OK. The full suite ran 46 tests: 2 failed, both because port 8765 was held by an unrelated local `http.server` (test_http, test_dashboard), and 3 were skipped. `bash test.sh` produced six edits and 90 frames, and the preview decoded. PR CI had passed every job on 38b1d20.
+- Minor issue left as is: the `REEL_TEST_HOLD` test hook sits in the production `_render` path. It only acts when that variable is set and is capped at 30 seconds.
+- Not verified: macOS reparenting, a real power loss, and on-device client behavior (see STATE.md next action).
+- Next: merge PR #8 into main, then update STATE.md on main.

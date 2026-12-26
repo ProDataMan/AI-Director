@@ -1,6 +1,6 @@
 # AI Director
 
-**Active work · iPhone-first Instagram Reels** — [Open the iOS project](Reels/ReelDirector.xcodeproj) and follow the [local Photos and AirDrop workflow](Reels/README.md). The Mac finishes the phone-approved edit. Read [AGENTS.md](AGENTS.md) first, then [current status](Reels/HANDOFF.md), [spec](Reels/SPEC.md) and [quick start](Reels/README.md). The studio roadmap below is deferred.
+**Active work · iPhone-first Instagram Reels** — [Open the iOS project](Reels/ReelDirector.xcodeproj) and follow the [local Photos and AirDrop workflow](Reels/README.md). The Mac finishes the phone-approved edit. Read [AGENTS.md](AGENTS.md) first, then [current status](STATE.md), [spec](Reels/SPEC.md) and [quick start](Reels/README.md). The studio roadmap below is deferred.
 
 
 AI Director is a Swift-first studio automation project for using AI to orchestrate live production in OBS, generate visual assets for OBS and Webex, and streamline post-production in DaVinci Resolve.

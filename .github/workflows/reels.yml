@@ -2,6 +2,7 @@ name: Reels
 on:
   push:
     branches: [main, "integration/**", "feature/**"]
+    paths-ignore: ["STATE.md", "devlog/**"]
   pull_request:
   workflow_dispatch:
 permissions:

@@ -1,10 +1,15 @@
-# Portable development skills
+---
+name: reels
+description: Build, test and hand off the Reels iPhone, Mac and desktop tools in AI Director.
+---
+
+# Reels development skills
 
 Use these procedures directly from any coding assistant or terminal. No vendor-specific memory, plugins or API keys are required.
 
 ## Reproduce a baseline
 
-From Reels with Python 3.9+, FFmpeg, ffprobe and libx264 on PATH, run the following. Stop the local service first because the HTTP test binds port 8765.
+From `Reels/` with Python 3.9+, FFmpeg, ffprobe and libx264 on PATH, run the following. Stop the local service first because the HTTP test binds port 8765.
 
 ```sh
 bash test.sh
@@ -33,7 +38,7 @@ Follow README.md. Select a portrait movie, a landscape movie and a photo. Check 
 
 ## Transfer work
 
-Read ../AGENTS.md. Run git status and git log -5. Review branch differences before editing. Update HANDOFF.md with verified outcomes and the smallest next task. Give the next model the branch URL and entry point.
+Read AGENTS.md at the repo root and run `bash scripts/resume.sh`. Review branch differences before editing. At checkpoint add a devlog entry and replace STATE.md on main with verified outcomes and the smallest next task. Give the next model the branch URL and entry point.
 
 ## Test visual review
 
@@ -93,7 +98,7 @@ Run /usr/bin/python3.13 -m unittest test_linux.Laptop for offline recovery. Test
 
 Before selecting a cloud provider, simulate two workers locally with separate scratch directories, a shared job coordinator and synthetic footage. Submit duplicate jobs, stop one worker mid-render, cancel another and verify one committed result per successful job, bounded retries, no leaked capacity and retrieval after the submitting client disconnects. Compare frame counts, audio alignment, transition boundaries, wall time and projected full cost against one laptop. No cloud deployment is authorized by this checklist.
 
-Run python3 -m unittest test_portable for local worker acceptance. Compare identical input manifests, actual rendered checksums, audio duration, frame counts and elapsed time. Cancellation uses a running subprocess. Expiry and retry exhaustion use simulated timestamps. Verify option 5 and later option 3 manually. Before remote work test abrupt coordinator loss, orphan cleanup, source remapping and cost controls. Do not upload private objects.
+Run python3 -m unittest test_portable for local worker acceptance. Compare identical input manifests, actual rendered checksums, audio duration, frame counts and elapsed time. Cancellation uses a running subprocess. Expiry and retry exhaustion use simulated timestamps. test_late_worker_cannot_publish_or_fail covers late publication deterministically, test_sweep_keeps_live_and_referenced_files covers orphan cleanup, and test_coordinator_loss_stops_renderer_and_recovers SIGKILLs a real coordinator (REEL_TEST_HOLD keeps its renderer alive; test-only) and checks the renderer stops and the job finishes cleanly. It uses `ps`, so it runs on Linux and Mac. Verify option 5 and later option 3 manually. Before remote work test source remapping and cost controls. Do not upload private objects.
 
 Run python3 -m unittest test_planes test_finish test_portable. Run the README billboard example on Mac. Check top-left orientation, foreground occlusion, frame 45 and final hold. CI only checks synthetic file creation for the Swift warp. Real sign alignment requires footage.
 

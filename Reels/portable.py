@@ -5,6 +5,7 @@ import concurrent.futures
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import signal
@@ -12,6 +13,7 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import uuid
 
@@ -106,6 +108,89 @@ def renew(db,key,token,now=None):
             AND state='running' AND expires>?""",(now+60,key,token,now)).rowcount)
 
 
+def publish(db,root,key,token,ready,now=None):
+    """Move a verified result into place only while this worker still owns an unexpired lease.
+
+    The rename happens inside the write transaction, so a concurrent sweep or a
+    replacement worker cannot interleave. Returns False for a late or revoked worker."""
+    now = time.time() if now is None else now
+    with db:
+        db.execute('BEGIN IMMEDIATE')
+        if not db.execute("""UPDATE jobs SET state='done',result=?,token=NULL WHERE id=? AND token=?
+                AND state='running' AND expires>?""",(token,key,token,now)).rowcount:
+            return False
+        Path(ready).rename(root/token)
+        return True
+
+
+def release(db,key,token,error,now=None):
+    """Record a failure for a job this worker still owns. A stale worker changes nothing."""
+    now = time.time() if now is None else now
+    with db:
+        return bool(db.execute("""UPDATE jobs SET state=CASE WHEN attempts<2 THEN 'pending' ELSE 'failed' END,
+            error=?,token=NULL WHERE id=? AND token=? AND state='running' AND expires>?""",
+            (error,key,token,now)).rowcount)
+
+
+TOKEN = re.compile('[0-9a-f]{32}')
+WORK = re.compile(r'\.work-([0-9a-f]{32})-')
+
+
+def sweep(root,now=None,stale=7200):
+    """Remove files a hard stop left behind. Never touches a live lease or a referenced result.
+
+    Deletes unreferenced result folders, progress files and work folders whose
+    token has no running, unexpired lease, plus temporary folders from older
+    versions and interrupted submits once they are older than `stale` seconds."""
+    if not (root/'jobs.sqlite').exists():
+        return dict(results=0,progress=0,work=0,temporary=0)
+    now = time.time() if now is None else now
+    removed = dict(results=0,progress=0,work=0,temporary=0)
+    def drop(path,kind):
+        if path.is_symlink():
+            return
+        if path.is_dir():
+            shutil.rmtree(path,ignore_errors=True)
+        else:
+            path.unlink(missing_ok=True)
+        removed[kind] += 1
+    with closing(connect(root)) as db, db:
+        db.execute('BEGIN IMMEDIATE')
+        live = {r[0] for r in db.execute("SELECT token FROM jobs WHERE state='running' AND expires>? AND token IS NOT NULL",(now,))}
+        kept = {r[0] for r in db.execute('SELECT result FROM jobs WHERE result IS NOT NULL')}
+        for path in root.iterdir():
+            name = path.name
+            if TOKEN.fullmatch(name) and path.is_dir():
+                if name not in kept and name not in live:
+                    drop(path,'results')
+            elif name.endswith('.progress') and TOKEN.fullmatch(name[:-9]):
+                if name[:-9] not in live:
+                    drop(path,'progress')
+            elif (m := WORK.match(name)) and path.is_dir():
+                if m.group(1) not in live:
+                    drop(path,'work')
+            elif name.startswith('tmp') and path.is_dir() and now-path.lstat().st_mtime>stale:
+                drop(path,'temporary')
+        objects = root/'objects'
+        if objects.is_dir():
+            for path in objects.iterdir():
+                if path.name.startswith('tmp') and path.is_dir() and now-path.lstat().st_mtime>stale:
+                    drop(path,'temporary')
+    return removed
+
+
+def watch_parent(parent):
+    """Stop this renderer and its FFmpeg children if the coordinator disappears.
+
+    The renderer runs in its own session so the coordinator can kill the whole
+    group; without this watchdog a killed coordinator would leave it running."""
+    def loop():
+        while os.getppid()==parent:
+            time.sleep(.5)
+        os.killpg(os.getpgrp(),signal.SIGKILL)
+    threading.Thread(target=loop,daemon=True).start()
+
+
 def render(root,key,tmp):
     with closing(connect(root)) as db, db:
         raw = db.execute('SELECT manifest FROM jobs WHERE id=?',(key,)).fetchone()[0]
@@ -153,42 +238,38 @@ def worker(root,timeout=3600,only=None):
     db = connect(root)
     while task:=claim(db,only):
         key,token = task
-        with tempfile.TemporaryDirectory(dir=root) as tmp:
-            proc = None
-            try:
-                proc = subprocess.Popen([sys.executable,__file__,'--root',str(root),'_render',key,tmp],
-                                        start_new_session=True,env=dict(os.environ,REEL_PROGRESS=token))
-                started = time.monotonic()
-                while proc.poll() is None:
-                    if time.monotonic()-started>timeout:
-                        raise TimeoutError('Render deadline')
-                    if not renew(db,key,token):
-                        raise InterruptedError('Lease revoked or expired')
-                    time.sleep(.25)
-                if proc.returncode:
-                    raise ValueError('Renderer exited '+str(proc.returncode))
-                with db:
-                    db.execute('BEGIN IMMEDIATE')
-                    if db.execute('UPDATE jobs SET state="done",result=?,token=NULL WHERE id=? AND token=? AND state="running" AND expires>?',
-                                  (token,key,token,time.time())).rowcount:
-                        (Path(tmp)/'ready').rename(root/token)
-            except Exception as exc:
-                with db:
-                    db.execute("""UPDATE jobs SET state=CASE WHEN attempts<2 THEN 'pending' ELSE 'failed' END,
-                        error=?,token=NULL WHERE id=? AND token=? AND state='running' AND expires>?""",
-                        (str(exc),key,token,time.time()))
-            finally:
-                if proc and proc.poll() is None:
-                    try:
-                        os.killpg(proc.pid,signal.SIGKILL)
-                    except ProcessLookupError:
-                        pass
-                    proc.wait()
-                (root/(token+".progress")).unlink(missing_ok=True)
+        tmp = Path(tempfile.mkdtemp(dir=root,prefix=f'.work-{token}-'))
+        proc = None
+        try:
+            env = dict(os.environ,REEL_PROGRESS=token,REEL_PARENT=str(os.getpid()))
+            proc = subprocess.Popen([sys.executable,__file__,'--root',str(root),'_render',key,str(tmp)],
+                                    start_new_session=True,env=env)
+            started = time.monotonic()
+            while proc.poll() is None:
+                if time.monotonic()-started>timeout:
+                    raise TimeoutError('Render deadline')
+                if not renew(db,key,token):
+                    raise InterruptedError('Lease revoked or expired')
+                time.sleep(.25)
+            if proc.returncode:
+                raise ValueError('Renderer exited '+str(proc.returncode))
+            publish(db,root,key,token,tmp/'ready')
+        except Exception as exc:
+            release(db,key,token,str(exc))
+        finally:
+            if proc and proc.poll() is None:
+                try:
+                    os.killpg(proc.pid,signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                proc.wait()
+            shutil.rmtree(tmp,ignore_errors=True)
+            (root/(token+".progress")).unlink(missing_ok=True)
     db.close()
 
 
 def work(root,count,only=None):
+    sweep(root)
     with concurrent.futures.ThreadPoolExecutor(count) as pool:
         tasks = [pool.submit(worker,root,only=only) for _ in range(count)]
         for task in tasks:
@@ -207,6 +288,7 @@ def main():
     commands.add_parser('work').add_argument('--workers',type=int,choices=[1,2],default=1)
     commands.add_parser('status')
     commands.add_parser('cancel').add_argument('id')
+    commands.add_parser('sweep',help='Remove files left by interrupted workers')
     internal = commands.add_parser('_render')
     internal.add_argument('id')
     internal.add_argument('tmp',type=Path)
@@ -217,7 +299,15 @@ def main():
     elif args.action=='work':
         work(root,args.workers)
     elif args.action=='_render':
+        parent = os.environ.get('REEL_PARENT','')
+        if parent.isdigit():
+            watch_parent(int(parent))
+        hold = os.environ.get('REEL_TEST_HOLD','')
+        if hold:  # test seam: keep the renderer alive so coordinator loss can be simulated
+            time.sleep(min(float(hold),30))
         render(root,args.id,args.tmp)
+    elif args.action=='sweep':
+        print(json.dumps(sweep(root)))
     else:
         with closing(connect(root)) as db, db:
             if args.action=='cancel':
