@@ -208,11 +208,10 @@ skills/android/SKILL.md
     - `upload` sends the items sorted by name. For each item it reads the resume offset as a JSON number, checks it is within `0..size`, and streams from that offset. It then requires the frame `"saved"`.
     - `class CancelledException : IOException`.
 - Harness `Reels/android_peer_check.py`:
-  - CLI: `--root DIR --key-hex HEX --mode upload|return|review|fixture [--movie FILE…] [--drop-after BYTES]`;
+  - CLI: `--root DIR --key-hex HEX --mode upload|return|review|fixture [--movie FILE…]`;
   - binds `127.0.0.1:0` and prints `PORT <n>` on stdout, flushed;
   - serves one connection with `linux_peer.context` + `authenticate` + `accept` or `offer`;
   - prints a final JSON line: `{"saved": "<Reel-folder>"}` or `{"error": "<Type>"}`;
-  - `--drop-after` closes the socket after that many media bytes, to simulate a drop;
   - `--mode fixture DIR` writes `001.mp4` (FFmpeg `testsrc2`, 1 s, 180×320) and `002.jpg`;
   - the code reuses `linux_peer` functions and never edits them.
 - The test helper launches `System.getenv("PEER_PYTHON") ?: "python3.13"` with the working directory `Reels/`. It uses `Assume.assumeTrue` when that Python lacks `ssl.HAS_PSK`.
@@ -251,7 +250,7 @@ skills/android/SKILL.md
 
 - [ ] **Step 1: Write failing tests:**
   - `resumesAfterInterruptedUpload`:
-    1. The first harness run uses `--drop-after 100000` with a 300 KB fixture video, and the client sees `IOException`.
+    1. The first harness run uses a 300 KB fixture video. The client passes `cancelled = { sent >= 100_000 }` and gets `CancelledException`. The phone dropping mid-send leaves the server's partial cache exactly as a Wi-Fi drop would.
     2. The second run uses the same `--root` and a new key. Its first offset for `001.mp4` is ≥ 100000 and the upload succeeds.
     3. The saved file is byte-identical.
   - `downloadsReturn`: harness `--mode return --movie f.mp4`; the result equals the file and is named `<digest>.mp4`.
