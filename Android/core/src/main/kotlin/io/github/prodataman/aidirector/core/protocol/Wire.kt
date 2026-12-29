@@ -2,6 +2,7 @@ package io.github.prodataman.aidirector.core.protocol
 
 import java.io.File
 import java.io.RandomAccessFile
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
@@ -56,6 +57,67 @@ object Wire {
         }
         expect(channel, "saved")
         return sent
+    }
+
+    /** Single return (return-v1): resumes from <digest>.partial, publishes <digest>.mp4 only after verification. */
+    fun download(channel: Duplex, key: ByteArray, folder: File, progress: (Long, Long) -> Unit = { _, _ -> }): File {
+        SessionAuth.authenticateClient(channel.input, channel.output, key)
+        Frames.writeFrame(channel.output, JsonPrimitive("return-v1"))
+        val movie = Json.decodeFromJsonElement(Movie.serializer(), Frames.readFrame(channel.input)).also(Movie::check)
+        return receiveMedia(channel, movie, folder, progress)
+    }
+
+    /** Review batch (review-v1): 1–4 looks; writes <digest>.look beside each verified movie. */
+    fun review(channel: Duplex, key: ByteArray, folder: File, progress: (Long, Long) -> Unit): List<Pair<String, File>> {
+        SessionAuth.authenticateClient(channel.input, channel.output, key)
+        Frames.writeFrame(channel.output, JsonPrimitive("review-v1"))
+        val variants = Json.decodeFromJsonElement(ListSerializer(Variant.serializer()), Frames.readFrame(channel.input))
+        if (variants.size !in 1..4) throw ProtocolException("Invalid review")
+        variants.forEach { if (it.look !in LOOKS) throw ProtocolException("Invalid look"); it.movie.check() }
+        val total = variants.sumOf { it.movie.size }
+        var done = 0L
+        return variants.map { v ->
+            val base = done
+            val file = receiveMedia(channel, v.movie, folder) { n, _ -> progress(base + n, total) }
+            File(folder, "${v.movie.digest}.look").writeText(v.look)
+            done += v.movie.size
+            progress(done, total)
+            v.look to file
+        }
+    }
+
+    private fun receiveMedia(channel: Duplex, movie: Movie, folder: File, progress: (Long, Long) -> Unit): File {
+        val result = File(folder, "${movie.digest}.mp4")
+        val partial = File(folder, "${movie.digest}.partial")
+        if (result.isFile && Digest.sha256Hex(result) == movie.digest) {
+            Frames.writeFrame(channel.output, JsonPrimitive(movie.size))
+            Frames.writeFrame(channel.output, JsonPrimitive("verified"))
+            return result
+        }
+        if (partial.length() > movie.size) partial.delete()
+        var count = partial.length()
+        Frames.writeFrame(channel.output, JsonPrimitive(count))
+        progress(count, movie.size)
+        val buf = ByteArray(Frames.BLOCK)
+        java.io.FileOutputStream(partial, true).use { out ->
+            while (count < movie.size) {
+                val n = channel.input.read(buf, 0, minOf(buf.size.toLong(), movie.size - count).toInt())
+                if (n < 0) throw java.io.EOFException()
+                out.write(buf, 0, n)
+                count += n
+                progress(count, movie.size)
+            }
+        }
+        if (Digest.sha256Hex(partial) != movie.digest) {
+            partial.delete()
+            throw ProtocolException("damaged")
+        }
+        if (!partial.renameTo(result)) {
+            result.delete()
+            if (!partial.renameTo(result)) throw ProtocolException("Could not save the video")
+        }
+        runCatching { Frames.writeFrame(channel.output, JsonPrimitive("verified")) }
+        return result
     }
 }
 
