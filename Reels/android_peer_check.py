@@ -31,9 +31,10 @@ def serve(root, key, mode, movies):
         conn, _ = listener.accept()
         try:
             with conn:
-                conn.settimeout(30)
+                conn.settimeout(15)  # same as linux_peer.serve: handshake and proof must finish in 15 s
                 with peer.context(key).wrap_socket(conn, server_side=True) as s:
                     peer.authenticate(s, key)
+                    s.settimeout(90)
                     if mode == 'upload':
                         return {'saved': str(peer.accept(s, root))}
                     if mode == 'return':

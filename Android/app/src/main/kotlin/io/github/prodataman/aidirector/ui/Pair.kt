@@ -34,14 +34,45 @@ import io.github.prodataman.aidirector.core.protocol.PairingCode
 import io.github.prodataman.aidirector.net.Discovery
 import io.github.prodataman.aidirector.net.Endpoint
 import io.github.prodataman.aidirector.net.QrScanner
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.LaunchedEffect
+import androidx.activity.compose.BackHandler
 
 /** Picks a computer (discovered or typed) and a key (QR or typed). The key stays in memory only. */
 class PairState {
     var endpoint by mutableStateOf<Endpoint?>(null)
+    /** Service name of the chosen computer; a fresh pairing re-advertises it on a new port. */
+    var chosen by mutableStateOf<String?>(null)
     var key by mutableStateOf<ByteArray?>(null)
     var status by mutableStateOf("")
     var working by mutableStateOf(false)
     var progress by mutableStateOf(0f)
+
+    fun choose(name: String?, e: Endpoint) { chosen = name; endpoint = e }
+
+    fun update(found: List<Pair<String, Endpoint>>) {
+        val name = chosen ?: return
+        found.firstOrNull { it.first == name }?.let { endpoint = it.second }
+    }
+
+    /** Runs a transfer; the screen is always released, including on cancel. [block] returns the status text. */
+    fun run(scope: CoroutineScope, block: suspend () -> String): Job {
+        working = true
+        progress = 0f
+        return scope.launch {
+            try {
+                status = block()
+            } catch (e: CancellationException) {
+                status = "Transfer cancelled"
+                throw e
+            } finally {
+                working = false
+            }
+        }
+    }
 }
 
 @Composable
@@ -54,16 +85,18 @@ fun PairPanel(state: PairState, service: String) {
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (ok) scanning = true else state.status = "Camera permission is needed to scan. You can type the key instead."
     }
+    LaunchedEffect(found) { state.update(found) }
+    BackHandler(state.working) { state.status = "Cancel the transfer before leaving this screen." }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Computer", style = MaterialTheme.typography.titleMedium)
         if (found.isEmpty()) Text("Searching the Wi-Fi network… Start receiving on the computer, or enter its address.",
             style = MaterialTheme.typography.bodySmall)
         found.forEach { (name, e) ->
             val chosen = state.endpoint == e
-            (if (chosen) Button({ state.endpoint = e }, Modifier.fillMaxWidth()) { Text("✓ $name · $e") }
-             else OutlinedButton({ state.endpoint = e }, Modifier.fillMaxWidth()) { Text("$name · $e") })
+            (if (chosen) Button({ state.choose(name, e) }, Modifier.fillMaxWidth()) { Text("✓ $name · $e") }
+             else OutlinedButton({ state.choose(name, e) }, Modifier.fillMaxWidth()) { Text("$name · $e") })
         }
-        OutlinedTextField(address, { address = it; Endpoint.parse(it)?.let { e -> state.endpoint = e } }, Modifier.fillMaxWidth(),
+        OutlinedTextField(address, { address = it; Endpoint.parse(it)?.let { e -> state.choose(null, e) } }, Modifier.fillMaxWidth(),
             label = { Text("Or enter address (192.168.1.20:port)") }, singleLine = true,
             isError = address.isNotBlank() && Endpoint.parse(address) == null)
         Text("Key", style = MaterialTheme.typography.titleMedium)

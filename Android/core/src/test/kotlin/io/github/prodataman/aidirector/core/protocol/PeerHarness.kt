@@ -17,6 +17,8 @@ object PeerHarness {
         val ok = runCatching {
             ProcessBuilder(python, "-c", "import ssl,sys; sys.exit(0 if ssl.HAS_PSK else 1)").start().waitFor() == 0
         }.getOrDefault(false)
+        // On CI a missing PSK Python must fail, never silently skip the byte-compatibility check.
+        if (System.getenv("CI") != null) check(ok) { "$python lacks ssl.HAS_PSK" }
         assumeTrue("$python lacks ssl.HAS_PSK", ok)
     }
 

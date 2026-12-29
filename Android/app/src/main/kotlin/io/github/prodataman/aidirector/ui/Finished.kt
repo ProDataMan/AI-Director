@@ -21,6 +21,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -43,6 +47,7 @@ fun FinishedScreen(graph: AppGraph, back: () -> Unit) {
     var files by remember { mutableStateOf(store.list()) }
     var playing by remember { mutableStateOf<File?>(null) }
     var status by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
     Scaffold(topBar = { TopAppBar(title = { Text("Finished videos") }, navigationIcon = { TextButton(back) { Text("Back") } },
         actions = { TextButton({ store.discardPartials(); status = "Partial downloads discarded" }) { Text("Discard partials") } }) }) { pad ->
         Column(Modifier.padding(pad).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -65,7 +70,14 @@ fun FinishedScreen(graph: AppGraph, back: () -> Unit) {
                             context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("video/mp4")
                                 .putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Share video"))
                         }) { Text("Share") }
-                        TextButton({ status = runCatching { store.saveToGallery(context, f); "Saved to Movies/AI Director" }.getOrElse { it.message ?: "Save failed" } }) { Text("Save to gallery") }
+                        TextButton({
+                            status = "Saving…"
+                            scope.launch {
+                                status = withContext(Dispatchers.IO) {
+                                    runCatching { store.saveToGallery(context, f); "Saved to Movies/AI Director" }.getOrElse { it.message ?: "Save failed" }
+                                }
+                            }
+                        }) { Text("Save to gallery") }
                         TextButton({ if (playing == f) playing = null; store.delete(f); files = store.list() }) { Text("Delete") }
                     }
                     HorizontalDivider()

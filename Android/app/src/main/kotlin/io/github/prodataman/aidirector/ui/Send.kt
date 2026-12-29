@@ -29,7 +29,6 @@ import io.github.prodataman.aidirector.net.UPLOAD_SERVICE
 import io.github.prodataman.aidirector.net.WifiSockets
 import io.github.prodataman.aidirector.session.SendSession
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -45,17 +44,14 @@ fun SendScreen(graph: AppGraph, review: ReviewState, back: () -> Unit) {
             if (pair.working) OutlinedButton({ job?.cancel() }, Modifier.fillMaxWidth()) { Text("Cancel transfer") }
             else Button({
                 val endpoint = pair.endpoint!!; val key = pair.key!!
-                pair.working = true; pair.status = "Preparing full originals…"; pair.progress = 0f
-                job = scope.launch {
-                    val draft = review.editor.draft
-                    val sources = draft.marks.filter { it.keep }.map { MediaStoreShot.from(graph.resolver, Uri.parse(it.uri)) }
-                    val result = session.send(draft, sources, endpoint, key) { sent, total ->
+                pair.status = "Preparing full originals…"
+                job = pair.run(scope) {
+                    val result = session.send(review.editor.draft, { MediaStoreShot.from(graph.resolver, Uri.parse(it.uri)) }, endpoint, key) { sent, total ->
                         pair.progress = if (total > 0) sent.toFloat() / total else 0f
                         pair.status = "Sending ${sent / 1_048_576} of ${total / 1_048_576} MB"
                     }
-                    pair.working = false
-                    pair.status = result.fold({ "Saved on the computer. You can disconnect." }, { SendSession.message(it) + " · Try again with a fresh key if it expired." })
                     if (result.isSuccess) pair.key = null
+                    result.fold({ "Saved on the computer. You can disconnect." }, { SendSession.message(it) + " · Try again with a fresh key if it expired." })
                 }
             }, Modifier.fillMaxWidth(), enabled = pair.endpoint != null && pair.key != null) { Text("Send approved project") }
         }

@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.prodataman.aidirector.AppGraph
 import io.github.prodataman.aidirector.core.draft.Draft
+import io.github.prodataman.aidirector.media.collectMarks
 import io.github.prodataman.aidirector.media.markFor
 import java.text.DateFormat
 import java.util.Date
@@ -57,7 +58,9 @@ fun ProjectsScreen(graph: AppGraph, open: (String) -> Unit, receive: () -> Unit,
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(25)) { uris: List<Uri> ->
         if (uris.isEmpty()) return@rememberLauncherForActivityResult
         scope.launch {
-            val marks = withContext(Dispatchers.IO) { uris.map { markFor(graph.resolver, it) } }
+            val (marks, failed) = withContext(Dispatchers.IO) { collectMarks(uris) { markFor(graph.resolver, it) } }
+            message = if (failed > 0) "$failed item(s) couldn't be read and were left out" else null
+            if (marks.isEmpty()) return@launch
             val draft = Draft(UUID.randomUUID().toString(), "Reel " + DateFormat.getDateInstance().format(Date()), marks,
                 modified = System.currentTimeMillis())
             graph.drafts.save(draft)

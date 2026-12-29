@@ -32,7 +32,7 @@ class InteropTest {
         val folder = project()
         val root = tmp.newFolder("root")
         val server = PeerHarness.serve(root, key, "upload")
-        server.connect().use { socket -> PskChannel.open(socket, key).use { Wire.upload(it, key, folder) } }
+        server.connect().use { socket -> PskChannel.open(socket, key).use { Wire.upload(it, key, folder, Wire.inventory(folder)) } }
         val saved = File(server.result()["saved"]!!.jsonPrimitive.content)
         for (name in listOf("001.mp4", "002.jpg")) {
             assertArrayEquals(name, File(folder, name).readBytes(), File(saved, name).readBytes())
@@ -46,7 +46,7 @@ class InteropTest {
         val start = System.nanoTime()
         try {
             server.connect().use { socket ->
-                PskChannel.open(socket, ByteArray(16) { 9 }).use { Wire.upload(it, ByteArray(16) { 9 }, folder) }
+                PskChannel.open(socket, ByteArray(16) { 9 }).use { Wire.upload(it, ByteArray(16) { 9 }, folder, Wire.inventory(folder)) }
             }
             fail("upload with wrong key succeeded")
         } catch (e: IOException) {
@@ -62,7 +62,7 @@ class InteropTest {
         val folder = project()
         val server = PeerHarness.serve(tmp.newFolder("root"), key, "upload")
         var last = 0L to 0L
-        val sent = server.connect().use { s -> PskChannel.open(s, key).use { Wire.upload(it, key, folder, { a, b -> last = a to b }) } }
+        val sent = server.connect().use { s -> PskChannel.open(s, key).use { Wire.upload(it, key, folder, Wire.inventory(folder), { a, b -> last = a to b }) } }
         val total = folder.listFiles()!!.sumOf { it.length() }
         assertEquals(total, sent)
         assertEquals(total to total, last)
@@ -79,7 +79,7 @@ class InteropTest {
         var covered = 0L
         try {
             first.connect().use { s ->
-                PskChannel.open(s, key).use { Wire.upload(it, key, folder, { c, _ -> covered = c }, { covered >= 100_000 }) }
+                PskChannel.open(s, key).use { Wire.upload(it, key, folder, Wire.inventory(folder), { c, _ -> covered = c }, { covered >= 100_000 }) }
             }
             fail("cancel did not stop the upload")
         } catch (_: CancelledException) {
@@ -89,7 +89,7 @@ class InteropTest {
         val second = PeerHarness.serve(root, again, "upload")
         var resumedAt = -1L
         second.connect().use { s ->
-            PskChannel.open(s, again).use { Wire.upload(it, again, folder, { c, _ -> if (resumedAt < 0) resumedAt = c }) }
+            PskChannel.open(s, again).use { Wire.upload(it, again, folder, Wire.inventory(folder), { c, _ -> if (resumedAt < 0) resumedAt = c }) }
         }
         assertTrue("resumed at $resumedAt", resumedAt >= 100_000)
         val saved = File(second.result()["saved"]!!.jsonPrimitive.content)
@@ -115,7 +115,7 @@ class InteropTest {
         val movies = listOf("travel=${File(folder, "001.mp4")}", "adventure=${File(small, "001.mp4")}", "cinematic=${File(folder, "002.jpg")}")
         val server = PeerHarness.serve(tmp.newFolder("root"), key, "review", movies)
         val inbox = tmp.newFolder("inbox")
-        val got = server.connect().use { s -> PskChannel.open(s, key).use { Wire.review(it, key, inbox) { _, _ -> } } }
+        val got = server.connect().use { s -> PskChannel.open(s, key).use { Wire.review(it, key, inbox, { _, _ -> }) } }
         assertEquals(listOf("travel", "adventure", "cinematic"), got.map { it.first })
         assertArrayEquals(File(small, "001.mp4").readBytes(), got[1].second.readBytes())
         assertEquals("cinematic", File(inbox, got[2].second.nameWithoutExtension + ".look").readText())

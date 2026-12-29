@@ -64,7 +64,8 @@ fun TrimScreen(state: ReviewState, index: Int, done: () -> Unit) {
                 Button({
                     scope.launch {
                         player.seekTo((range.start * 1000).toLong()); player.play()
-                        while (player.isPlaying && player.currentPosition < range.endInclusive * 1000) delay(30)
+                        // playWhenReady stays true while buffering, unlike isPlaying.
+                        while (player.playWhenReady && player.currentPosition < range.endInclusive * 1000) delay(30)
                         player.pause()
                     }
                 }) { Text("Play selection") }

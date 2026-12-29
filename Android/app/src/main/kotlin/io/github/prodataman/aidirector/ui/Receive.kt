@@ -31,7 +31,6 @@ import io.github.prodataman.aidirector.net.WifiSockets
 import io.github.prodataman.aidirector.session.ReceiveSession
 import io.github.prodataman.aidirector.session.SendSession
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,16 +51,15 @@ fun ReceiveScreen(graph: AppGraph, finished: () -> Unit, back: () -> Unit) {
             if (pair.working) OutlinedButton({ job?.cancel() }, Modifier.fillMaxWidth()) { Text("Cancel transfer") }
             else Button({
                 val endpoint = pair.endpoint!!; val key = pair.key!!
-                pair.working = true; pair.status = "Receiving…"; pair.progress = 0f
-                job = scope.launch {
+                pair.status = "Receiving…"
+                job = pair.run(scope) {
                     val result = session.receive(endpoint, key, looks) { got, total ->
                         pair.progress = if (total > 0) got.toFloat() / total else 0f
                         pair.status = "Received ${got / 1_048_576} of ${total / 1_048_576} MB"
                     }
-                    pair.working = false
                     done = result.isSuccess
-                    pair.status = result.fold({ "Received ${it.size} video(s)." }, { SendSession.message(it) })
                     if (result.isSuccess) pair.key = null
+                    result.fold({ "Received ${it.size} video(s)." }, { SendSession.message(it) })
                 }
             }, Modifier.fillMaxWidth(), enabled = pair.endpoint != null && pair.key != null) { Text("Receive video") }
             if (done) Button(finished, Modifier.fillMaxWidth()) { Text("Open finished videos") }

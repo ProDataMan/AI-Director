@@ -21,15 +21,23 @@ object Wire {
     }
 
     /** Sends every file in [folder] (sorted by name) and returns the bytes sent this session. Success means "saved". */
+    /**
+     * Hashes the package. Call before connecting: the server allows only 15 s between the TLS
+     * handshake and the session proof, and multi-GB originals take longer than that to hash.
+     */
+    fun inventory(folder: File): List<Item> =
+        (folder.listFiles()?.filter { it.isFile }?.sortedBy { it.name } ?: throw ProtocolException("No package"))
+            .map { Item(Digest.sha256Hex(it), it.name, it.length()).also(Item::check) }
+
     fun upload(
         channel: Duplex,
         key: ByteArray,
         folder: File,
+        items: List<Item>,
         progress: (sent: Long, total: Long) -> Unit = { _, _ -> },
         cancelled: () -> Boolean = { false },
     ): Long {
-        val files = folder.listFiles()?.filter { it.isFile }?.sortedBy { it.name } ?: throw ProtocolException("No package")
-        val items = files.map { Item(Digest.sha256Hex(it), it.name, it.length()).also(Item::check) }
+        val files = items.map { File(folder, it.name) }
         SessionAuth.authenticateClient(channel.input, channel.output, key)
         Frames.writeFrame(channel.output, Json.encodeToJsonElement(items))
         val total = items.sumOf { it.size }
@@ -60,15 +68,17 @@ object Wire {
     }
 
     /** Single return (return-v1): resumes from <digest>.partial, publishes <digest>.mp4 only after verification. */
-    fun download(channel: Duplex, key: ByteArray, folder: File, progress: (Long, Long) -> Unit = { _, _ -> }): File {
+    fun download(channel: Duplex, key: ByteArray, folder: File, progress: (Long, Long) -> Unit = { _, _ -> },
+                 cancelled: () -> Boolean = { false }): File {
         SessionAuth.authenticateClient(channel.input, channel.output, key)
         Frames.writeFrame(channel.output, JsonPrimitive("return-v1"))
         val movie = Json.decodeFromJsonElement(Movie.serializer(), Frames.readFrame(channel.input)).also(Movie::check)
-        return receiveMedia(channel, movie, folder, progress)
+        return receiveMedia(channel, movie, folder, progress, cancelled)
     }
 
     /** Review batch (review-v1): 1–4 looks; writes <digest>.look beside each verified movie. */
-    fun review(channel: Duplex, key: ByteArray, folder: File, progress: (Long, Long) -> Unit): List<Pair<String, File>> {
+    fun review(channel: Duplex, key: ByteArray, folder: File, progress: (Long, Long) -> Unit,
+               cancelled: () -> Boolean = { false }): List<Pair<String, File>> {
         SessionAuth.authenticateClient(channel.input, channel.output, key)
         Frames.writeFrame(channel.output, JsonPrimitive("review-v1"))
         val variants = Json.decodeFromJsonElement(ListSerializer(Variant.serializer()), Frames.readFrame(channel.input))
@@ -78,7 +88,7 @@ object Wire {
         var done = 0L
         return variants.map { v ->
             val base = done
-            val file = receiveMedia(channel, v.movie, folder) { n, _ -> progress(base + n, total) }
+            val file = receiveMedia(channel, v.movie, folder, { n, _ -> progress(base + n, total) }, cancelled)
             File(folder, "${v.movie.digest}.look").writeText(v.look)
             done += v.movie.size
             progress(done, total)
@@ -86,7 +96,8 @@ object Wire {
         }
     }
 
-    private fun receiveMedia(channel: Duplex, movie: Movie, folder: File, progress: (Long, Long) -> Unit): File {
+    private fun receiveMedia(channel: Duplex, movie: Movie, folder: File, progress: (Long, Long) -> Unit,
+                             cancelled: () -> Boolean): File {
         val result = File(folder, "${movie.digest}.mp4")
         val partial = File(folder, "${movie.digest}.partial")
         if (result.isFile && Digest.sha256Hex(result) == movie.digest) {
@@ -101,6 +112,7 @@ object Wire {
         val buf = ByteArray(Frames.BLOCK)
         java.io.FileOutputStream(partial, true).use { out ->
             while (count < movie.size) {
+                if (cancelled()) throw CancelledException()
                 val n = channel.input.read(buf, 0, minOf(buf.size.toLong(), movie.size - count).toInt())
                 if (n < 0) throw java.io.EOFException()
                 out.write(buf, 0, n)

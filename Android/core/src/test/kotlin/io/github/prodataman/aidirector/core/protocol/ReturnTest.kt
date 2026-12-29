@@ -12,6 +12,7 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -90,5 +91,17 @@ class ReturnTest {
         }
         assertFalse(File(inbox, "$digest.partial").exists())
         assertFalse(File(inbox, "$digest.mp4").exists())
+    }
+
+    @Test
+    fun cancelledDownloadStopsAndKeepsPartial() {
+        val inbox = tmp.newFolder()
+        assertThrows(CancelledException::class.java) {
+            run({ sendMovie(); Frames.readFrame(fromClient); toClient.write(payload, 0, 100_000); toClient.flush(); Thread.sleep(500) }) {
+                var got = 0L
+                Wire.download(it, key, inbox, { n, _ -> got = n }) { got >= 50_000 }
+            }
+        }
+        assertTrue(File(inbox, "$digest.partial").length() in 50_000..100_000)
     }
 }

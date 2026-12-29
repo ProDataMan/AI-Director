@@ -38,6 +38,13 @@ class MediaStoreShot(
     }
 }
 
+/** Builds marks for picked items; unreadable ones are skipped and counted instead of crashing the app. */
+fun <T> collectMarks(items: List<T>, mark: (T) -> Mark): Pair<List<Mark>, Int> {
+    var failed = 0
+    val marks = items.mapNotNull { runCatching { mark(it) }.getOrElse { failed++; null } }
+    return marks to failed
+}
+
 /** Keeps read access to a photo-picker URI across restarts, and builds a Mark with the video's length. */
 fun markFor(resolver: ContentResolver, uri: Uri, retriever: () -> MediaMetadataRetriever = ::MediaMetadataRetriever): Mark {
     runCatching { resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
