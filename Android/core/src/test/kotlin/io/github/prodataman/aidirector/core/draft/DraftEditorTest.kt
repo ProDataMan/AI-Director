@@ -71,4 +71,27 @@ class DraftEditorTest {
         e.setBrief("   ")
         assertEquals(null, e.draft.brief)
     }
+
+    @Test
+    fun setEffectRejectsUnknown() {
+        val e = DraftEditor(draft())
+        assertEquals("cut", e.draft.marks[0].effect)
+        e.setEffect(0, "pixel")
+        assertEquals("pixel", e.draft.marks[0].effect)
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) { e.setEffect(0, "fade") }
+        assertTrue(e.undo())
+        assertEquals("cut", e.draft.marks[0].effect)
+    }
+
+    @Test
+    fun mutedAndFadesAreUndoable() {
+        val e = DraftEditor(draft())
+        assertFalse(e.draft.muted)
+        assertFalse(e.draft.fades)
+        e.setMuted(true)
+        e.setFades(true)
+        assertTrue(e.draft.muted && e.draft.fades)
+        assertTrue(e.undo())
+        assertFalse(e.draft.fades)
+    }
 }

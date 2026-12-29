@@ -1,5 +1,6 @@
 package io.github.prodataman.aidirector.core.draft
 
+import io.github.prodataman.aidirector.core.render.EFFECTS
 import kotlinx.serialization.Serializable
 
 const val PHOTO_DEFAULT = 2.0
@@ -17,6 +18,8 @@ data class Mark(
     val keep: Boolean = true,
     val start: Double = 0.0,
     val seconds: Double,
+    /** On-phone render effect only; the computer always gets a plain cut. */
+    val effect: String = "cut",
 ) {
     companion object {
         fun create(uri: String, isVideo: Boolean, duration: Double) =
@@ -31,6 +34,8 @@ data class Draft(
     val marks: List<Mark>,
     val brief: String? = null,
     val modified: Long,
+    val muted: Boolean = false,
+    val fades: Boolean = false,
 )
 
 /** Edits a draft with undo/redo; every edit records the previous state and clears redo. */
@@ -55,6 +60,15 @@ class DraftEditor(initial: Draft) {
     fun setKeep(i: Int, keep: Boolean) = replace(i, draft.marks[i].copy(keep = keep))
 
     fun rename(name: String) = commit(draft.copy(name = name))
+
+    fun setEffect(i: Int, effect: String) {
+        require(effect in EFFECTS) { "Unknown effect $effect" }
+        replace(i, draft.marks[i].copy(effect = effect))
+    }
+
+    fun setMuted(muted: Boolean) = commit(draft.copy(muted = muted))
+
+    fun setFades(fades: Boolean) = commit(draft.copy(fades = fades))
 
     fun setBrief(text: String) = commit(draft.copy(brief = text.ifBlank { null }))
 
