@@ -1,6 +1,6 @@
 # Android app and container server · design
 
-Status: draft for owner approval · 2026-12-29 · branch `feature/android-app`
+Status: approved by owner 2026-12-29 (FFmpeg in the supporting role) · branch `feature/android-app`
 
 ## Intent
 
@@ -56,7 +56,7 @@ The first use is immediate: test the phone → Ubuntu laptop → Resolve path wi
 | Bundle FFmpeg as the phone's render engine | Same filters as the server (`reel.py`); 30–60 MB, slow software encode, self-maintained build (ffmpeg-kit retired 2025), licence obligations | **Also chosen by owner, in a bounded role** (below) |
 | Cross-platform (Flutter / Compose Multiplatform) replacing the iPhone app | One codebase later, but the iPhone app works and rendering, PSK TLS and gallery still need native code per platform | Rejected |
 
-### Role of each video engine (builder's starting point; owner chose both)
+### Role of each video engine (owner approved 2026-12-29)
 
 - **Media3 ExoPlayer:** all in-app preview playback.
 - **Media3 Transformer:** the default **Make video** path: trims, concatenation, stills, fades, mute. Hardware H.264 + AAC.
