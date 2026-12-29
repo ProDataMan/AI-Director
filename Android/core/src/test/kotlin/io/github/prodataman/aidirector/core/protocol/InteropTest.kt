@@ -49,7 +49,9 @@ class InteropTest {
                 PskChannel.open(socket, ByteArray(16) { 9 }).use { Wire.upload(it, ByteArray(16) { 9 }, folder) }
             }
             fail("upload with wrong key succeeded")
-        } catch (_: IOException) {
+        } catch (e: IOException) {
+            assertTrue("expected AuthException, got $e", e is AuthException)
+            assertEquals("The key doesn't match this computer", e.message)
         }
         assertTrue(System.nanoTime() - start < 10_000_000_000)
         assertTrue(server.result().containsKey("error"))

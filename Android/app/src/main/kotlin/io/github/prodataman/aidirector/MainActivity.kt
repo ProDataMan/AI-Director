@@ -40,7 +40,7 @@ class MainActivity : ComponentActivity() {
                         is Screen.Review -> ReviewScreen(reviews.getOrPut(s.id) { ReviewState(graph, s.id) },
                             trim = { go(Screen.Trim(s.id, it)) }, send = { go(Screen.Send(s.id)) }, back = ::back)
                         is Screen.Trim -> TrimScreen(reviews.getOrPut(s.id) { ReviewState(graph, s.id) }, s.index, ::back)
-                        is Screen.Send, Screen.Receive, Screen.Finished -> Destinations(graph, s, reviews, ::back)
+                        is Screen.Send, Screen.Receive, Screen.Finished -> Destinations(graph, s, reviews, ::go, ::back)
                     }
                 }
             }
