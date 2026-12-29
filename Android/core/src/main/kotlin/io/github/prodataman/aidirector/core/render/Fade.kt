@@ -8,4 +8,14 @@ object Fade {
         val level = minOf(f / frames, (n - 1 - f) / frames)
         return level.coerceIn(0.0, 1.0).toFloat()
     }
+
+    /** Brightness at time [tUs] of a whole video made of shots lasting [shotsUs] in order; black past the end. */
+    fun timeline(tUs: Long, shotsUs: List<Long>): Float {
+        var startUs = 0L
+        for (d in shotsUs) {
+            if (tUs < startUs + d) return brightness(tUs - startUs, d)
+            startUs += d
+        }
+        return 0f
+    }
 }
