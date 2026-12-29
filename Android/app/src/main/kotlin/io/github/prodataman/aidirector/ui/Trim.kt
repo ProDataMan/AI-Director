@@ -6,7 +6,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.Scaffold
@@ -31,8 +34,12 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import io.github.prodataman.aidirector.core.draft.PHOTO_MAX
 import io.github.prodataman.aidirector.core.draft.PHOTO_MIN
+import io.github.prodataman.aidirector.core.render.EFFECTS
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+/** Names shown for the on-phone effects. */
+val EFFECT_NAMES = mapOf("cut" to "Cut", "pixel" to "Pixelate", "tiles" to "Tiles", "slow" to "Slow", "fast" to "Fast")
 
 /** In point and out point (start + seconds) for a video; display length for a photo. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -73,6 +80,12 @@ fun TrimScreen(state: ReviewState, index: Int, done: () -> Unit) {
                 Slider(photoSeconds, { photoSeconds = it }, valueRange = PHOTO_MIN.toFloat()..PHOTO_MAX.toFloat())
                 Text("Shown for ${"%.1f".format(photoSeconds)} s")
             }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (e in EFFECTS) {
+                    FilterChip(state.editor.draft.marks[index].effect == e, { state.edit { setEffect(index, e) } }, { Text(EFFECT_NAMES.getValue(e)) })
+                }
+            }
+            Text("Phone video only. The computer always gets your full originals.", style = MaterialTheme.typography.bodySmall)
         }
     }
 }

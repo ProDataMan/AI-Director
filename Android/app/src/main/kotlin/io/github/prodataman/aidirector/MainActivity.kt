@@ -21,6 +21,8 @@ sealed interface Screen {
     data class Send(val id: String) : Screen
     data object Receive : Screen
     data object Finished : Screen
+    data class MakeVideo(val id: String) : Screen
+    data object About : Screen
 }
 
 class MainActivity : ComponentActivity() {
@@ -36,11 +38,11 @@ class MainActivity : ComponentActivity() {
                     fun back() { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
                     BackHandler(stack.size > 1) { back() }
                     when (val s = stack.last()) {
-                        Screen.Projects -> { reviews.clear(); ProjectsScreen(graph, { go(Screen.Review(it)) }, { go(Screen.Receive) }, { go(Screen.Finished) }) }
+                        Screen.Projects -> { reviews.clear(); ProjectsScreen(graph, { go(Screen.Review(it)) }, { go(Screen.Receive) }, { go(Screen.Finished) }, { go(Screen.About) }) }
                         is Screen.Review -> ReviewScreen(reviews.getOrPut(s.id) { ReviewState(graph, s.id) },
-                            trim = { go(Screen.Trim(s.id, it)) }, send = { go(Screen.Send(s.id)) }, back = ::back)
+                            trim = { go(Screen.Trim(s.id, it)) }, send = { go(Screen.Send(s.id)) }, make = { go(Screen.MakeVideo(s.id)) }, back = ::back)
                         is Screen.Trim -> TrimScreen(reviews.getOrPut(s.id) { ReviewState(graph, s.id) }, s.index, ::back)
-                        is Screen.Send, Screen.Receive, Screen.Finished -> Destinations(graph, s, reviews, ::go, ::back)
+                        is Screen.Send, Screen.Receive, Screen.Finished, is Screen.MakeVideo, Screen.About -> Destinations(graph, s, reviews, ::go, ::back)
                     }
                 }
             }

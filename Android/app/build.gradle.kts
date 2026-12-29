@@ -20,6 +20,7 @@ android {
     externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt"); version = "3.31.6" } }
     // FFmpeg from ffmpeg/build.sh; legacy packaging extracts the executables so they can run.
     sourceSets["main"].jniLibs.srcDir("../ffmpeg/out")
+    sourceSets["main"].assets.srcDir("../ffmpeg/notice")
     testOptions { unitTests.isReturnDefaultValues = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

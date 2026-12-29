@@ -50,7 +50,7 @@ class ReviewState(private val graph: AppGraph, id: String) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ReviewScreen(state: ReviewState, trim: (Int) -> Unit, send: () -> Unit, back: () -> Unit) {
+fun ReviewScreen(state: ReviewState, trim: (Int) -> Unit, send: () -> Unit, make: () -> Unit, back: () -> Unit) {
     @Suppress("UNUSED_VARIABLE") val v = state.version
     val draft = state.editor.draft
     val blocked = draft.marks.filter { it.keep }.firstOrNull { !canSend(state.names[it.uri] ?: "", it.isVideo) }
@@ -70,7 +70,16 @@ fun ReviewScreen(state: ReviewState, trim: (Int) -> Unit, send: () -> Unit, back
             Text("Sending shares the full original videos, including sound, metadata and footage outside your trims.",
                 style = MaterialTheme.typography.bodySmall)
             blocked?.let { Text("Can't be sent: ${state.names[it.uri]} is not MP4, MOV or M4V", color = MaterialTheme.colorScheme.error) }
-            Button(send, Modifier.fillMaxWidth(), enabled = blocked == null && kept in 2..25) { Text("Send to computer") }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Mute original audio", Modifier.weight(1f)); Switch(draft.muted, { m -> state.edit { setMuted(m) } })
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Fade through black", Modifier.weight(1f)); Switch(draft.fades, { f -> state.edit { setFades(f) } })
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(make, Modifier.weight(1f), enabled = kept in 2..25) { Text("Make video") }
+                Button(send, Modifier.weight(1f), enabled = blocked == null && kept in 2..25) { Text("Send to computer") }
+            }
             LazyColumn(Modifier.weight(1f)) {
                 itemsIndexed(draft.marks, key = { i, m -> "$i:${m.uri}" }) { i, m ->
                     Row(Modifier.fillMaxWidth().clickable { trim(i) }.padding(vertical = 6.dp),
@@ -80,6 +89,7 @@ fun ReviewScreen(state: ReviewState, trim: (Int) -> Unit, send: () -> Unit, back
                             Text("${i + 1}. ${state.names[m.uri]}")
                             Text(if (m.isVideo) "${"%.2f".format(m.start)}–${"%.2f".format(m.start + m.seconds)} s of ${"%.1f".format(m.duration)} s"
                                  else "Photo · ${"%.1f".format(m.seconds)} s", style = MaterialTheme.typography.bodySmall)
+                            if (m.effect != "cut") Text("Phone video: ${EFFECT_NAMES[m.effect]}", style = MaterialTheme.typography.bodySmall)
                         }
                         TextButton({ state.edit { move(i, i - 1) } }, enabled = i > 0) { Text("Up") }
                         TextButton({ state.edit { move(i, i + 1) } }, enabled = i < draft.marks.lastIndex) { Text("Down") }

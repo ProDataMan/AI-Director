@@ -45,7 +45,7 @@ import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ProjectsScreen(graph: AppGraph, open: (String) -> Unit, receive: () -> Unit, finished: () -> Unit) {
+fun ProjectsScreen(graph: AppGraph, open: (String) -> Unit, receive: () -> Unit, finished: () -> Unit, about: () -> Unit) {
     var drafts by remember { mutableStateOf(emptyList<Draft>()) }
     var message by remember { mutableStateOf<String?>(null) }
     var renaming by remember { mutableStateOf<Draft?>(null) }
@@ -74,6 +74,7 @@ fun ProjectsScreen(graph: AppGraph, open: (String) -> Unit, receive: () -> Unit,
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(receive) { Text("Receive from computer") }
                 TextButton(finished) { Text("Finished videos") }
+                TextButton(about) { Text("About") }
             }
             message?.let { Text(it) }
             LazyColumn {
