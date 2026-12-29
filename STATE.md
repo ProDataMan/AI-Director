@@ -54,4 +54,4 @@ Physical Android, iPhone, Mac and Resolve testing need the owner's hardware.
 
 | Task | Branch | Who | Claimed (UTC) | Expires (UTC) |
 |---|---|---|---|---|
-| | | | | |
+| Android M2 plan (on-phone render) | feature/android-m2 | Claude (Opus 5.5, laptop) | 2026-12-29 09:24 | 2026-12-29 13:24 |
