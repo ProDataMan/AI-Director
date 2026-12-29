@@ -36,4 +36,4 @@ Physical iPhone, Mac and Resolve testing need the owner's hardware.
 
 | Task | Branch | Who | Claimed (UTC) | Expires (UTC) |
 |---|---|---|---|---|
-| | | | | |
+| Android app and server container design | feature/android-app | Claude (Opus 5.5, laptop) | 2026-12-29 07:58 | 2026-12-29 11:58 |
