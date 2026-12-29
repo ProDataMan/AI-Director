@@ -4,7 +4,7 @@ Use a private LAN and your own computer. The desktop runs the existing browser e
 
 ## Install
 
-From Reels on Debian 13 with systemd run the following after reviewing the installer. It installs packages and starts Avahi. For managed hosts use linux.yml with an Ansible inventory group named editors, then copy the same checkout onto each machine. Run the app as your regular user. Python 3.13+ with ssl.HAS_PSK is required for transfers.
+From Reels on Debian 13, or on Ubuntu 22.04+ and its derivatives such as Pop!_OS, with systemd run the following after reviewing the installer. It installs only the missing packages, starts Avahi and runs the Linux tests and doctor. When the system Python lacks TLS PSK on an Ubuntu base (22.04 ships 3.10), it asks before adding the free deadsnakes PPA for python3.13; `--yes` accepts. Launch with the Python it reports, for example `python3.13 studio.py laptop`. That Python cannot import the system dbus bindings, so optional Bluetooth discovery is unavailable there; Wi-Fi discovery works. For managed hosts use linux.yml with an Ansible inventory group named editors, then copy the same checkout onto each machine. Run the app as your regular user. Python 3.13+ with ssl.HAS_PSK is required for transfers.
 
 ```bash
 bash install-linux.sh
