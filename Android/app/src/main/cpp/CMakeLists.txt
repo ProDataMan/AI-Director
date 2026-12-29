@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.22)
+project(aidirector_spawn C)
+add_library(spawn SHARED spawn.c)
+target_compile_options(spawn PRIVATE -Wall -Wextra -Werror)
+target_link_libraries(spawn log)

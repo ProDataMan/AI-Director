@@ -1,0 +1,27 @@
+{
+  "buildFiles": [
+    "/home/user/GitRepos/AI-Director/Android/app/src/main/cpp/CMakeLists.txt"
+  ],
+  "cleanCommandsComponents": [
+    [
+      "/home/user/Android/Sdk/cmake/3.31.6/bin/ninja",
+      "-C",
+      "/home/user/GitRepos/AI-Director/Android/app/.cxx/Debug/6z5l4h3a/arm64-v8a",
+      "clean"
+    ]
+  ],
+  "buildTargetsCommandComponents": [
+    "/home/user/Android/Sdk/cmake/3.31.6/bin/ninja",
+    "-C",
+    "/home/user/GitRepos/AI-Director/Android/app/.cxx/Debug/6z5l4h3a/arm64-v8a",
+    "{LIST_OF_TARGETS_TO_BUILD}"
+  ],
+  "libraries": {
+    "spawn::@6890427a1f51a3e7e1df": {
+      "artifactName": "spawn",
+      "abi": "arm64-v8a",
+      "output": "/home/user/GitRepos/AI-Director/Android/app/build/intermediates/cxx/Debug/6z5l4h3a/obj/arm64-v8a/libspawn.so",
+      "runtimeFiles": []
+    }
+  }
+}

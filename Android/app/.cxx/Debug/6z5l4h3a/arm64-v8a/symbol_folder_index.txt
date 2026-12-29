@@ -1,0 +1,1 @@
+/home/user/GitRepos/AI-Director/Android/app/build/intermediates/cxx/Debug/6z5l4h3a/obj/arm64-v8a

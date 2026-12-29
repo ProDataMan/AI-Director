@@ -1,0 +1,3 @@
+/home/user/GitRepos/AI-Director/Android/app/.cxx/Debug/6z5l4h3a/arm64-v8a/CMakeFiles/spawn.dir
+/home/user/GitRepos/AI-Director/Android/app/.cxx/Debug/6z5l4h3a/arm64-v8a/CMakeFiles/edit_cache.dir
+/home/user/GitRepos/AI-Director/Android/app/.cxx/Debug/6z5l4h3a/arm64-v8a/CMakeFiles/rebuild_cache.dir

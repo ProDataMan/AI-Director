@@ -1,0 +1,8 @@
+[
+{
+  "directory": "/home/user/GitRepos/AI-Director/Android/app/.cxx/Debug/6z5l4h3a/arm64-v8a",
+  "command": "/home/user/Android/Sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/bin/clang --target=aarch64-none-linux-android29 --sysroot=/home/user/Android/Sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/sysroot -Dspawn_EXPORTS -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security  -fno-limit-debug-info  -fPIC -Wall -Wextra -Werror -o CMakeFiles/spawn.dir/spawn.c.o -c /home/user/GitRepos/AI-Director/Android/app/src/main/cpp/spawn.c",
+  "file": "/home/user/GitRepos/AI-Director/Android/app/src/main/cpp/spawn.c",
+  "output": "CMakeFiles/spawn.dir/spawn.c.o"
+}
+]
