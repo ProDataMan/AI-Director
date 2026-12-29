@@ -6,10 +6,10 @@ Model-independent entry point for every contributor and client. No earlier conve
 
 ## Project guardrails
 
-- **Primary workflow.** The iPhone discovers, recommends and sequences local Photos assets. The user reviews, reorders, deselects and sets non-destructive in/out points on the phone. Always transfer the entire original of every selected video, keep edit timing separately and link Reel.fcpxml to the full sources so Resolve has both handles. Transfer nearby and wirelessly, without iCloud. The Mac finishes the approved plan. Don't move primary selection back to the desktop.
+- **Primary workflow.** The phone (iPhone, or the Android app in `Android/`) discovers, recommends and sequences local gallery assets. The user reviews, reorders, deselects and sets non-destructive in/out points on the phone. Always transfer the entire original of every selected video, keep edit timing separately and link Reel.fcpxml to the full sources so Resolve has both handles. Transfer nearby and wirelessly, without iCloud. The Mac finishes the approved plan. Don't move primary selection back to the desktop.
 - **Cost.** Free options first. Keep offline operation; use standard public-repo runners, native frameworks and free Resolve features. Don't enroll in paid services or spend paid API credits without a new decision from the owner.
 - **Scope.** Preserve source media, manual overrides and v1 API consumers. Don't publish a Reel without explicit direction. Live OBS camera switching and zoom stay paused until the owner resumes that track.
-- **Tests.** From `Reels/`: `bash test.sh` and `python3 -m unittest`. CI (`.github/workflows/reels.yml`, `swift.yml`) runs the Apple build, simulator, Linux peer and browser checks; phone sessions rely on it.
+- **Tests.** From `Reels/`: `bash test.sh` and `python3 -m unittest`. From `Android/`: `./gradlew :core:test :app:testDebugUnitTest :app:assembleDebug` (set `PEER_PYTHON` to a Python 3.13 with TLS PSK for the interop tests). CI (`.github/workflows/reels.yml`, `swift.yml`, `android.yml`) runs the Apple build, simulator, Linux peer, Android and browser checks; phone sessions rely on it.
 - **Merging.** main has no deploy step. Merge when Reels and Swift CI pass.
 
 ## Shared workflow · same in every ProDataMan repo
