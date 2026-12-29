@@ -32,4 +32,4 @@ Physical iPhone, Mac and Resolve testing need the owner's hardware.
 
 | Task | Branch | Who | Claimed (UTC) | Expires (UTC) |
 |---|---|---|---|---|
-| | | | | |
+| Ubuntu 22.04 laptop installer and `__pycache__` ignore | chore/ubuntu-laptop-setup | Claude (Opus 5.5, laptop) | 2026-12-28 00:49 | 2026-12-28 04:49 |
