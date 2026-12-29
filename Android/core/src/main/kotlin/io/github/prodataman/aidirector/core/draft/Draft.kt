@@ -56,6 +56,8 @@ class DraftEditor(initial: Draft) {
 
     fun rename(name: String) = commit(draft.copy(name = name))
 
+    fun setBrief(text: String) = commit(draft.copy(brief = text.ifBlank { null }))
+
     fun trim(i: Int, start: Double, seconds: Double) {
         val m = draft.marks[i]
         replace(i, if (m.isVideo) {

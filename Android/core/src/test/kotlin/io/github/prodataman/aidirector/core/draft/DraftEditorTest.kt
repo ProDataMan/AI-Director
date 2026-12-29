@@ -62,4 +62,13 @@ class DraftEditorTest {
         e.setKeep(1, false)
         assertEquals(listOf("content://v/1", "content://v/3"), e.kept().map { it.uri })
     }
+
+    @Test
+    fun blankBriefIsCleared() {
+        val e = DraftEditor(draft())
+        e.setBrief("sunset")
+        assertEquals("sunset", e.draft.brief)
+        e.setBrief("   ")
+        assertEquals(null, e.draft.brief)
+    }
 }
