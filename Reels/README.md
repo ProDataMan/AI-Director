@@ -4,6 +4,8 @@
 
 [Linux installation, Bluetooth discovery, wireless return and queue](LINUX.md)
 
+[Android app: build, install and test](../skills/android/SKILL.md)
+
 ## Ubuntu and Mac editing dashboard
 
 Run these commands from Reels on the editing laptop. On Ubuntu install local editing tools with `sudo apt install python3 ffmpeg`. For wireless setup see [Linux](LINUX.md). On Mac use the existing Install.command instructions below.
